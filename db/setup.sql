@@ -1,0 +1,166 @@
+-- Astro Empires guild tools: database setup for Supabase.
+-- Paste the whole file into Supabase > SQL Editor and press Run. It is safe to run again.
+
+-- 1. MEMBERS ---------------------------------------------------------------
+create table if not exists public.members (
+  user_id     uuid primary key references auth.users(id) on delete cascade,
+  name        text not null default 'New member',
+  role        text not null default 'pending'
+              check (role in ('pending','member','officer','owner','removed')),
+  created_at  timestamptz not null default now(),
+  changed_by  uuid,
+  changed_at  timestamptz
+);
+
+-- Everyone who signs in starts as "pending" and can see nothing.
+create or replace function public.on_signup() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  insert into public.members(user_id, name) values (new.id, left(coalesce(
+    nullif(new.raw_user_meta_data #>> '{custom_claims,global_name}', ''),
+    nullif(new.raw_user_meta_data ->> 'full_name', ''),
+    nullif(new.raw_user_meta_data ->> 'name', ''), 'New member'), 60))
+  on conflict (user_id) do nothing;
+  return new;
+end $$;
+drop trigger if exists guild_on_signup on auth.users;
+create trigger guild_on_signup after insert on auth.users
+  for each row execute function public.on_signup();
+
+-- Anyone who signed in before this file was run
+insert into public.members(user_id, name)
+  select id, left(coalesce(nullif(raw_user_meta_data ->> 'full_name', ''), 'New member'), 60) from auth.users
+  on conflict (user_id) do nothing;
+
+create or replace function public.my_role() returns text
+language sql stable security definer set search_path = '' as
+$$ select role from public.members where user_id = auth.uid() $$;
+create or replace function public.is_approved() returns boolean
+language sql stable security definer set search_path = '' as
+$$ select coalesce(public.my_role() in ('member','officer','owner'), false) $$;
+create or replace function public.is_officer() returns boolean
+language sql stable security definer set search_path = '' as
+$$ select coalesce(public.my_role() in ('officer','owner'), false) $$;
+
+-- The only way to change a role from the page.
+create or replace function public.set_role(target uuid, new_role text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare me text := public.my_role(); was text;
+begin
+  select role into was from public.members where user_id = target for update;
+  if was is null then raise exception 'No such member'; end if;
+  if me is null or me not in ('officer','owner') then raise exception 'Only officers can do that'; end if;
+  if target = auth.uid() then raise exception 'You cannot change your own role'; end if;
+  if was = 'owner' or new_role not in ('member','officer','removed') then raise exception 'Not allowed'; end if;
+  if me = 'officer' and (was = 'officer' or new_role = 'officer') then
+    raise exception 'Only the owner can change officers'; end if;
+  update public.members set role = new_role, changed_by = auth.uid(), changed_at = now() where user_id = target;
+end $$;
+
+-- 2. SHARED DATA: one row per player, report, landing and so on --------------
+create table if not exists public.records (
+  coll        text not null check (length(coll) between 1 and 60),
+  id          text not null check (length(id) between 1 and 300),
+  data        jsonb not null default '{}'::jsonb check (pg_column_size(data) < 2000000),
+  deleted     boolean not null default false,
+  added_by    uuid, added_at   timestamptz not null default now(),
+  updated_by  uuid, updated_at timestamptz not null default now(),
+  primary key (coll, id)
+);
+create index if not exists records_updated on public.records (updated_at);
+
+-- What a row held before each change, so officers can restore it.
+create table if not exists public.record_history (
+  n bigint generated always as identity primary key,
+  coll text not null, id text not null, data jsonb, deleted boolean,
+  updated_by uuid, updated_at timestamptz, replaced_at timestamptz not null default now()
+);
+create index if not exists record_history_row on public.record_history (coll, id, n desc);
+
+-- The database, not the page, writes who and when.
+create or replace function public.stamp_record() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if tg_op = 'UPDATE' then
+    if new.coll <> old.coll or new.id <> old.id then raise exception 'A record cannot be renamed'; end if;
+    if new.deleted and not old.deleted and auth.uid() is not null
+       and old.added_by is distinct from auth.uid() and not public.is_officer() then
+      raise exception 'Only officers can delete what someone else added'; end if;
+    new.added_by := old.added_by; new.added_at := old.added_at;
+    if new.data is distinct from old.data or new.deleted <> old.deleted then
+      insert into public.record_history(coll,id,data,deleted,updated_by,updated_at)
+        values (old.coll,old.id,old.data,old.deleted,old.updated_by,old.updated_at);
+    end if;
+  else
+    new.added_by := coalesce(auth.uid(), new.added_by); new.added_at := now();
+  end if;
+  new.updated_by := coalesce(auth.uid(), new.updated_by);
+  new.updated_at := clock_timestamp();
+  return new;
+end $$;
+drop trigger if exists stamp on public.records;
+create trigger stamp before insert or update on public.records
+  for each row execute function public.stamp_record();
+
+-- History is kept for 30 days, so it can't fill the free plan.
+create or replace function public.trim_history() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  delete from public.record_history where replaced_at < now() - interval '30 days';
+  return null;
+end $$;
+drop trigger if exists trim on public.record_history;
+create trigger trim after insert on public.record_history
+  for each statement execute function public.trim_history();
+create index if not exists record_history_age on public.record_history (replaced_at);
+
+-- 3. PRIVATE DATA: your own Empire and Fleets pages, and your settings --------
+create table if not exists public.private_records (
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  coll text not null check (length(coll) between 1 and 60),
+  id   text not null check (length(id) between 1 and 300),
+  data jsonb not null default '{}'::jsonb check (pg_column_size(data) < 2000000),
+  updated_at timestamptz not null default now(),
+  primary key (user_id, coll, id)
+);
+create or replace function public.stamp_private() returns trigger
+language plpgsql set search_path = '' as
+$$ begin new.updated_at := clock_timestamp(); return new; end $$;
+drop trigger if exists stamp on public.private_records;
+create trigger stamp before insert or update on public.private_records
+  for each row execute function public.stamp_private();
+
+-- 4. WHO CAN DO WHAT ---------------------------------------------------------
+alter table public.members         enable row level security;
+alter table public.records         enable row level security;
+alter table public.record_history  enable row level security;
+alter table public.private_records enable row level security;
+
+revoke all on public.members, public.records, public.record_history, public.private_records from anon, authenticated;
+grant select on public.members, public.records, public.record_history to authenticated;
+grant insert, update on public.records to authenticated;
+grant select, insert, update, delete on public.private_records to authenticated;
+
+drop policy if exists "see members" on public.members;
+create policy "see members" on public.members for select to authenticated
+  using (user_id = (select auth.uid()) or (select public.is_approved()));
+
+drop policy if exists "read shared" on public.records;
+create policy "read shared" on public.records for select to authenticated using ((select public.is_approved()));
+drop policy if exists "add shared" on public.records;
+create policy "add shared" on public.records for insert to authenticated with check ((select public.is_approved()));
+drop policy if exists "change shared" on public.records;
+create policy "change shared" on public.records for update to authenticated
+  using ((select public.is_approved())) with check ((select public.is_approved()));
+
+drop policy if exists "officers read history" on public.record_history;
+create policy "officers read history" on public.record_history for select to authenticated using ((select public.is_officer()));
+
+drop policy if exists "only mine" on public.private_records;
+create policy "only mine" on public.private_records for all to authenticated
+  using (user_id = (select auth.uid()) and (select public.is_approved()))
+  with check (user_id = (select auth.uid()) and (select public.is_approved()));
+
+revoke execute on function public.on_signup(), public.stamp_record(), public.stamp_private(), public.trim_history(),
+  public.my_role(), public.is_approved(), public.is_officer(), public.set_role(uuid, text) from public, anon, authenticated;
+grant execute on function public.my_role(), public.is_approved(), public.is_officer(), public.set_role(uuid, text) to authenticated;

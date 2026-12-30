@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Astro Empires tools</title>
+<link rel="stylesheet" href="css/guild.css">
+</head>
+<body>
+<header class="bar"><div class="in">
+<span class="brand">Astro Empires tools</span>
+<nav id="tabs" aria-label="Pages" hidden><a href="#tools">Tools</a><a href="#members">Members<b id="waiting" hidden></b></a></nav>
+<div id="me" hidden><span id="me-name"></span><button id="out" type="button">Sign out</button></div>
+</div></header>
+<main>
+<section id="v-load"><p class="mute" role="status">Loading…</p></section>
+<section id="v-login" class="gate" hidden><h1>Guild members only</h1><p>Sign in with Discord. The first time, an officer has to approve you before you can see anything.</p><button id="in" class="go" type="button">Sign in with Discord</button></section>
+<section id="v-pending" class="gate" hidden><h1>Waiting for approval</h1><p>You're signed in as <b id="p-name"></b>. Ask an officer to approve you, then press Check again.</p><button id="again" class="go" type="button">Check again</button></section>
+<section id="v-removed" class="gate" hidden><h1>You don't have access</h1><p>An officer removed this account. If that's a mistake, ask them to add you back.</p></section>
+<section id="v-error" class="gate" hidden><h1>The page couldn't load</h1><p id="err"></p><button id="retry" class="go" type="button">Try again</button></section>
+<section id="v-tools" hidden><h1>Tools</h1><p class="mute">You're in. The tools move here next.</p></section>
+<section id="v-members" hidden><h1>Members</h1><div id="list"></div></section>
+<p id="msg" role="status"></p>
+</main>
+<script src="js/supabase.js"></script>
+<script src="js/config.js"></script>
+<script src="js/guild.js"></script>
+</body>
+</html>

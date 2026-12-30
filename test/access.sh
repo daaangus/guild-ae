@@ -1,0 +1,38 @@
+#!/bin/bash
+# Each line: who, expected (ok / no / exact value), SQL
+P="psql -qAtX -d guild"; pass=0; bad=0
+u(){ echo "00000000-0000-0000-0000-00000000000$1"; }
+t(){ local who=$1 want=$2 sql=$3 role=authenticated id=""; [ $who = anon ] && role=anon || id=$(u $who)
+ out=$($P -v ON_ERROR_STOP=1 2>&1 <<S
+set role $role; set request.uid='$id';
+$sql
+S
+); rc=$?; case $want in ok) [ $rc = 0 ];; no) [ $rc != 0 ];; *) [ "$out" = "$want" ];; esac && pass=$((pass+1)) || { bad=$((bad+1)); echo "FAIL [$who] want=$want got=$out :: $sql"; }; }
+R="insert into records(coll,id,data) values"
+UP="on conflict(coll,id) do update set data=excluded.data,deleted=excluded.deleted;"
+# 1 owner, 2 officer, 3 and 4 members, 5 pending
+t 5 pending "select my_role();"
+t 3 no "select set_role('$(u 5)','member');"
+t 1 ok "select set_role('$(u 2)','officer');"; t 2 ok "select set_role('$(u 3)','member');"; t 2 ok "select set_role('$(u 4)','member');"
+t 2 no "select set_role('$(u 4)','officer');"; t 2 no "select set_role('$(u 1)','removed');"; t 1 no "select set_role('$(u 1)','member');"; t 1 no "select set_role('$(u 3)','owner');"
+t 3 no "update members set role='owner';"
+t 3 ok "$R ('tech','a','{\"v\":1}');"
+t 4 1 "select count(*) from records;"; t 5 0 "select count(*) from records;"; t anon no "select count(*) from records;"
+t 5 no "$R ('tech','x','{}');"; t anon no "$R ('tech','x','{}');"; t anon no "select my_role();"
+t 4 ok "$R ('tech','a','{\"v\":2}') $UP"
+t 4 no "update records set deleted=true where id='a';"; t 4 no "delete from records;"
+t 4 "$(u 3)|$(u 4)|2" "select added_by,updated_by,data->>'v' from records where id='a';"
+t 4 ok "update records set added_by='$(u 4)' where id='a';"; t 4 "$(u 3)" "select added_by from records where id='a';"
+t 4 no "update records set id='b' where id='a';"
+t 4 0 "select count(*) from record_history;"; t 2 1 "select count(*) from record_history;"
+t 3 ok "update records set deleted=true where id='a';"; t 2 ok "update records set deleted=false where id='a';"; t 2 ok "update records set deleted=true where id='a';"
+t 3 ok "insert into private_records(coll,id,data) values('events','x','{\"fleet\":9}');"
+t 3 1 "select count(*) from private_records;"
+for w in 1 2 4 5; do t $w 0 "select count(*) from private_records;"; done; t anon no "select count(*) from private_records;"
+t 4 no "insert into private_records(user_id,coll,id) values('$(u 3)','events','y');"
+t 4 ok "update private_records set data='{}'; delete from private_records;"; t 3 9 "select data->>'fleet' from private_records;"
+t 5 1 "select count(*) from members;"; t 4 5 "select count(*) from members;"; t anon no "select count(*) from members;"
+t 1 ok "select set_role('$(u 4)','removed');"; t 4 0 "select count(*) from records;"; t 4 1 "select count(*) from members;"; t 4 no "$R ('tech','z','{}');"
+t 2 ok "select set_role('$(u 4)','member');"
+t 3 no "select on_signup();"
+echo "passed $pass, failed $bad"; [ $bad = 0 ]
