@@ -7,4 +7,6 @@ Shared Astro Empires tools for one guild. The page is static and runs on GitHub 
 - `js/config.js`: the Supabase address and publishable key. Both are public values. Never put a secret key in this repository.
 - `test/`: checks of the access rules and screens against a local Postgres database.
 
+Shared guild intel goes in the `records` table. Attack plans, Execute items and each member's own pages go in `private_records`, which only that member can read.
+
 Never commit guild data, a Supabase secret key or a Discord client secret.
