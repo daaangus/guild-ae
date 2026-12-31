@@ -24,7 +24,7 @@ for(const w of [1280,390]){
   const q=await page(w);await q.click('#m-swap');await q.fill('#m-user',mail.toUpperCase());await q.fill('#m-pass','other password');await q.click('#m-go');await says(q,'That username is taken');
   // the owner sees how they signed up, approves and resets
   const c=await br.newContext({viewport:{width:w,height:900}}),o=await c.newPage();o.errs=[];o.on('pageerror',e=>o.errs.push(e.message));const exp=Math.floor(Date.now()/1e3)+9e4;
-  sql(`insert into private_records(user_id,coll,id,data) values('${u1}','doc','targets','{"servers":{"Cosmos":{"me":"Owner"}}}') on conflict(user_id,coll,id) do update set data=excluded.data`);
+  sql(`insert into private_records(user_id,coll,id,data) values('${u1}','doc','targets','{"servers":{"Cosmos":{"me":"Owner"}}}') on conflict(user_id,coll,id) do update set data=excluded.data; insert into private_records(user_id,coll,id,data) values('${u1}','doc','techasked','{}') on conflict do nothing`);
   await c.addInitScript(v=>localStorage.setItem('sb-localhost-auth-token',v),JSON.stringify({access_token:[b({alg:'HS256',typ:'JWT'}),b({sub:u1,exp}),'x'].join('.'),refresh_token:'r',expires_at:exp,expires_in:9e4,token_type:'bearer',user:{id:u1}}));
   await o.goto(URL0+'tools.html#members');const row=o.locator('#mb-list .row',{hasText:mail});await row.waitFor();
   await row.getByText('a name they made up').waitFor();await row.getByText('Waiting, username').waitFor();await fits(o,'email-members-'+w);

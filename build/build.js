@@ -66,6 +66,7 @@ ${styles}
 <link rel="stylesheet" href="css/tools.css">
 <link rel="stylesheet" href="css/account.css">
 <link rel="stylesheet" href="css/members.css">
+<link rel="stylesheet" href="css/tech.css">
 </head>
 <body class="starting">
 <div id="gload" role="status"><p>Loading guild data…</p></div>
@@ -76,6 +77,7 @@ ${body.replace(/\n{2,}/g, '\n').trim()}
 <script src="js/members.js"></script>
 <script src="js/store.js"></script>
 <script src="js/names.js"></script>
+<script src="js/tech.js"></script>
 <script src="js/links.js"></script>
 <script src="js/open.js" data-files="${files.join(' ')}"></script>
 </body>
