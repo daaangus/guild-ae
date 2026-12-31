@@ -27,7 +27,7 @@ body>#gwho{justify-content:center;margin:0;padding:10px 16px;border-top:1px soli
 .names-row{display:flex;gap:8px}
 .names :is(input,select){min-height:48px;border-radius:10px;border:1px solid var(--sky);background:#071c33;color:var(--ink);font:16px "Hanken Grotesk",system-ui,sans-serif}
 .names select{flex:0 0 100px;width:100px;padding:0 6px}
-.names input{flex:1 1 0;width:auto;padding:0 12px}
+.names input{flex:1 1 0;width:auto;padding:0 12px;text-overflow:ellipsis}
 .names input::placeholder{color:var(--mute);opacity:1}
 .names button{min-height:48px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--sky);font:600 15px "Hanken Grotesk",system-ui,sans-serif;cursor:pointer}
 .names-row button{flex:none;width:44px;padding:0}
