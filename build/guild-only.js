@@ -23,6 +23,7 @@ module.exports = root => {
   threats(edit, find);
   uploads(edit, find);
   flags(edit, find);
+  invasion(edit, find);
 };
 // the Account page with the member's own names and tech (js/accountpage.js). The account menu opens it, so it has no button either.
 const account = (edit, find) => {
@@ -141,6 +142,10 @@ const flags = (edit, find) => {
   edit('tools.html', [['<section class="panel" style="margin-top:18px">\n<h2>Changes so far ', '<section class="panel" id="nf-box" style="margin-top:18px"></section>\n<section class="panel" style="margin-top:18px">\n<h2>Changes so far '],
     ['<script src="js/links.js"></script>', '<script src="js/nameflags.js"></script>\n<script src="js/links.js"></script>']]);
 };
+// The Invasion report draws itself empty, stamped with the current time, before the saved one arrives, and then took the saved one for older: a reload lost it.
+// The database always wins here, so the times aren't compared.
+const invasion = (edit, find) => { const OLD = '&&(+r.savedAt||0)>=(+S.savedAt||0)&&(r.reports.length||!S.reports.length)'; edit(find(OLD), [[OLD, '&&(r.reports.length||!S.reports.length)']]); };
+module.exports.invasion = root => invasion(...tools(root));
 module.exports.flags = root => flags(...tools(root));
 module.exports.times = root => times(...tools(root));
 module.exports.groups = root => groups(...tools(root), root);
