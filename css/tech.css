@@ -56,9 +56,8 @@
 #mt-sleep{margin-bottom:24px}
 #mt-sleep .mt-row{align-items:flex-end;margin-bottom:0}
 #mt-sleep label{flex:0 1 180px;min-width:0;margin:0}
-#mt-sleep select{-webkit-appearance:none;appearance:none;display:block;box-sizing:border-box;width:100%;min-width:0;height:48px;margin:6px 0 0;padding:0 36px 0 12px;border:1px solid var(--sky);border-radius:10px;background:#071c33 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%238fd3ff' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 14px center;color:var(--ink);font:16px "Hanken Grotesk",system-ui,sans-serif;color-scheme:dark}
-#mt-sleep select.no{color:var(--mute)}#mt-sleep option{background:#071c33;color:var(--ink)}
-#mt-sleep select:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+#mt-sleep input{display:block;box-sizing:border-box;width:100%;min-width:0;height:48px;margin-top:6px}
+#mt-sleep input.bad{border-color:var(--pink);color:var(--ink)}
 #mt-sleep .go{min-height:48px}
 #mt-sleep .mt-ok{margin:10px 0 0;color:var(--ink)}#mt-sleep .mt-ok:empty{display:none}#mt-sleep .bad{color:var(--pink)}
 @media(max-width:480px){#mt-sleep label{flex:1 1 120px}#mt-sleep .go{flex:1 1 100%}}

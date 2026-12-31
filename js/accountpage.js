@@ -78,29 +78,47 @@ window.GUILD.accountPage = o => {
   }
   // bedtime and wake time: one pair for both servers. night: times changed and not saved yet
   let night = {};
-  // every quarter of an hour, from an hour the list is likely to be near, and any other time that was saved before.
-  // A list and not a time box: Safari shows an empty time box as if it held a time, in its own colors.
-  const times = (from, more) => { const n = x => { const [h, m] = x.split(':'); return ((+h + 24 - from) % 24) * 60 + +m; }; return [...new Set([...Array.from({ length: 96 }, (_, i) => String(i >> 2).padStart(2, '0') + ':' + String(i % 4 * 15).padStart(2, '0')), ...more.filter(Boolean)])].sort((a, b) => n(a) - n(b)); };
+  // A typed time, in the usual ways to write one. Gives HH:MM, '' for nothing, or null when it can't be read; 'half' when AM or PM is missing.
+  // A text box and not a time box: Safari shows an empty time box as if it held a time.
+  const half = new Intl.DateTimeFormat([], { hour: 'numeric' }).resolvedOptions().hour12;
+  const time = text => {
+    const s = text.toLowerCase().replace(/[\s\u202f]+/g, '').replace(/([ap])\.?m?\.?$/, '$1'); if (!s) return '';
+    if (s === 'noon') return '12:00'; if (s === 'midnight') return '00:00';
+    const m = s.match(/^(\d{1,2})(?:[:.]?(\d{2}))?([ap])?$/); if (!m) return null;
+    let h = +m[1]; const n = +(m[2] || 0); if (n > 59 || h > 23 || (m[3] && (h < 1 || h > 12))) return null;
+    if (m[3]) h = h % 12 + (m[3] === 'p' ? 12 : 0); else if (half && h > 0 && h < 13 && m[1][0] !== '0') return 'half';
+    return String(h).padStart(2, '0') + ':' + String(n).padStart(2, '0');
+  };
   function sleepCard() {
-    const was = G.sleep(), f = el('form', '', { className: 'mt-card', noValidate: true }), row = el('div', '', { className: 'mt-row' }), go = el('button', 'Save times', { type: 'submit', className: 'go' }), said = el('p', '', { className: 'mt-ok' }), sync = () => { go.disabled = !Object.keys(night).length; };
+    const was = G.sleep(), f = el('form', '', { className: 'mt-card', noValidate: true }), row = el('div', '', { className: 'mt-row' }), go = el('button', 'Save times', { type: 'submit', className: 'go' }), said = el('p', '', { className: 'mt-ok', id: 'mt-said' }), sync = () => { go.disabled = !Object.keys(night).length; };
     said.setAttribute('role', 'status');
-    for (const [k, text] of [['bed', 'Bedtime'], ['wake', 'Wake time']]) {
-      const l = el('label', text), i = el('select', '', { id: 'mt-' + k }), v = k in night ? night[k] : was[k];
-      i.append(el('option', 'Not set', { value: '' }), ...times(k === 'bed' ? 18 : 4, [was[k], v]).map(x => el('option', window.GUILD.clock(x), { value: x })));
-      const look = () => i.classList.toggle('no', !i.value); i.value = v; look();
-      i.onchange = () => { if (i.value === was[k]) delete night[k]; else night[k] = i.value; put(said, ''); look(); sync(); };
+    const boxes = {}, NAME = { bed: 'Bedtime', wake: 'Wake time' }, shown = v => v ? window.GUILD.clock(v) : '';
+    // reads both boxes, shows each time as it will be saved, and says which one can't be read
+    const check = () => {
+      const got = {}, say = [];
+      for (const k in boxes) {
+        const i = boxes[k], v = time(i.value), bad = v === null || v === 'half'; i.classList.toggle('bad', bad); i.setAttribute('aria-invalid', bad);
+        if (v === 'half') say.push(NAME[k] + ': add AM or PM, like ' + i.value.trim() + ' ' + (k === 'bed' ? 'PM' : 'AM') + '.'); else if (bad) say.push(NAME[k] + ': I can\u2019t read \u201c' + i.value.trim() + '\u201d as a time. Type it like ' + shown(k === 'bed' ? '23:30' : '07:15') + '.');
+        else { got[k] = v; i.value = shown(v); if (v === was[k]) delete night[k]; else night[k] = i.value; }
+      }
+      if (say.length) put(said, say.join(' '), true); else if (said.classList.contains('bad')) put(said, ''); sync(); return say.length ? null : got;
+    };
+    for (const k in NAME) {
+      const l = el('label', NAME[k]), i = boxes[k] = el('input', '', { type: 'text', id: 'mt-' + k, maxLength: 12, autocomplete: 'off', spellcheck: false, placeholder: 'Not set', value: k in night ? night[k] : shown(was[k]) });
+      i.setAttribute('aria-describedby', 'mt-said'); i.oninput = () => { if (i.value === shown(was[k])) delete night[k]; else night[k] = i.value; sync(); }; i.onchange = check;
       l.append(i); row.append(l);
     }
     row.append(go); sync();
-    f.append(el('h3', 'Sleep times'), el('p', 'Events, under Execute, uses these to show only what finishes before you wake up. They ' + (G.servers.length > 1 ? 'count for both servers and ' : '') + 'follow this device\u2019s clock.'), row, said);
+    f.append(el('h3', 'Sleep times'), el('p', 'Events, under Execute, uses these to show only what finishes before you wake up. Type a time, or empty the box for none. They ' + (G.servers.length > 1 ? 'count for both servers and ' : '') + 'follow this device\u2019s clock.'), row, said);
     f.onsubmit = async e => {
       e.preventDefault(); if (go.disabled) return;
-      const w = G.setSleep({ ...was, ...night }); night = {}; $('mt-sleep').replaceChildren(sleepCard()); const out = $('mt-sleep').querySelector('[role=status]'); put(out, 'Your sleep times are saved.');
+      const got = check(); if (!got) { f.querySelector('input.bad').focus(); return; } if (go.disabled) return;
+      const w = G.setSleep(got); night = {}; $('mt-sleep').replaceChildren(sleepCard()); const out = $('mt-sleep').querySelector('[role=status]'); put(out, 'Your sleep times are saved.');
       try { await w; } catch (x) { console.error(x); put(out, x.refused ? 'The guild database didn\u2019t accept that. Refresh the page and try again.' : 'Not saved to the guild database yet. It keeps trying.', true); }
     };
     return f;
   }
-  const showSleep = () => { G.toSleep = false; const l = [...$('mt-sleep').querySelectorAll('select')], i = l.find(x => !x.value) || l[0]; setTimeout(() => { $('mt-sleep').scrollIntoView({ block: 'center' }); i.focus({ preventScroll: true }); }, 0); };
+  const showSleep = () => { G.toSleep = false; const l = [...$('mt-sleep').querySelectorAll('input')], i = l.find(x => !x.value) || l[0]; setTimeout(() => { $('mt-sleep').scrollIntoView({ block: 'center' }); i.focus({ preventScroll: true }); }, 0); };
   function draw(s) {
     const n = name(s), p = part[s]; p.h.replaceChildren(s, el('span', n ? ' ' + n : ' No account yet'));
     p.box.replaceChildren(p.h, p.msg, nameCard(s), ...(n || G.tech(s) ? [techCard(s)] : []));
