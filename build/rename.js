@@ -44,7 +44,9 @@ const events = () => {
   cut(js, 'function status(){', 'function needs(D,now){');
   cut(js, 'const P=D.parked.slice()', '}let LASTD=null;');
   cut(js, 'for(const k of["emp","flt","comp"]){$("ev-"+k+"-clr")', '$("ev-srv").addEventListener("click"');
-  edit(js, [['nextFlip=Infinity;status();', 'nextFlip=Infinity;'], ['boxes(true);status();return}', 'boxes(true);return}'], ['$("ev-pasteP").hidden=view==="plan";', '']])();
+  edit(js, [['nextFlip=Infinity;status();', 'nextFlip=Infinity;'], ['boxes(true);status();return}', 'boxes(true);return}'], ['$("ev-pasteP").hidden=view==="plan";', ''],
+    // the timer form is always open now, so it doesn't open with a line about screenshots
+    ['if(!sampler)$("ev-shotMsg").textContent="Reading screenshots isn’t available in this view."', '']])();
 };
 module.exports = () => {
   const save = [
