@@ -91,4 +91,5 @@ if (tf.length !== 1 || fs.readFileSync(tf[0], 'utf8').split('window.open(').leng
 fs.writeFileSync(tf[0], fs.readFileSync(tf[0], 'utf8').replace(btn, 'openGame(mapUrl(locs[i]))'));
 require('./rename.js')();
 require('./guild-only.js')(root);
+require('./one-server.js')(root);
 console.log(files.length + ' scripts, ' + Math.round(fs.statSync(path.join(root, 'tools.html')).size / 1024) + ' KB page');
