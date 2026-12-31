@@ -81,7 +81,7 @@ module.exports = () => {
       [`,{id:"recs",m:"act",n:"Recyclers",t:"ev",sub:'#ev-view [data-v="ev"]',jump:"ev-recs",kid:1}`, ''],
       ['{id:"today",m:"act",n:"Today",', '{id:"today",m:"act",n:"Events",'],
       ['to.push("Today")', 'to.push("Events")'],
-      ['>Profitability</button>', '>Vulnerability</button>'],
+      ['>Profitability</button>', '>By vulnerability</button>'],
     ]),
   ];
   for (const s of save) s();
