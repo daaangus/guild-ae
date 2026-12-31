@@ -30,7 +30,7 @@
       const set = el('fieldset', '', 'ct-set'); set.append(el('legend', title));
       for (const [p, n, what] of list) {
         const l = el('label', '', 'gr-tick'), i = box[p] = el('input', '', '', { type: 'checkbox', value: p }), t = el('span', n); t.append(el('small', what));
-        i.onchange = () => { if (i.checked) picked.add(p); else picked.delete(p); sync(); }; l.append(i, t); set.append(l);
+        i.onchange = () => { if (i.checked) picked.add(p); else picked.delete(p); msg.textContent = ''; sync(); }; l.append(i, t); set.append(l);
       }
       f.append(set);
     }
