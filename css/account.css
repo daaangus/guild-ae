@@ -46,3 +46,16 @@ body #srvbar button>b.soon{flex-basis:auto;width:0;min-width:100%;white-space:no
 body #gtools,body #gbox{flex:1 1 0;min-width:0}
 body #gpaste{width:100%;min-width:0}
 }
+/* a narrow window on a computer keeps Home, Scout, Plan and Execute in the top bar, on a second row. Phones keep them along the bottom, by the thumb */
+@media(max-width:700px) and (hover:hover) and (pointer:fine){
+body{padding-bottom:0}
+body .appbar .in{flex-wrap:wrap!important;row-gap:6px}
+body #modes{position:static;order:10;flex:1 0 100%;padding:0;border:0;background:none}
+body #modes button{min-height:42px;border:1px solid var(--line);font-size:15px}
+body #modes button[aria-current=page]{background:var(--sky);border-color:var(--sky);color:#06223d}
+}
+/* the count on Execute sits on the button's corner when there is no room beside the word */
+@media(max-width:480px){
+body #modes button{position:relative;padding-inline:4px}
+body #modes .mb:not([hidden]){position:absolute;top:-4px;right:-2px;min-width:18px;height:18px;padding:0 4px;font-size:11px}
+}
