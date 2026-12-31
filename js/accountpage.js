@@ -1,4 +1,4 @@
-// The Account page: a member's sleep times, time zone and colors (js/display.js), then player name and tech on every server, side by side (one below the other on a phone).
+// The Account page: a member's sleep times, time zone and colors (js/display.js), then player name, guild and tech on every server, side by side (one below the other on a phone).
 // the small box a tool shows with the times it uses, or that they aren't set; its link opens this page at the times
 window.GUILD.clock = t => new Date(2000, 0, 1, ...t.split(':')).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 window.GUILD.sleepBox = (box, bed, wake) => {
@@ -13,12 +13,12 @@ window.GUILD.accountPage = o => {
   const G = window.GUILD, T = G.techPage, $ = i => document.getElementById(i), el = (tag, text, props) => Object.assign(document.createElement(tag), { textContent: text }, props);
   const tab = $('tab-me'), msg = $('mt-msg'), clean = s => String(s || '').replace(/\[[^\]]*\]/g, '').replace(/\s+/g, ' ').trim();
   const HOW = { username: 'Username', email: 'Email account', discord: 'Discord' };
-  const draft = {}, levels = {}, name = s => clean(o.names()[s]), part = {}; let kept = false;
+  const draft = {}, guilds = {}, levels = {}, name = s => clean(o.names()[s]), part = {}; let kept = false;
   const put = (e, text, bad) => { e.classList.toggle('bad', !!bad); e.textContent = text; };
   // messages about one server show under its heading; those from the paste box at the top show above both
   const tell = (s, text, bad) => put(part[s].msg, text, bad);
   const hush = () => { put(msg, ''); for (const s of G.servers) tell(s, ''); };
-  // levels: tech typed by hand and not saved yet, per server.
+  // levels: tech typed by hand and not saved yet, per server. guilds: the same for guild tags.
   // names typed for the other servers and not saved yet, so that saving one doesn't lose them in the reload
   const others = s => Object.fromEntries(Object.entries(draft).filter(([k]) => k !== s));
   for (const s of G.servers) { const box = el('section', '', { className: 'mt-srv' }), h = el('h2', ''), m = el('p', ''); h.id = 'mt-h-' + s; box.dataset.s = s; box.setAttribute('aria-labelledby', h.id); m.setAttribute('role', 'status'); box.append(h, m); part[s] = { box, h, msg: m }; $('mt-list').append(box); }
@@ -46,12 +46,31 @@ window.GUILD.accountPage = o => {
       if (!Object.values(all).some(Boolean)) { tell(s, 'Keep a name on at least one server, so the page can tell which fleets and bases are yours.', true); i.focus(); return; }
       b.disabled = i.disabled = true; b.textContent = 'Saving\u2026'; tell(s, '');
       try {
-        try { sessionStorage.setItem('guild-said', JSON.stringify([s, v ? 'Your name on ' + s + ' is now ' + v + '.' : 'Your ' + s + ' account is removed.', others(s), levels, night, colors])); } catch (x) { /* no message after the reload */ }
+        try { sessionStorage.setItem('guild-said', JSON.stringify([s, v ? 'Your name on ' + s + ' is now ' + v + '.' : 'Your ' + s + ' account is removed.', others(s), levels, night, colors, guilds])); } catch (x) { /* no message after the reload */ }
         await o.save(all);
       } catch (x) { console.error(x); try { sessionStorage.removeItem('guild-said'); } catch (y) { /* nothing kept */ } i.disabled = false; b.textContent = was ? 'Save name' : 'Add account'; sync(); tell(s, 'Your name didn\u2019t reach the guild database. Check your connection and try again.', true); }
     };
     return f;
   }
+  // the guild: filled in from pasted pages until a tag is typed, which then stays
+  function guildCard(s) {
+    const x = G.guild(s), f = el('form', '', { className: 'mt-card mt-guild', noValidate: true }), i = el('input', '', { id: 'mt-guild-' + s, type: 'text', maxLength: 30, autocomplete: 'off', spellcheck: false, placeholder: x.typed ? 'No guild' : 'Guild tag on ' + s, value: s in guilds ? guilds[s] : x.g }), go = el('button', 'Save guild', { type: 'submit', className: 'go' }), row = el('div', '', { className: 'mt-row' });
+    const tag = () => i.value.replace(/[\[\]]/g, '').replace(/\s+/g, ' ').trim(), day = x.at ? new Date(x.at).toLocaleDateString([], { dateStyle: 'medium' }) : '';
+    i.setAttribute('autocapitalize', 'off'); i.setAttribute('aria-describedby', 'mt-guild-p-' + s); row.append(i, go);
+    const sync = () => { go.disabled = tag() === x.g; if (go.disabled) delete guilds[s]; else guilds[s] = i.value; }; i.oninput = sync; sync();
+    const save = async (g, text) => {
+      delete guilds[s]; hush(); const w = G.setGuild(s, g); draw(s); tell(s, text); part[s].msg.scrollIntoView({ block: 'nearest' });
+      try { await w; } catch (e) { console.error(e); tell(s, e.refused ? 'The guild database didn\u2019t accept that. Refresh the page and try again.' : 'Not saved to the guild database yet. It keeps trying.', true); }
+    };
+    const seen = x.auto ? 'Pasted pages last showed you in ' + x.auto + ', on ' + day + '.' : 'No pasted page shows your name with a guild tag yet.';
+    f.append(el('h3', 'Guild'), el('label', 'Your guild\u2019s tag on ' + s, { htmlFor: 'mt-guild-' + s }), row, el('p', x.typed ? (x.g ? 'Set by you' : 'Set by you to no guild') + ', so pasted pages don\u2019t change it. ' + seen : x.auto ? 'Filled in from pasted pages, last seen ' + day + '. Type over it to set it yourself.' : seen + ' It fills in once one does, or type it here.', { id: 'mt-guild-p-' + s }));
+    if (x.typed) { const b = el('button', 'Fill in automatically', { type: 'button' }), r = el('div', '', { className: 'mt-row' }); b.onclick = () => save(null, 'Your guild on ' + s + ' follows pasted pages again.'); r.append(b); f.append(r); }
+    f.onsubmit = e => { e.preventDefault(); if (go.disabled) return; const g = tag(); save(g, g ? 'Your guild on ' + s + ' is now ' + g + '.' : 'You\u2019re set to no guild on ' + s + '.'); };
+    return f;
+  }
+  // a paste or a guildmate's new page can show a newer tag while this page is open; a box in use is left alone
+  let tagT = 0;
+  document.addEventListener('guild-tags', () => { clearTimeout(tagT); tagT = setTimeout(() => { if (!tab.hidden) for (const s of G.servers) { const c = part[s].box.querySelector('.mt-guild'); if (c && !(s in guilds) && !c.contains(document.activeElement)) c.replaceWith(guildCard(s)); } }, 300); });
   function techCard(s) {
     const x = G.tech(s), c = el('form', '', { className: 'mt-card mt-tech', noValidate: true }), b = T.pasteBox('Technologies page for ' + (name(s) || 'your account') + ' on ' + s);
     T.onPaste(b, t => { b.value = ''; take(t, s); });
@@ -122,18 +141,18 @@ window.GUILD.accountPage = o => {
   const colors = {}; let zoneSaid = '';
   const showColors = () => { const c = G.colorCard(colors, showColors); $('mt-colors').replaceChildren(c); return c; };
   const showZone = () => { const c = G.zoneCard(async z => {
-    try { sessionStorage.setItem('guild-said', JSON.stringify(['zone', z ? 'All times are now in ' + G.zoneLabel(z) + '.' : 'Times follow this device again.', draft, levels, night, colors])); } catch (x) { /* no message after the reload */ }
+    try { sessionStorage.setItem('guild-said', JSON.stringify(['zone', z ? 'All times are now in ' + G.zoneLabel(z) + '.' : 'Times follow this device again.', draft, levels, night, colors, guilds])); } catch (x) { /* no message after the reload */ }
     try { await o.zone(z); } catch (x) { try { sessionStorage.removeItem('guild-said'); } catch (y) { /* nothing kept */ } throw x; }
   }); $('mt-zoneb').replaceChildren(c); c.say(zoneSaid); if (zoneSaid) setTimeout(() => c.scrollIntoView({ block: 'nearest' }), 0); zoneSaid = ''; };
   const showSleep = () => { G.toSleep = false; const l = [...$('mt-sleep').querySelectorAll('input')], i = l.find(x => !x.value) || l[0]; setTimeout(() => { $('mt-sleep').scrollIntoView({ block: 'center' }); i.focus({ preventScroll: true }); }, 0); };
   function draw(s) {
     const n = name(s), p = part[s]; p.h.replaceChildren(s, el('span', n ? ' ' + n : ' No account yet'));
-    p.box.replaceChildren(p.h, p.msg, nameCard(s), ...(n || G.tech(s) ? [techCard(s)] : []));
+    p.box.replaceChildren(p.h, p.msg, nameCard(s), ...(n ? [guildCard(s)] : []), ...(n || G.tech(s) ? [techCard(s)] : []));
   }
   const shown = () => { if (!kept) hush(); kept = false; $('mt-sleep').replaceChildren(sleepCard()); showZone(); showColors(); G.servers.forEach(draw); if (G.toSleep) showSleep(); };
   $('mt-who').textContent = (HOW[o.signin] || 'Discord') + ': ' + o.who + ', ' + o.role;
   new MutationObserver(() => { if (!tab.hidden) shown(); }).observe(tab, { attributes: true, attributeFilter: ['hidden'] });
-  try { const v = JSON.parse(sessionStorage.getItem('guild-said') || 'null'); sessionStorage.removeItem('guild-said'); if (v) { Object.assign(draft, v[2]); Object.assign(levels, v[3]); Object.assign(night, v[4]); Object.assign(colors, v[5]); if (v[0] === 'zone') zoneSaid = v[1]; else tell(v[0], v[1]); kept = true; } } catch (e) { /* no message */ }
+  try { const v = JSON.parse(sessionStorage.getItem('guild-said') || 'null'); sessionStorage.removeItem('guild-said'); if (v) { Object.assign(draft, v[2]); Object.assign(levels, v[3]); Object.assign(night, v[4]); Object.assign(colors, v[5]); Object.assign(guilds, v[6]); if (v[0] === 'zone') zoneSaid = v[1]; else tell(v[0], v[1]); kept = true; } } catch (e) { /* no message */ }
   // without the guild tools only the time zone means anything
   if (!G.can('tools')) for (const i of ['mt-list', 'mt-sleep', 'mt-colors']) $(i).hidden = true;
   if (!tab.hidden) shown();

@@ -24,7 +24,7 @@ for(const [w,i] of [[1440,2],[390,3],[320,3],[768,2],[1024,2]]){
   // the letter follows the server in view
   if(w>=700){await p.evaluate(()=>{location.hash='target-finder'});await p.waitForTimeout(150);await p.locator('#tf-srv button',{hasText:'Altair'}).click();await p.waitForTimeout(150);assert.equal(await letter(p),'V');await p.locator('#tf-srv button',{hasText:'Cosmos'}).click();await p.waitForTimeout(150);assert.equal(await letter(p),'O')}
   // the Account page: one menu item opens it, and it shows both servers together, side by side when there is room
-  const C=p.locator('.mt-srv[data-s=Cosmos]'),A=p.locator('.mt-srv[data-s=Altair]'),head=x=>x.locator('h2').textContent(),go=x=>x.locator('form:not(.mt-tech) button'),nm=x=>x.locator('form:not(.mt-tech) input');
+  const C=p.locator('.mt-srv[data-s=Cosmos]'),A=p.locator('.mt-srv[data-s=Altair]'),head=x=>x.locator('h2').textContent(),go=x=>x.locator('form:not(.mt-tech,.mt-guild) button'),nm=x=>x.locator('form:not(.mt-tech,.mt-guild) input');
   await p.click('#acct-b');await p.getByRole('menuitem',{name:'Account'}).click();assert.deepEqual([await head(C),await head(A)],['Cosmos orion '+i,'Altair Vega '+i]);assert.deepEqual([await nm(C).inputValue(),await nm(A).inputValue()],['orion '+i,'Vega '+i]);assert(await go(C).isDisabled()&&await go(A).isDisabled());await corner(p,w);
   const [ca,aa]=[await C.boundingBox(),await A.boundingBox()];assert(w>=900?ca.y===aa.y&&aa.x>=ca.x+ca.width:aa.y>=ca.y+ca.height);assert.equal(await p.locator('.mt-in:visible').count(),2);
   assert(/^(Discord|Username|Email account): P\d, /.test(await p.textContent('#mt-who')));await p.screenshot({path:`/tmp/shots/one-${w}.png`,fullPage:true});

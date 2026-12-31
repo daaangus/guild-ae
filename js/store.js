@@ -191,11 +191,13 @@
     queue.set(k, change); keepQueue();
     for (const f of tags) want(K('nameflag', f.srv + '|' + bareName(f.name)), { data: f });
     if (tags.length || k.startsWith('nameflag\n')) document.dispatchEvent(new Event('guild-flags'));
+    if (TAGGED.includes(unK(k)[0])) document.dispatchEvent(new Event('guild-tags'));
   }
 
   // ---- players whose guild tag differs from the last one seen. One row per player, for an officer to look at on the Name changes tab (js/nameflags.js).
   const bareName = n => String(n || '').replace(/\[[^\]]*\]/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase(), tagName = n => { const m = String(n || '').match(/\[([^\]]+)\]/); return m ? m[1].trim() : ''; };
   let adding = false, tagsNow = null; // tagsNow: server|player -> [tag, when it was seen, the name as written]
+  const TAGGED = ['tflv', 'tfgal', 'tfbase', 'tffleet', 'tech', 'days']; // the shared items that can hold tagged names
   // every tagged name in a shared item, and when it was true: the game's own time for battles, the time of the paste for pages
   function sightings(coll, d) {
     const o = [], add = (n, at, srv = d.srv) => { if (srv && +at && tagName(n) && bareName(n)) o.push([srv, n, Math.min(+at, Date.now())]); };
@@ -336,11 +338,27 @@
   window.GUILD.setNames = async names => {
     const v = { ...copy(obj(priv.get('targets'))) }; v.servers = obj(v.servers);
     withNames(v, chosen = { ...names });
+    for (const n of NAMED) if (n in names && !names[n] && priv.get('myguild-' + n)) savePrivate('myguild-' + n, {}); // a removed account takes its typed guild along
     savePrivate('targets', v); tidy(); await flush();
   };
   // the member's own technology levels, one private record per server, and whether they were asked for them
   window.GUILD.tech = srv => { const v = priv.get('mytech-' + srv); return v && v.t ? copy(v) : null; };
   window.GUILD.setTech = async (srv, v) => { savePrivate('mytech-' + srv, v || {}); document.dispatchEvent(new Event('guild-tech')); await flush(); };
+  // the member's own guild on a server: {g: its tag or '', typed: set by hand, auto: the tag pasted pages last showed next to their name, at: when}.
+  // Only a tag typed by hand is saved, in one private record per server; it wins until it is taken away. '' typed means no guild.
+  window.GUILD.guild = srv => {
+    const me = bareName(window.GUILD.names()[srv]), v = priv.get('myguild-' + srv), x = me && tagIndex().get(srv + '|' + me); let auto = x ? x[0] : '', at = x ? x[1] : 0;
+    // the member's own bases and fleets are in no shared item, so look at the private copies too
+    const see = (coll, d) => { for (const [, n, t] of sightings(coll, d)) if (t > at && bareName(n) === me) { auto = tagName(n); at = t; } }, own = obj(obj(obj(priv.get('targets')).servers)[srv]);
+    if (me) {
+      for (const d of Object.values(obj(own.bi))) see('tfbase', { srv, d });
+      for (const F of Object.values(obj(own.fi))) for (const d of Object.values(obj(F))) see('tffleet', { srv, d });
+      for (const [k, d] of Object.entries(obj(priv.get('ownfleets')))) if (k.startsWith(srv + '-')) see('tfgal', { srv, d });
+    }
+    const typed = !!v && typeof v.g === 'string'; return { g: typed ? v.g : auto, typed, auto, at };
+  };
+  // g: the tag, '' for no guild, or null to follow the pasted pages again
+  window.GUILD.setGuild = async (srv, g) => { savePrivate('myguild-' + srv, g == null ? {} : { g }); await flush(); };
   // when anyone last pasted this server's player levels, counting pastes still waiting to be saved. 0 for never.
   window.GUILD.levelsAt = srv => {
     let at = 0; const see = d => { if (d && d.srv === srv) for (const r of Object.values(obj(d.m))) if (r[1] != null) at = Math.max(at, +r[4] || +r[2] || 0); };
@@ -455,7 +473,7 @@
       let q = sb.from('records').select(COLS).order('updated_at').order('coll').order('id').limit(PAGE); if (from) q = q.gte('updated_at', from);
       const got = ok(await q), add = got.filter(r => { const o = rows.get(K(r.coll, r.id)); return !o || Date.parse(o.updated_at) < Date.parse(r.updated_at) || (o.updated_at !== r.updated_at && o.updated_at < r.updated_at); });
       for (const r of add) rows.set(K(r.coll, r.id), r);
-      if (add.length) { tagsNow = null; if (add.some(r => r.coll === 'nameflag')) document.dispatchEvent(new Event('guild-flags')); }
+      if (add.length) { tagsNow = null; document.dispatchEvent(new Event('guild-tags')); if (add.some(r => r.coll === 'nameflag')) document.dispatchEvent(new Event('guild-flags')); }
       cachePut(add); news.push(...add);
       const last = got.length && got[got.length - 1].updated_at;
       if (got.length < PAGE || last === from) return news;
