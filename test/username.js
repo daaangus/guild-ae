@@ -30,6 +30,7 @@ for(const w of [1280,390]){
   await row.getByText('a name they made up').waitFor();await row.getByText('Waiting, username').waitFor();await fits(o,'email-members-'+w);
   await row.getByRole('button',{name:'Approve'}).click();await row.getByText('Member, username').waitFor();
   assert.equal(await o.locator('#mb-list .row',{hasText:'P1'}).getByRole('button',{name:/Reset/}).count(),0);
+  sql("insert into group_members select g.id,m.user_id from groups g,members m where m.role='member' on conflict do nothing");
   await p.click('#again');await p.waitForURL('**/tools.html');await p.waitForSelector('#gname');
   await row.getByRole('button',{name:'Reset password'}).click();await row.getByText('Press again to reset').click();const temp=await row.locator('code').textContent();assert.match(temp,/^[0-9a-f]{12}$/);await fits(o,'email-reset-'+w);
   // the old password is dead, the temporary one asks for a new one

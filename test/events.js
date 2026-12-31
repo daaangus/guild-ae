@@ -10,7 +10,7 @@ for(const w of [1280,390]){
   const c=await br.newContext({viewport:{width:w,height:850}}),p=await c.newPage(),errs=[];p.on('pageerror',e=>errs.push(e.message));
   // someone whose last Execute tab was Recyclers
   await p.addInitScript(()=>{if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('ae-mode-last','{"act":"recs"}')}});
-  await p.goto('http://localhost:8200/');await p.locator('.names-row input').fill('Orion');await p.click('#gname [type=submit]');await p.click('#gtech [type=button]');await p.waitForSelector('#acct-b');
+  await p.goto('http://localhost:8200/');await p.waitForSelector('#acct-b');
   await p.click('#modes [data-mode=act]');
   assert.deepEqual(await p.locator('#rail [data-i] span:first-child').allInnerTexts(),['Events','Invasion report']);
   assert.equal(await p.locator('#rail [aria-current=page]').getAttribute('data-i'),'today');

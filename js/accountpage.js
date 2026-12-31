@@ -1,8 +1,9 @@
 // The Account page: a member's sleep times, then player name and tech on every server, side by side (one below the other on a phone).
 // the small box a tool shows with the times it uses, or that they aren't set; its link opens this page at the times
+window.GUILD.clock = t => new Date(2000, 0, 1, ...t.split(':')).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 window.GUILD.sleepBox = (box, bed, wake) => {
   const key = bed + '|' + wake; if (box.dataset.k === key) return; box.dataset.k = key; // redrawn only when a time changes, so the link keeps its focus
-  const el = (tag, text, props) => Object.assign(document.createElement(tag), { textContent: text }, props), show = t => t ? new Date(2000, 0, 1, ...t.split(':')).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : 'not set';
+  const el = (tag, text, props) => Object.assign(document.createElement(tag), { textContent: text }, props), show = t => t ? window.GUILD.clock(t) : 'not set';
   const part = (n, t) => { const s = el('span', n + ' '); s.append(el('b', show(t), { className: t ? '' : 'no' })); return s; }, a = el('a', (bed && wake ? 'Change' : 'Set') + ' in account settings', { href: '#account' });
   a.dataset.sleep = ''; box.className = 'sleep-box'; box.replaceChildren(part('Bedtime', bed), part('Wake time', wake), a);
 };
@@ -77,25 +78,29 @@ window.GUILD.accountPage = o => {
   }
   // bedtime and wake time: one pair for both servers. night: times changed and not saved yet
   let night = {};
+  // every quarter of an hour, from an hour the list is likely to be near, and any other time that was saved before.
+  // A list and not a time box: Safari shows an empty time box as if it held a time, in its own colors.
+  const times = (from, more) => { const n = x => { const [h, m] = x.split(':'); return ((+h + 24 - from) % 24) * 60 + +m; }; return [...new Set([...Array.from({ length: 96 }, (_, i) => String(i >> 2).padStart(2, '0') + ':' + String(i % 4 * 15).padStart(2, '0')), ...more.filter(Boolean)])].sort((a, b) => n(a) - n(b)); };
   function sleepCard() {
     const was = G.sleep(), f = el('form', '', { className: 'mt-card', noValidate: true }), row = el('div', '', { className: 'mt-row' }), go = el('button', 'Save times', { type: 'submit', className: 'go' }), said = el('p', '', { className: 'mt-ok' }), sync = () => { go.disabled = !Object.keys(night).length; };
     said.setAttribute('role', 'status');
     for (const [k, text] of [['bed', 'Bedtime'], ['wake', 'Wake time']]) {
-      const l = el('label', text), i = el('input', '', { type: 'time', step: 300, id: 'mt-' + k, value: k in night ? night[k] : was[k] });
-      i.oninput = () => { if (i.value === was[k]) delete night[k]; else night[k] = i.value; put(said, ''); sync(); };
+      const l = el('label', text), i = el('select', '', { id: 'mt-' + k }), v = k in night ? night[k] : was[k];
+      i.append(el('option', 'Not set', { value: '' }), ...times(k === 'bed' ? 18 : 4, [was[k], v]).map(x => el('option', window.GUILD.clock(x), { value: x })));
+      const look = () => i.classList.toggle('no', !i.value); i.value = v; look();
+      i.onchange = () => { if (i.value === was[k]) delete night[k]; else night[k] = i.value; put(said, ''); look(); sync(); };
       l.append(i); row.append(l);
     }
     row.append(go); sync();
-    f.append(el('h3', 'Sleep times'), el('p', 'Events, under Execute, uses these to show only what finishes before you wake up. They count for both servers, on this device\u2019s clock.'), row, said);
+    f.append(el('h3', 'Sleep times'), el('p', 'Events, under Execute, uses these to show only what finishes before you wake up. They ' + (G.servers.length > 1 ? 'count for both servers and ' : '') + 'follow this device\u2019s clock.'), row, said);
     f.onsubmit = async e => {
       e.preventDefault(); if (go.disabled) return;
-      const bad = [...f.querySelectorAll('input')].find(i => i.validity.badInput); if (bad) { put(said, 'Fill in both the hour and the minutes, or clear the time.', true); bad.focus(); return; }
       const w = G.setSleep({ ...was, ...night }); night = {}; $('mt-sleep').replaceChildren(sleepCard()); const out = $('mt-sleep').querySelector('[role=status]'); put(out, 'Your sleep times are saved.');
       try { await w; } catch (x) { console.error(x); put(out, x.refused ? 'The guild database didn\u2019t accept that. Refresh the page and try again.' : 'Not saved to the guild database yet. It keeps trying.', true); }
     };
     return f;
   }
-  const showSleep = () => { G.toSleep = false; const l = [...$('mt-sleep').querySelectorAll('input')], i = l.find(x => !x.value) || l[0]; setTimeout(() => { $('mt-sleep').scrollIntoView({ block: 'center' }); i.focus({ preventScroll: true }); }, 0); };
+  const showSleep = () => { G.toSleep = false; const l = [...$('mt-sleep').querySelectorAll('select')], i = l.find(x => !x.value) || l[0]; setTimeout(() => { $('mt-sleep').scrollIntoView({ block: 'center' }); i.focus({ preventScroll: true }); }, 0); };
   function draw(s) {
     const n = name(s), p = part[s]; p.h.replaceChildren(s, el('span', n ? ' ' + n : ' No account yet'));
     p.box.replaceChildren(p.h, p.msg, nameCard(s), ...(n || G.tech(s) ? [techCard(s)] : []));

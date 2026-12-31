@@ -17,6 +17,7 @@ module.exports = root => {
   edit('tools.html', [['<div id="tab-names" class="tool" hidden>', '<div id="tab-members" class="tool" hidden>\n<header><h1>Members</h1></header>\n<main><div id="mb-list"><p>Loading…</p></div><p id="mb-msg" role="status"></p></main>\n</div>\n<div id="tab-names" class="tool" hidden>'], ['<a href="#names" data-t="names">Name changes</a>\n', '']]);
   account(edit, find);
   sleep(edit, find);
+  groups(edit, find, root);
 };
 // the Account page with the member's own names and tech (js/accountpage.js). The account menu opens it, so it has no button either.
 const account = (edit, find) => {
@@ -40,14 +41,35 @@ const sleep = (edit, find) => {
   edit(find(DEF), [
     // nobody gets a made-up bedtime any more: without one the list shows everything and asks
     [DEF, 'PREFS=p||{bed:ALL.bed||"",'], [SAVE, ''],
-    [on('ev-bed', 'bed') + on('ev-wake', 'wake'), 'window.AESLEEP=v=>{if(takePrefs(okPrefs(v))){showLater=false;render()}};'],
+    [on('ev-bed', 'bed') + on('ev-wake', 'wake'), 'window.AESLEEP=v=>{if(takePrefs(okPrefs(v))){showLater=false;render()}};$("tab-ev").addEventListener("input",e=>{if(e.target.dataset.f==="landat")e.target.classList.toggle("no",!e.target.value)});'],
     ['const bedAt=cutoff(now),bi=$("ev-bed"),wi=$("ev-wake"),cw=', 'const bedAt=cutoff(now);GUILD.sleepBox($("ev-sleep"),ALL.bed,ALL.wake);const cw='],
     ['if(document.activeElement!==bi)bi.value=ALL.bed||"";if(document.activeElement!==wi)wi.value=ALL.wake||"";$("ev-bedNote").hidden=!!ALL.wake;', ''],
   ]);
+  // Safari fills an empty date box with the current date in blue, so an empty landing time says that it isn't set (colors in css/tech.css)
+  const LAND = '"Main fleets land at (your time)"}<input data-f="landat" type="datetime-local"';
+  edit(find(LAND), [[LAND, '"Main fleets land at (your time)"}<span class="unset">, not set yet</span><input data-f="landat"${p.landAt>0?"":\' class="no"\'} type="datetime-local"']]);
   const page = require('fs').readFileSync(path.join(__dirname, '../tools.html'), 'utf8'), a = page.indexOf('<details class="panel" id="ev-setP">'), z = page.indexOf('</details>\n', a) + 11;
   if (a < 0 || z < 11) throw new Error('the bedtime panel is gone from tools.html');
   edit('tools.html', [[page.slice(a, z), ''], ['<div id="ev-mainv" style="display:grid;gap:18px">\n', '<div id="ev-mainv" style="display:grid;gap:18px">\n<div id="ev-sleep"></div>\n'], ['<p>Only you can see your tech.</p>', '<p>Only you can see your tech and sleep times.</p>'], ['<div id="mt-list"></div>', '<div id="mt-sleep"></div><div id="mt-list"></div>']]);
 };
 module.exports.sleep = root => sleep(...tools(root));
+// the Groups tab on the Admin page, and only the servers of the member's own groups everywhere in the tools
+const groups = (edit, find, root) => {
+  const MEMBERS = '{id:"members",m:"admin",n:"Members",t:"members"}';
+  edit(find(MEMBERS), [[MEMBERS, MEMBERS + ',...(document.documentElement.classList.contains("owner")?[{id:"groups",m:"admin",n:"Groups",t:"groups"}]:[])'],
+    ['if(!t.trim())return;const r=sortOut(t);', 'if(!t.trim())return;const no=GUILD.notMine(t);if(no){show("<p>"+esc(no)+"</p>");return}const r=sortOut(t);']]);
+  edit(find('names:"names",members:"members",'), [['names:"names",members:"members",', 'names:"names",members:"members",groups:"groups",'], ['t="home";', 't="home";if(t==="groups"&&!document.documentElement.classList.contains("owner"))t="home";']]);
+  edit('tools.html', [['<div id="tab-members" class="tool" hidden>', '<div id="tab-groups" class="tool" hidden>\n<header><h1>Groups</h1></header>\n<main><div id="gr-list"><p>Loading\u2026</p></div><p id="gr-msg" role="status"></p></main>\n</div>\n<div id="tab-members" class="tool" hidden>'],
+    ['<script src="js/members.js"></script>', '<script src="js/members.js"></script>\n<script src="js/groups.js"></script>']]);
+  { const H = 'Where things stand on both servers. The server buttons above pick which galaxy map shows.', f = fs.readFileSync(path.join(root, 'tools.html'), 'utf8').includes(H) ? 'tools.html' : find(H); edit(f, [[H, 'Where things stand on your servers.']]); }
+  // every tool keeps its own list of servers and falls back to Cosmos: use the member's list and its first server instead
+  const M = 'GUILD.servers', F = 'GUILD.servers[0]', SWAPS = [['[["Cosmos","C"],["Altair","A"]]', '[["Cosmos","C"],["Altair","A"]].filter(x=>' + M + '.includes(x[0]))'], ['["Cosmos","Altair"]', M], ['||"Cosmos"', '||' + F],
+    ['cur:"Cosmos"', 'cur:' + F], ['b.dataset.v:"Cosmos"', 'b.dataset.v:' + F], ['f.srv="Cosmos"', 'f.srv=' + F], ['return"Cosmos"', 'return ' + F], ['?v:"Cosmos"', '?v:' + F], ['v==="Cosmos"||v==="Altair"', M + '.includes(v)'],
+    ['[...new Set([...SERVERS,...Object.keys(ALL.servers)])]', 'SERVERS'], ['okName(v.cur)&&out.servers[v.cur]?v.cur:Object.keys(out.servers)[0]', 'SERVERS.includes(v.cur)&&out.servers[v.cur]?v.cur:SERVERS[0]']];
+  const seen = SWAPS.map(() => 0), dir = path.join(root, 'js/tools');
+  for (const f of fs.readdirSync(dir)) { let t = fs.readFileSync(path.join(dir, f), 'utf8'); const was = t; SWAPS.forEach(([a, b], i) => { const p = t.split(a); seen[i] += p.length - 1; t = p.join(b); }); if (t !== was) fs.writeFileSync(path.join(dir, f), t); }
+  seen.forEach((n, i) => { if (!n) throw new Error('no match for ' + SWAPS[i][0]); });
+};
+module.exports.groups = root => groups(...tools(root), root);
 module.exports.account = root => account(...tools(root));
 if (require.main === module) module.exports(path.join(__dirname, '..'));
