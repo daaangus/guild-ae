@@ -1,0 +1,51 @@
+// Names and tab order that only the guild page uses, applied to the built files. build.js runs this last.
+// Links (#tech-reader), element ids and saved data keep their old names, so nothing saved is affected.
+const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..');
+const edit = (f, pairs) => {
+  const p = path.join(root, f); let t = fs.readFileSync(p, 'utf8');
+  for (const [a, b] of pairs) { const n = t.split(a).length - 1; if (n !== 1) throw new Error(n + ' matches in ' + f + ' for: ' + a); t = t.replace(a, () => b); }
+  return () => fs.writeFileSync(p, t);
+};
+// the tabs under Scout, in the order the guild wants; anything not listed stays after them
+const ORDER = ['prof', 'tf', 'jw', 'tech'];
+const tabs = f => {
+  const p = path.join(root, f), t = fs.readFileSync(p, 'utf8'), a = t.indexOf('const ITEMS=[') + 13, z = t.indexOf('];const byId=', a);
+  if (a < 13 || z < 0) throw new Error('tab list not found in ' + f);
+  const items = t.slice(a, z).split(/,(?=\{id:")/), id = s => s.match(/^\{id:"(\w+)"/)[1], par = s => (s.match(/par:"(\w+)"/) || [])[1] || id(s);
+  const scout = items.filter(s => s.includes('m:"scout"')), first = items.indexOf(scout[0]);
+  for (const o of ORDER) if (!scout.some(s => id(s) === o)) throw new Error('no tab ' + o);
+  const rank = s => { const i = ORDER.indexOf(par(s)); return i < 0 ? ORDER.length : i; };
+  const rest = items.filter(s => !scout.includes(s));
+  rest.splice(first, 0, ...scout.slice().sort((x, y) => rank(x) - rank(y)));
+  fs.writeFileSync(p, t.slice(0, a) + rest.join(',') + t.slice(z));
+};
+module.exports = () => {
+  const save = [
+    edit('tools.html', [
+      ['data-t="tech">Tech reader</a>', 'data-t="tech">Battle History</a>'],
+      ['<h1>Tech reader</h1>', '<h1>Battle History</h1>'],
+      ['<h2 id="tech-listH">Players\' tech</h2>', '<h2 id="tech-listH">Battle History and Tech</h2>'],
+    ]),
+    edit('js/tools/05.js', [
+      ["In your players' tech list", 'In Battle History'],
+      ["saved to your players' tech list", 'saved to Battle History'],
+      ["Added to your players' tech list", 'Added to Battle History'],
+      ["Updated in your players' tech list", 'Updated in Battle History'],
+      ["Already in your players' tech list", 'Already in Battle History'],
+    ]),
+    edit('js/tools/11.js', [
+      ['Target finder, Tech reader or Player time zones', 'Target finder, Battle History or Player time zones'],
+      ['with them in the Tech reader.', 'with them in Battle History.'],
+      ['"Open in tech reader":"Tech reader"', '"Open in Battle History":"Battle History"'],
+      ['the rest are in the Tech reader.', 'the rest are in Battle History.'],
+    ]),
+    edit('js/tools/16.js', [
+      ['n:"Tech reader",t:"tech"', 'n:"Battle History",t:"tech"'],
+      ['to.push("Tech reader")', 'to.push("Battle History")'],
+      ['n:"Tech reader and Invasion report"', 'n:"Battle History and Invasion report"'],
+    ]),
+  ];
+  for (const s of save) s();
+  tabs('js/tools/16.js');
+};
+if (require.main === module) module.exports();

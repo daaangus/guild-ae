@@ -32,7 +32,7 @@
 <div id="ptabs" class="stabs" hidden><nav aria-label="Player Profiling">
 <a href="#player-profiles" data-t="prof">Player Profiles</a>
 <a href="#time-zones" data-t="tz">Player time zones</a>
-<a href="#tech-reader" data-t="tech">Tech reader</a>
+<a href="#tech-reader" data-t="tech">Battle History</a>
 <a href="#names" data-t="names">Name changes</a>
 </nav></div>
 <div class="stabs srow" data-for="tz" hidden><nav role="tablist" aria-label="Time zone views"><button type="button" role="tab" id="tz-subAll" data-sub="all" aria-selected="true">All players</button><button type="button" role="tab" id="tz-subSleep" data-sub="sleep" aria-selected="false">Sleep timeline</button></nav></div>
@@ -120,7 +120,7 @@
 </div>
 <div id="tab-tech" class="tool" hidden>
 <header>
-<div class="techbar"><h1>Tech reader</h1><div class="techpaste"><textarea id="tech-rep" rows="1" spellcheck="false" placeholder="Paste battle reports" aria-label="Paste battle reports"></textarea><div id="tech-saved" class="note" role="status"></div><div id="tech-shotMsg" class="note" role="status"></div><button id="tech-clear" type="button" hidden>Clear</button></div></div>
+<div class="techbar"><h1>Battle History</h1><div class="techpaste"><textarea id="tech-rep" rows="1" spellcheck="false" placeholder="Paste battle reports" aria-label="Paste battle reports"></textarea><div id="tech-saved" class="note" role="status"></div><div id="tech-shotMsg" class="note" role="status"></div><button id="tech-clear" type="button" hidden>Clear</button></div></div>
 <p>Paste one battle report, or many at once, to read each side's tech levels and save them to the guild's list.</p>
 </header>
 <main>
@@ -144,7 +144,7 @@
 </div></details>
 <div id="tech-out"></div>
 <section class="side tl" id="tech-list" aria-labelledby="tech-listH">
-<div class="top"><h2 id="tech-listH">Players' tech</h2></div>
+<div class="top"><h2 id="tech-listH">Battle History and Tech</h2></div>
 <p class="note">Every report you read adds its players here, one row per player for each server. A newer report updates a player's levels and its date. A tech the newer report doesn't show keeps its older level and date. Player level comes from the report or from the Level ranking you paste in the Target finder, whichever is newer. Press a name to see each report read for that player, with their base defenses and fleet. Right click one, or press and hold it on a phone, to copy them.</p>
 <div class="row"><label for="tech-find">Find a player or guild</label><input id="tech-find" type="search" autocomplete="off" spellcheck="false"><label for="tech-sort">Sort</label><select id="tech-sort"><option value="name">Name</option><option value="new">Newest first</option><option value="old">Oldest first</option><option value="lvl">Highest player level</option></select></div>
 <div id="tech-tl"></div>

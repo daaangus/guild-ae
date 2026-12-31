@@ -78,4 +78,5 @@ ${body.replace(/\n{2,}/g, '\n').trim()}
 </body>
 </html>
 `);
+require('./rename.js')();
 console.log(files.length + ' scripts, ' + Math.round(fs.statSync(path.join(root, 'tools.html')).size / 1024) + ' KB page');
