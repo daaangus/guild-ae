@@ -93,4 +93,5 @@ require('./rename.js')();
 require('./guild-only.js')(root);
 require('./no-open-base.js')(root);
 require('./no-top-reports.js')(root);
+require('./one-server.js')(root);
 console.log(files.length + ' scripts, ' + Math.round(fs.statSync(path.join(root, 'tools.html')).size / 1024) + ' KB page');
