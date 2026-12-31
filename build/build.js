@@ -64,12 +64,14 @@ fs.writeFileSync(path.join(root, 'tools.html'), `<!DOCTYPE html>
 ${fonts}
 ${styles}
 <link rel="stylesheet" href="css/tools.css">
+<link rel="stylesheet" href="css/account.css">
 </head>
 <body class="starting">
 <div id="gload" role="status"><p>Loading guild data…</p></div>
 ${body.replace(/\n{2,}/g, '\n').trim()}
 <script src="js/supabase.js"></script>
 <script src="js/config.js"></script>
+<script src="js/account.js"></script>
 <script src="js/store.js"></script>
 <script src="js/open.js" data-files="${files.join(' ')}"></script>
 </body>

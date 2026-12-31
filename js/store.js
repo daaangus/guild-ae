@@ -180,6 +180,7 @@
   // ---- saving a document the page hands over
   function saveDoc(name, value) {
     const D = DOCS[name], now = D.split(copy(value)), was = given.get(name) || new Map(), mineRows = {}; let kept = 0;
+    if (name === 'targets' && chosen) withNames(now.rest, chosen);
     if (now.rest) savePrivate(name, now.rest);
     for (const [k, d] of now.items) if (!was.has(k) || !same(was.get(k), d)) { if (k[0] === '=') { const [c, i] = unK(k); (mineRows[c.slice(1)] = mineRows[c.slice(1)] || []).push([i, d]); } else want(k, { data: d }); }
     const gone = [...was.keys()].filter(k => !now.items.has(k)), big = gone.filter(k => k[0] === '=');
@@ -219,11 +220,14 @@
   }
   // the member's own player name on each server, which is what keeps their fleets and bases private
   const NAMED = ['Cosmos', 'Altair'];
+  // the open Target finder has its own copy of this record, so what was just chosen wins until the page reloads
+  let chosen = null;
+  const withNames = (v, names) => { for (const n of NAMED) if (names[n] || obj(v.servers[n]).me) v.servers[n] = { ...obj(v.servers[n]), me: names[n] || '' }; };
   window.GUILD.names = () => Object.fromEntries(NAMED.map(n => [n, String(obj(obj(obj(priv.get('targets')).servers)[n]).me || '')]));
   window.GUILD.named = () => Object.values(obj(obj(priv.get('targets')).servers)).some(x => String(x && x.me || '').replace(/\[[^\]]*\]/g, '').trim());
   window.GUILD.setNames = async names => {
     const v = { ...copy(obj(priv.get('targets'))) }; v.servers = obj(v.servers);
-    for (const n of NAMED) if (names[n]) v.servers[n] = { ...obj(v.servers[n]), me: names[n] };
+    withNames(v, chosen = { ...names });
     savePrivate('targets', v); tidy(); await flush();
   };
   function savePrivate(path, value) { if (same(priv.get(path), value)) return; priv.set(path, copy(value)); want('~' + K('doc', path), { private: 1, data: priv.get(path) }); }

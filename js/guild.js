@@ -16,23 +16,30 @@
     const mine = ++run; say('');
     const { data: { session } } = await sb.auth.getSession();
     if (mine !== run) return;
-    $('me').hidden = !session; $('tabs').hidden = true; me = null; all = [];
+    $('acct').hidden = true; $('tabs').hidden = true; me = null; all = [];
     if (!session) return show('login');
     const { data, error } = await sb.from('members').select('user_id,name,role,created_at');
     if (mine !== run) return;
     if (error) return fail('The guild database did not answer. Check your connection and try again.');
     all = data; me = all.find(m => m.user_id === session.user.id);
     if (!me) return fail('Your sign-in has no member entry. Ask the page owner for help.');
-    $('me-name').textContent = $('p-name').textContent = me.name;
+    $('p-name').textContent = me.name; account();
     if (me.role === 'pending' || me.role === 'removed') return show(me.role);
     $('tabs').hidden = false; route();
+    if (location.hash !== '#members') return;
+    const mineNames = await sb.from('private_records').select('data').eq('coll', 'doc').eq('id', 'targets');
+    if (mine === run && !mineNames.error && mineNames.data[0]) account(mineNames.data[0].data);
+  }
+  // your player names are saved with the Target finder's settings: servers.Cosmos.me and servers.Altair.me
+  function account(targets) {
+    const s = (targets && targets.servers) || {}, names = {}; for (const n in s) names[n] = s[n] && s[n].me;
+    window.GUILD.account($('acct'), { who: me.name, role: me.role, waiting: all.filter(m => m.role === 'pending').length, names: () => names, server: () => targets && targets.cur, settings: () => { location.href = 'tools.html?settings'; }, out: leave });
+    $('acct').hidden = false;
   }
   function route() {
     if (!me || !['member', 'officer', 'owner'].includes(me.role)) return;
     if (location.hash === '#out') return;
     if (location.hash !== '#members') return location.replace('tools.html');
-    const n = lead() ? all.filter(m => m.role === 'pending').length : 0;
-    $('waiting').hidden = !n; $('waiting').textContent = n; $('waiting').setAttribute('aria-label', n + ' waiting');
     draw(); show('members');
   }
   function draw() {
@@ -77,7 +84,6 @@
     await new Promise(r => { try { const q = indexedDB.deleteDatabase('guild-ae'); q.onsuccess = q.onerror = q.onblocked = r; } catch (e) { r(); } });
     history.replaceState(null, '', location.pathname); await load();
   };
-  $('out').onclick = leave;
   $('again').onclick = $('retry').onclick = load;
   addEventListener('hashchange', route);
   const problem = new URLSearchParams(location.search).get('error_description');

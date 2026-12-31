@@ -7,12 +7,13 @@
 <meta name="referrer" content="no-referrer">
 <title>Guild AE</title>
 <link rel="stylesheet" href="css/guild.css">
+<link rel="stylesheet" href="css/account.css">
 </head>
 <body>
 <header class="bar"><div class="in">
 <span class="brand">Guild AE</span>
-<nav id="tabs" aria-label="Pages" hidden><a href="tools.html">Tools</a><a href="#members" aria-current="page">Members<b id="waiting" hidden></b></a></nav>
-<div id="me" hidden><span id="me-name"></span><button id="out" type="button">Sign out</button></div>
+<nav id="tabs" aria-label="Pages" hidden><a href="tools.html">Back to the tools</a></nav>
+<div id="acct" hidden></div>
 </div></header>
 <main>
 <section id="v-load"><p class="mute" role="status">Loading…</p></section>
@@ -25,6 +26,7 @@
 </main>
 <script src="js/supabase.js"></script>
 <script src="js/config.js"></script>
+<script src="js/account.js"></script>
 <script src="js/guild.js"></script>
 </body>
 </html>

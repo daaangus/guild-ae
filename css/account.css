@@ -1,0 +1,38 @@
+#acct{position:relative;flex:none;order:9;margin-left:auto}
+#acct-b{all:unset;box-sizing:border-box;position:relative;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#acct-b span{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--sky);color:#06223d;font:700 18px/1 "Hanken Grotesk",system-ui,sans-serif}
+#acct-b:hover span,#acct-b[aria-expanded=true] span{box-shadow:0 0 0 3px var(--line)}
+#acct-b b{position:absolute;top:-1px;right:-3px;min-width:20px;padding:0 5px;border:2px solid #061a2f;border-radius:99px;background:#ff8fae;color:#2b0010;font:700 12px/16px system-ui,sans-serif;text-align:center}
+#acct-m{position:absolute;right:0;top:calc(100% + 8px);z-index:70;width:min(280px,calc(100vw - 24px));padding:6px;border:1px solid var(--line);border-radius:14px;background:#061a2f;color:var(--ink);box-shadow:0 14px 40px rgba(0,0,0,.5);font:16px/1.4 "Hanken Grotesk",system-ui,sans-serif}
+#acct-m .who{padding:10px 12px 12px;margin-bottom:6px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+#acct-m strong{font-size:18px}
+#acct-m dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;margin:6px 0;font-size:15px}
+#acct-m dt,#acct-m small,#acct-m .none{color:var(--mute)}
+#acct-m dd{margin:0}
+#acct-m small{font-size:14px}
+#acct-m [role=menuitem]{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:44px;padding:6px 12px;border-radius:9px;color:var(--ink);font-weight:600;cursor:pointer}
+#acct-m [role=menuitem]:is(:hover,:focus){background:var(--card)}
+#acct-m [role=menuitem] b{padding:0 9px;border-radius:99px;background:#ff8fae;color:#2b0010;font-size:13px;white-space:nowrap}
+:is(#acct-b,#acct-m [role=menuitem]):focus-visible{outline:2px solid var(--sky);outline-offset:1px}
+#acct-s{width:min(480px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:0;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif}
+#acct-s::backdrop{background:rgba(3,12,24,.7)}
+#acct-s form{display:grid;gap:6px;padding:24px}
+#acct-s h2{margin:0;font-size:26px;font-weight:600;line-height:1.2}
+#acct-s p{margin:0 0 8px;color:var(--mute);font-size:15px}
+#acct-s label{font-weight:600}
+#acct-s input{width:100%;min-height:48px;margin-bottom:8px;padding:0 14px;border:1px solid var(--sky);border-radius:10px;background:#071c33;color:var(--ink);font:17px "Hanken Grotesk",system-ui,sans-serif}
+#acct-s .msg{color:#ff8fae}#acct-s .msg:empty{display:none}
+#acct-s .acts{display:flex;justify-content:flex-end;gap:10px}
+#acct-s button{min-height:46px;padding:0 20px;border:1px solid var(--line);border-radius:10px;background:none;color:var(--sky);font:600 16px "Hanken Grotesk",system-ui,sans-serif;cursor:pointer}
+#acct-s .go{background:var(--sky);border-color:var(--sky);color:#06223d}
+#acct-s button:disabled{opacity:.6}
+#acct-s :is(input,button):focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+/* room for the button in the phone's top bar: the paste box takes what is left */
+@media(max-width:700px){
+body .appbar .in{gap:8px;padding-inline:12px}
+body .appbar .brand{display:none}
+body #srvbar{margin-left:0}
+body #srvbar>div>button{min-width:0;padding:0 9px}
+body #gtools,body #gbox{flex:1 1 0;min-width:0}
+body #gpaste{width:100%;min-width:0}
+}

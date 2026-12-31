@@ -17,15 +17,24 @@
     for (const f of files) await load(f);
     delete document.readyState; document.dispatchEvent(new Event('DOMContentLoaded'));
     if (window.AEN && AEN.tab === 'home') AEN.show('home', true);
-    const nav = el('div', '', { id: 'gwho' }), m = el('a', 'Members', { href: './#members' }), out = el('button', 'Sign out', { type: 'button' });
-    if (r.waiting) m.append(el('b', r.waiting, { title: r.waiting + ' waiting for approval' }));
-    out.onclick = async () => {
-      if (!await window.GUILD.leave() && out.dataset.sure !== '1') { out.dataset.sure = '1'; out.textContent = 'Sign out and lose unsaved changes'; return; }
-      location.href = './#out';
-    };
-    nav.append(el('span', r.me.name), m, out); const small = matchMedia('(max-width:900px)'), place = () => (small.matches ? document.body : document.querySelector('.appbar .in')).append(nav);
-    place(); small.addEventListener('change', place);
+    account(r);
     document.body.classList.remove('starting'); box.remove();
+  }
+  // the account button at the top right. Its letter follows the server in view.
+  function account(r) {
+    const G = window.GUILD, host = el('div', '', { id: 'acct' }), bar = document.getElementById('srvbar'), on = '[aria-pressed="true"]';
+    document.querySelector('.appbar .in').append(host);
+    // the Target finder's own field changes the same names, so ask it first
+    const names = () => window.AETF && AETF.me ? { Cosmos: AETF.me('Cosmos'), Altair: AETF.me('Altair') } : G.names();
+    const server = () => { const b = bar.querySelector('div:not([hidden])>button' + on) || bar.querySelector('#tf-srv>button' + on); return b ? b.dataset.v || b.dataset.s || '' : ''; };
+    const settings = () => G.settings({ names, save: async v => { await G.setNames(v); await G.leave(); location.reload(); } });
+    const draw = G.account(host, {
+      who: r.me.name, role: r.me.role, waiting: r.waiting, names, server, settings,
+      out: async sure => { if (!await G.leave() && !sure) return false; location.href = './#out'; },
+    });
+    new MutationObserver(draw).observe(bar, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-pressed', 'hidden'] });
+    document.addEventListener('input', e => { if (e.target.id === 'tf-me') draw(); });
+    if (location.search === '?settings') { history.replaceState(null, '', location.pathname + location.hash); settings(); }
   }
   // the first visit: your player name, before anything can be pasted
   const askName = who => new Promise(done => {

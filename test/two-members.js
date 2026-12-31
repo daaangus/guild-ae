@@ -71,7 +71,7 @@ console.log('ok  code hidden in a player name does not run');
 // told about new data; signing out clears this browser
 await B.evaluate(()=>claude.use('db').then(d=>d.doc('data/users/x/lists/days/2026-12-29').set({ev:[[1798500000000,'[ABC] Z',0,5,1]]})));
 await A.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));await A.waitForTimeout(600);assert(await A.getByText('A guildmate added new data').count());
-await B.click('#gwho button');await B.waitForSelector('#v-login:not([hidden])');assert.equal(await B.evaluate(()=>Object.keys(localStorage).filter(k=>/^(ae-|cosmos|guild)/.test(k)).length),0);
+await B.click('#acct-b');await B.getByRole('menuitem',{name:'Sign out'}).click();await B.waitForSelector('#v-login:not([hidden])');assert.equal(await B.evaluate(()=>Object.keys(localStorage).filter(k=>/^(ae-|cosmos|guild)/.test(k)).length),0);
 const P=await br.newContext().then(c=>c.newPage());await P.goto('http://localhost:8123/tools.html');await P.waitForURL(x=>!x.pathname.includes('tools'));
 console.log('ok  new data notice, sign out, and no way in without signing in');
 for(const p of [A,B,O])assert.deepEqual(p.errs,[]);
