@@ -17,10 +17,10 @@
     return `<button type="button" class="up up-${G.ageTone(ms)}" data-up="${kind}-${esc(srv)}" title="${at ? 'Uploaded ' + esc(when) + '. ' : ''}Press to upload ${what}" aria-label="${esc(srv)}, ${what}: ${at ? ago(ms) : none}. Press to upload"><i></i>${at ? ago(ms) : none}</button>`;
   }
   G.uploads = () => {
-    const names = G.names(), rows = G.servers.map(s => { const t = G.tech(s); return `<tr><th scope="row">${esc(s)}</th><td>${cell('levels', s, levelsAt(s), 'Never uploaded')}</td><td>${cell('tech', s, t ? +t.at || 0 : 0, names[s] || t ? 'Never uploaded' : 'No account')}</td></tr>`; }).join('');
+    const names = G.names(), rows = G.servers.map(s => { const t = G.tech(s); return `<tr><th scope="row">${esc(s)}</th><td>${cell('levels', s, levelsAt(s), 'Never')}</td><td>${cell('tech', s, t ? +t.at || 0 : 0, names[s] || t ? 'Never' : 'No account')}</td></tr>`; }).join('');
     const a = G.ages(), d = x => x + (x === 1 ? ' day' : ' days');
-    return `<section class="panel up-p"><h2>Last uploads</h2><table class="up-t"><thead><tr><td></td><th scope="col">Player levels</th><th scope="col">Your tech</th></tr></thead><tbody>${rows}</tbody></table>
-      <p class="note">Green is under ${d(a.ok)}, yellow is under ${d(a.mid)}, red is older. Player levels count an upload by anyone in the guild. Press one to update it.</p>${help ? `<p class="up-help" role="status">In the game, open Ranks, then Players and Level, on ${esc(help)}. Copy the whole page and paste it into the box at the top of this page.</p>` : ''}</section>`;
+    return `<section class="panel up-p"><h2>Last uploads</h2><table class="up-t"><thead><tr><td></td><th scope="col" title="The newest upload by anyone in the guild">Player levels</th><th scope="col">Your tech</th></tr></thead><tbody>${rows}</tbody></table>
+      <p class="note">Green under ${d(a.ok)}, yellow under ${d(a.mid)}, then red. Press one to update it.</p>${help ? `<p class="up-help" role="status">In the game, open Ranks, then Players and Level, on ${esc(help)}. Copy the whole page and paste it into the box at the top of this page.</p>` : ''}</section>`;
   };
   const redraw = () => { if (window.AEHOME && window.AEN && AEN.tab === 'home') AEHOME.draw(); };
   document.addEventListener('click', e => {

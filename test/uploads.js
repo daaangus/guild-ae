@@ -17,14 +17,14 @@ for(const [w,i] of [[1280,3],[390,4]]){
   const cell=(k,s)=>p.locator(`#hm-body [data-up="${k}-${s}"]`),is=async(k,s,tone,text)=>{assert.equal((await cell(k,s).innerText()).trim(),text,k+' '+s);assert((await cell(k,s).getAttribute('class')).split(' ').includes('up-'+tone),k+' '+s+' is '+await cell(k,s).getAttribute('class'))};
   const shot=async n=>{assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));if(shots)await p.screenshot({path:`${shots}/${n}-${w}.png`})};
   // nothing yet. No player name on Altair, so no account there
-  await load();await is('levels','Cosmos','no','Never uploaded');await is('tech','Cosmos','no','Never uploaded');await is('tech','Altair','no','No account');await shot('uploads-none');
+  await load();await is('levels','Cosmos','no','Never');await is('tech','Cosmos','no','Never');await is('tech','Altair','no','No account');await shot('uploads-none');
   // both sides of each limit; the newest level by anyone counts, and an economy paste doesn't
   const T=async(ms,tone,text)=>{tech(i,'Cosmos',NOW-ms);levels('a','Cosmos',{old:['Old',20,NOW-40*DAY,null,NOW-40*DAY],vega:['Vega',30,NOW-ms,null,NOW-ms],eco:['Eco',null,NOW,500,0],mix:['Mix',31,NOW,500,NOW-30*DAY]});await load();await is('levels','Cosmos',tone,text);await is('tech','Cosmos',tone,text)};
   await T(3*36e5+1e3,'ok','3 hours ago');await T(7*DAY-36e5,'ok','6 days ago');await T(7*DAY+1e3,'mid','7 days ago');await T(14*DAY-36e5,'mid','13 days ago');await T(14*DAY+1e3,'old','14 days ago');
   // levels saved before the page kept their own date use the date of the row
   levels('b','Altair',{cedar:['Cedar',22,NOW-9*DAY-1e3]});tech(i===3?4:3,'Altair',NOW);await load();await is('levels','Altair','mid','9 days ago');await is('tech','Altair','no','No account');await shot('uploads');
   // the limits come from one place
-  await p.evaluate(()=>{window.was=GUILD.ages;GUILD.ages=()=>({ok:20,mid:30});AEHOME.draw()});await is('levels','Cosmos','ok','14 days ago');assert.match(await p.locator('.up-p .note').innerText(),/under 20 days, yellow is under 30 days/);await p.evaluate(()=>{GUILD.ages=was;AEHOME.draw()});
+  await p.evaluate(()=>{window.was=GUILD.ages;GUILD.ages=()=>({ok:20,mid:30});AEHOME.draw()});await is('levels','Cosmos','ok','14 days ago');assert.match(await p.locator('.up-p .note').innerText(),/under 20 days, yellow under 30 days/);await p.evaluate(()=>{GUILD.ages=was;AEHOME.draw()});
   // press levels: it says which page to copy and puts the cursor in the paste box. The paste shows at once
   await cell('levels','Cosmos').click();assert.match(await p.locator('.up-help').innerText(),/Ranks, then Players and Level, on Cosmos/);assert.equal(await p.evaluate(()=>document.activeElement.id),'gpaste');await shot('uploads-help');
   await p.evaluate(()=>{const e=document.getElementById('gpaste');e.value='Server: Cosmos\nRank\tPlayer\tLevel\n1\t[SMP] Vega\t33.10\n2\t[SMP] Nova\t32.00\n';e.dispatchEvent(new InputEvent('input',{inputType:'insertFromPaste',bubbles:true}))});
