@@ -5,9 +5,13 @@
   const load = f => new Promise(res => { const s = document.createElement('script'); s.src = 'js/tools/' + f; s.onload = s.onerror = res; document.body.append(s); });
   async function open() {
     box.replaceChildren(el('p', 'Loading guild data…'));
+    // never leave someone looking at a page that only says Loading
+    const slow = setTimeout(() => box.append(el('p', 'This is taking longer than usual. Close any other tabs with this page, then try again.'), el('button', 'Try again', { type: 'button', onclick: () => location.reload() })), 15000);
     let r; try { r = await window.GUILD.start(); } catch (e) {
+      clearTimeout(slow);
       console.error(e); box.replaceChildren(el('p', 'The guild database did not answer. Check your connection and try again.'), el('button', 'Try again', { type: 'button', onclick: () => location.reload() })); return;
     }
+    clearTimeout(slow);
     if (r.go) return location.replace('./');
     document.documentElement.classList.toggle('lead', r.lead);
     if (location.search === '?add' && r.lead) return add();
