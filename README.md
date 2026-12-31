@@ -19,6 +19,7 @@ Shared Astro Empires tools for one guild. The page is static and runs on GitHub 
 - `js/account.js`: the account button at the top right, and its menu. Both pages use it.
 - `js/accountpage.js`: the Account page: a member's sleep times, then player name and tech on every server, side by side. A tool that uses the sleep times shows them in a small box with a link here (`GUILD.sleepBox`).
 - `js/tech.js`: a member's own technology levels: reading the game's Technologies page or levels typed by hand, asking for it after the first visit's names, and filling it in on the tools. Private to that member.
+- `js/uploads.js`: the "Last uploads" panel on Home: the age of each server's player levels and of the member's own tech. `GUILD.ages()` holds the color limits in days.
 - `js/times.js`: every time is shown in the viewer's own time zone, and a line under the top bar says so. Moments are saved in milliseconds. Times from the game's reports are saved as the game wrote them, in server time (GMT+1), and changed only when shown: use `GUILD.localTime`, `GUILD.serverMs` and `GUILD.serverStamp`.
 - `js/links.js`: on a computer, opens links to the game in one shared window.
 - `tools.html?add`: lets an officer or admin add the data saved on the earlier page. The data file itself never goes in this repository.

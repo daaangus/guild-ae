@@ -19,6 +19,7 @@ module.exports = root => {
   sleep(edit, find);
   groups(edit, find, root);
   times(edit, find);
+  uploads(edit, find);
 };
 // the Account page with the member's own names and tech (js/accountpage.js). The account menu opens it, so it has no button either.
 const account = (edit, find) => {
@@ -103,6 +104,15 @@ const times = (edit, find) => {
   const EV = 'foot.push("Times are in your time zone.");';
   edit(find(EV), [[EV, ''], ['when you want the fleets to land, in server time, and', 'when you want the fleets to land, and']]);
 };
+// Home says how long ago the levels and the member's own tech were uploaded (js/uploads.js)
+const uploads = (edit, find) => {
+  const GAL = '<section class="panel"><h2>How old your galaxy data is</h2>';
+  edit(find(GAL), [[GAL, '${GUILD.uploads()}\n    ' + GAL],
+    // a redraw keeps the keyboard on the same button
+    ['f.dataset.gal||f.dataset.pp||f.dataset.today:""', 'f.dataset.gal||f.dataset.pp||f.dataset.today||f.dataset.up:""'], ['#hm-body [data-today="${k}"]`', '#hm-body [data-today="${k}"],#hm-body [data-up="${k}"]`']]);
+  edit('tools.html', [['<script src="js/accountpage.js"></script>', '<script src="js/accountpage.js"></script>\n<script src="js/uploads.js"></script>']]);
+};
+module.exports.uploads = root => uploads(...tools(root));
 module.exports.times = root => times(...tools(root));
 module.exports.groups = root => groups(...tools(root), root);
 module.exports.account = root => account(...tools(root));
