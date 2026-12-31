@@ -30,6 +30,9 @@
   });
   add('tflv', 'Cosmos|other', { srv: 'Cosmos', m: lv });
   add('tfgal', 'Cosmos-C01-b', { srv: 'Cosmos', gal: 'C01', kind: 'b', d: { at: now - 36e5, l: bases } }); add('tfgal', 'Cosmos-C01-f', { srv: 'Cosmos', gal: 'C01', kind: 'f', d: { at: now - 36e5, l: fleets } });
+  // your own fleets on the way, so that Events has something before and after a night
+  const own = [['Sample haulers', 3], ['Sample raiders', 9], ['Sample freighters', 20], ['Sample wing', 31]].map(([n, h], i) => [n, 'Sample port (C01:20:3' + i + ':10)', 'Sample harbor (C01:21:4' + i + ':20)', h + ':12:00', '6,' + i + '00'].join('\t'));
+  if (!kept.mine) T.private_records.push({ user_id: ME, coll: 'doc', id: 'events', data: { servers: { Cosmos: { flt: { raw: 'Server: Cosmos\nFleet\tLocation\tDestination\tArrival\tSize\n' + own.join('\n') + '\n', at: now } } }, cur: 'Cosmos', savedAt: now }, updated_at: since });
   const copy = v => JSON.parse(JSON.stringify(v));
   class Q {
     constructor(t) { this.t = t; this.f = []; this.op = 'read'; }

@@ -283,8 +283,8 @@
 </main>
 </div>
 <div id="tab-me" class="tool" hidden>
-<header><h1>Account</h1><p id="mt-who"></p><p>Only you can see your tech.</p></header>
-<main><p id="mt-msg" role="status"></p><div id="mt-list"></div></main>
+<header><h1>Account</h1><p id="mt-who"></p><p>Only you can see your tech and sleep times.</p></header>
+<main><p id="mt-msg" role="status"></p><div id="mt-sleep"></div><div id="mt-list"></div></main>
 </div>
 <div id="tab-members" class="tool" hidden>
 <header><h1>Members</h1></header>
@@ -417,11 +417,6 @@
 <summary id="ev-recSum">Fleets with recyclers that aren’t moving</summary>
 <p class="note">Enter the debris where each fleet sits, and I’ll add a timer for the tick that collects the last of it. Each recycler collects 10 debris at every tick (half past the hour on the server’s clock), starting with the next tick after you enter it.</p>
 <div id="ev-recs"></div>
-</details>
-<details class="panel" id="ev-setP">
-<summary>Bedtime and wake time</summary>
-<p class="note" id="ev-bedNote" hidden>Set when you wake up and this list shows only what finishes before then. Your bedtime starts the night.</p>
-<div style="margin-top:8px"><span style="display:flex;flex-wrap:wrap;gap:8px 16px"><label class="bed" for="ev-bed">Bedtime <input type="time" id="ev-bed" step="300"></label><label class="bed" for="ev-wake">Wake <input type="time" id="ev-wake" step="300"></label></span></div>
 </details>
 <details class="panel" id="ev-aboutP">
 <summary>How this page works</summary>

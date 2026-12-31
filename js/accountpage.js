@@ -1,4 +1,7 @@
-// The Account page: a member's player name and tech on every server, side by side (one below the other on a phone).
+// The Account page: a member's sleep times, then player name and tech on every server, side by side (one below the other on a phone).
+// what a tool shows while it needs a time that isn't set; the link opens this page at the times
+window.GUILD.sleepAsk = (bed, wake) => bed && wake ? '' : '<p class="note sleep-ask"><a href="#account" data-sleep>' + (bed ? 'Set your wake time' : wake ? 'Set your bedtime' : 'Set your bedtime and wake time') + '</a> ' + (bed ? 'to also see what finishes overnight.' : wake ? 'so this list knows when your night starts.' : 'to see only what finishes before you wake up.') + '</p>';
+document.addEventListener('click', e => { if (e.target.closest('[data-sleep]')) window.GUILD.toSleep = true; });
 // o: names() as they are now, who, signin and role of the sign-in, save(names) which stores every name and reloads the page.
 window.GUILD.accountPage = o => {
   const G = window.GUILD, T = G.techPage, $ = i => document.getElementById(i), el = (tag, text, props) => Object.assign(document.createElement(tag), { textContent: text }, props);
@@ -37,7 +40,7 @@ window.GUILD.accountPage = o => {
       if (!Object.values(all).some(Boolean)) { tell(s, 'Keep a name on at least one server, so the page can tell which fleets and bases are yours.', true); i.focus(); return; }
       b.disabled = i.disabled = true; b.textContent = 'Saving\u2026'; tell(s, '');
       try {
-        try { sessionStorage.setItem('guild-said', JSON.stringify([s, v ? 'Your name on ' + s + ' is now ' + v + '.' : 'Your ' + s + ' account is removed.', others(s), levels])); } catch (x) { /* no message after the reload */ }
+        try { sessionStorage.setItem('guild-said', JSON.stringify([s, v ? 'Your name on ' + s + ' is now ' + v + '.' : 'Your ' + s + ' account is removed.', others(s), levels, night])); } catch (x) { /* no message after the reload */ }
         await o.save(all);
       } catch (x) { console.error(x); try { sessionStorage.removeItem('guild-said'); } catch (y) { /* nothing kept */ } i.disabled = false; b.textContent = was ? 'Save name' : 'Add account'; sync(); tell(s, 'Your name didn\u2019t reach the guild database. Check your connection and try again.', true); }
     };
@@ -67,13 +70,34 @@ window.GUILD.accountPage = o => {
     d.onclick = async () => { if (!sure) { sure = true; d.textContent = 'Press again to delete it'; return; } delete levels[s]; hush(); tell(s, s + ' tech deleted. The levels on the Attack planner stay as they are.'); const w = G.setTech(s, null); draw(s); part[s].msg.scrollIntoView({ block: 'nearest' }); try { await w; } catch (e) { console.error(e); } };
     row.append(d); return c;
   }
+  // bedtime and wake time: one pair for both servers. night: times changed and not saved yet
+  let night = {};
+  function sleepCard() {
+    const was = G.sleep(), f = el('form', '', { className: 'mt-card', noValidate: true }), row = el('div', '', { className: 'mt-row' }), go = el('button', 'Save times', { type: 'submit', className: 'go' }), said = el('p', '', { className: 'mt-ok' }), sync = () => { go.disabled = !Object.keys(night).length; };
+    said.setAttribute('role', 'status');
+    for (const [k, text] of [['bed', 'Bedtime'], ['wake', 'Wake time']]) {
+      const l = el('label', text), i = el('input', '', { type: 'time', step: 300, id: 'mt-' + k, value: k in night ? night[k] : was[k] });
+      i.oninput = () => { if (i.value === was[k]) delete night[k]; else night[k] = i.value; put(said, ''); sync(); };
+      l.append(i); row.append(l);
+    }
+    row.append(go); sync();
+    f.append(el('h3', 'Sleep times'), el('p', 'Events, under Execute, uses these to show only what finishes before you wake up. They count for both servers, on this device\u2019s clock.'), row, said);
+    f.onsubmit = async e => {
+      e.preventDefault(); if (go.disabled) return;
+      const bad = [...f.querySelectorAll('input')].find(i => i.validity.badInput); if (bad) { put(said, 'Fill in both the hour and the minutes, or clear the time.', true); bad.focus(); return; }
+      const w = G.setSleep({ ...was, ...night }); night = {}; $('mt-sleep').replaceChildren(sleepCard()); const out = $('mt-sleep').querySelector('[role=status]'); put(out, 'Your sleep times are saved.');
+      try { await w; } catch (x) { console.error(x); put(out, x.refused ? 'The guild database didn\u2019t accept that. Refresh the page and try again.' : 'Not saved to the guild database yet. It keeps trying.', true); }
+    };
+    return f;
+  }
+  const showSleep = () => { G.toSleep = false; const l = [...$('mt-sleep').querySelectorAll('input')], i = l.find(x => !x.value) || l[0]; setTimeout(() => { $('mt-sleep').scrollIntoView({ block: 'center' }); i.focus({ preventScroll: true }); }, 0); };
   function draw(s) {
     const n = name(s), p = part[s]; p.h.replaceChildren(s, el('span', n ? ' ' + n : ' No account yet'));
     p.box.replaceChildren(p.h, p.msg, nameCard(s), ...(n || G.tech(s) ? [techCard(s)] : []));
   }
-  const shown = () => { if (!kept) hush(); kept = false; G.servers.forEach(draw); };
+  const shown = () => { if (!kept) hush(); kept = false; $('mt-sleep').replaceChildren(sleepCard()); G.servers.forEach(draw); if (G.toSleep) showSleep(); };
   $('mt-who').textContent = (HOW[o.signin] || 'Discord') + ': ' + o.who + ', ' + ROLE[o.role];
   new MutationObserver(() => { if (!tab.hidden) shown(); }).observe(tab, { attributes: true, attributeFilter: ['hidden'] });
-  try { const v = JSON.parse(sessionStorage.getItem('guild-said') || 'null'); sessionStorage.removeItem('guild-said'); if (v) { Object.assign(draft, v[2]); Object.assign(levels, v[3]); tell(v[0], v[1]); kept = true; } } catch (e) { /* no message */ }
+  try { const v = JSON.parse(sessionStorage.getItem('guild-said') || 'null'); sessionStorage.removeItem('guild-said'); if (v) { Object.assign(draft, v[2]); Object.assign(levels, v[3]); Object.assign(night, v[4]); tell(v[0], v[1]); kept = true; } } catch (e) { /* no message */ }
   if (!tab.hidden) shown();
 };
