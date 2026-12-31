@@ -57,5 +57,5 @@ body #modes button[aria-current=page]{background:var(--sky);border-color:var(--s
 /* the count on Execute sits on the button's corner when there is no room beside the word */
 @media(max-width:480px){
 body #modes button{position:relative;padding-inline:4px}
-body #modes .mb:not([hidden]){position:absolute;top:-4px;right:-2px;min-width:18px;height:18px;padding:0 4px;font-size:11px}
+body #modes .mb{position:absolute;top:-4px;right:-2px;min-width:18px;height:18px;padding:0 4px;font-size:11px}
 }
