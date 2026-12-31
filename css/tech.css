@@ -63,3 +63,5 @@
 .sleep-box{display:flex;flex-wrap:wrap;align-items:center;gap:2px 18px;justify-self:start;padding:6px 14px;border:1px solid var(--line);border-radius:10px;font-size:15px;color:var(--mute)}
 .sleep-box b{color:var(--ink);font-weight:600}.sleep-box .no{color:var(--pink)}
 .sleep-box a{display:inline-flex;align-items:center;min-height:36px;color:var(--sky);font-weight:600}
+/* no gap in the timer form while there is nothing to say */
+#ev-shotMsg:empty{display:none}
