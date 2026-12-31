@@ -29,6 +29,7 @@ Shared Astro Empires tools for one guild. The page is static and runs on GitHub 
 - `js/display.js`: the time zone and color age settings on the Account page. Color anything by age with `GUILD.colorTone(kind, ms)`, never with fixed limits.
 - `js/server.js`: the server buttons in the top bar are one switch for the whole page. A tool asks `GUILD.server()` and never has server buttons of its own. `build/one-server.js` puts this in the tools.
 - `js/links.js`: on a computer, opens links to the game in one shared window.
+- `js/attacks.js`: the front page of the Attack planner: every attack on the picked server, as a list by stage or as a timeline. `build/attack-list.js` puts it in the tools, in place of a tab for each attack. `test/attacks.js` checks it.
 - `tools.html?add`: lets an officer or admin add the data saved on the earlier page. The data file itself never goes in this repository.
 - `build/preview.js`: makes a private preview with a made-up guild and a banner. It writes outside this repository and must never be published as the real page.
 - `build/preview-signin.js`: the same for the sign-in page.

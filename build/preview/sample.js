@@ -34,7 +34,7 @@
   window.previewSignIn = () => { const on = frame.hidden; if (on) frame.src = 'signin/index.html'; else frame.removeAttribute('src'); frame.hidden = !on; document.getElementById('pvw').classList.toggle('in', on); inOut.textContent = on ? 'Back to the tools' : 'Sign-in page'; clearTimeout(t); words.textContent = on ? 'PREVIEW of the sign-in page' : was(); };
   inOut.onclick = window.previewSignIn;
   // Home's Last uploads shows every color: levels are fresh on Cosmos and 9 days old on Altair; the owner's tech is 23 days old on Cosmos and was never uploaded on Altair
-  if (!kept.mine) for (const [user_id, srv, days] of [['me', 'Cosmos', 23], ['p1', 'Cosmos', 2], ['p1', 'Altair', 10], ['p2', 'Cosmos', 12]]) T.private_records.push({ user_id, coll: 'doc', id: 'mytech-' + srv, data: { v: 1, srv, name: '', at: now - days * 864e5, t: { Energy: { lv: 15, b: '+75%' }, Laser: { lv: 12, b: '+60%' } } } });
+  if (!kept.mine) for (const [user_id, srv, days] of [['me', 'Cosmos', 23], ['p1', 'Cosmos', 2], ['p1', 'Altair', 10], ['p2', 'Cosmos', 12]]) T.private_records.push({ user_id, coll: 'doc', id: 'mytech-' + srv, data: { v: 1, srv, name: '', at: now - days * 864e5, t: { Energy: { lv: 15, b: '+75%' }, Laser: { lv: 12, b: '+60%' }, Stealth: { lv: 14, b: '+70%' }, 'Warp Drive': { lv: 12, b: '+60%' }, 'Stellar Drive': { lv: 14, b: '+70%' } } } });
   let tick = now - 1e6; const stamp = () => new Date(tick += 1000).toISOString();
   const add = (coll, id, data) => T.records.push({ coll, id, data, deleted: false, added_by: 'other', updated_by: 'other', updated_at: stamp() });
   const names = ['[SMP] Sample Orion', '[SMP] Sample Vega', '[DEMO] Sample Lyra', '[DEMO] Sample Rigel', '[TEST] Sample Nova', '[TEST] Sample Kite'], bare = n => n.replace(/\[[^\]]*\]\s*/, '').toLowerCase();
@@ -64,7 +64,15 @@
   const kinds = ['FT', 'BO', 'HB', 'IB', 'CV', 'RC'], made = [['Sample haulers', 'C01:20:30:10*', 150, '6,000'], ['Sample recyclers', 'C01:20:30:10', 300, '2,400'], ['Sample sweepers', 'C01:25:14:11', 100, '800']]
     .map(([n, at, rc, size]) => [n, at, ...kinds.map(k => k === 'RC' ? rc : k === 'FT' && n === 'Sample haulers' ? 960 : ''), size].join('\t'));
   const comp = { raw: 'Server: Cosmos\nFleet\tLocation\n' + kinds.join('\t') + '\n' + made.join('\n') + '\n', at: now }, deb = { 'L:C01:20:30:10': { deb: '21000', at: now } };
-  if (!kept.mine) T.private_records.push({ user_id: ME, coll: 'doc', id: 'events', data: { servers: { Cosmos: { flt: { raw: 'Server: Cosmos\nFleet\tLocation\tDestination\tArrival\tSize\n' + own.join('\n') + '\n', at: now }, comp, deb } }, cur: 'Cosmos', savedAt: now }, updated_at: since });
+  // attacks at every stage: about to launch, tomorrow, on its way, without fleets, switched off and landed
+  const H = 36e5, places = [['Home port', 'C01:20:30:10'], ['Sample moon', 'C01:25:14:11'], ['Nova capital', 'C01:59:40:21']].map(([name, loc], i) => ({ id: 'place' + i, name, loc })), bonus = { 'C01:20:30:10': { jg: '5', wh: '', lc: '10' }, 'C01:25:14:11': { jg: '3', wh: '', lc: '' } };
+  const plan = (id, name, target, o, ...rows) => ({ id, name, target, type: 'invasion', active: true, tick: 0, auto: false, before: 300, gap: 120, ...o, rows: rows.map(([from, ship, role = 'main', dur = ''], i) => ({ id: id + i, fleet: '', from, ship, role, dur })) });
+  const plans = [plan('hit', 'Hit on Nova capital', 'C01:59:40:21', { tick: now + 3.6 * H }, ['C01:20:30:10', 'BS'], ['C01:25:14:11', 'CR'], ['C01:20:30:10', 'RC', 'rec']), plan('ninja', 'Quick ninja on Kite', 'C01:68:47:21', { type: 'ninja', manual: true, landAt: now + 30 * H }, ['C01:25:14:11', 'CR']),
+    plan('way', 'Orion outpost', 'C01:21:40:20', { tick: now + 3 * H }, ['C01:20:30:10', 'CR', 'main', '5:00:00']), plan('new', 'Vega moon', 'C01:32:54:21', {}), plan('off', 'Backup hit on Rigel', 'C01:50:40:21', { active: false, tick: now + 9 * H }, ['C01:25:14:11', 'BS']), plan('old', 'First strike', 'C01:41:47:21', { tick: now - 20 * H }, ['C01:25:14:11', 'CR'])];
+  // what already passed is dismissed, so Execute starts without a count. A dismissal needs the moment it was for, give or take five minutes.
+  const mark = t => Math.ceil((t - 18e5) / H) * H + 18e5, landed = mark(now - 20 * H) - 3e5, dis = [['l|old|old0', landed - 6325e3], ['a|old', landed], ['l|way|way0', mark(now + 3 * H) - 3e5 - 5 * H]].map(([k, end]) => ({ k, end, at: now }));
+  if (!kept.mine) T.private_records.push({ user_id: ME, coll: 'doc', id: 'events', data: { servers: { Cosmos: { flt: { raw: 'Server: Cosmos\nFleet\tLocation\tDestination\tArrival\tSize\n' + own.join('\n') + '\n', at: now }, comp, deb, dis, warp: '12', stellar: '14', plans, places, bonus } }, cur: 'Cosmos', savedAt: now }, updated_at: since });
+  if (!kept.mine) T.private_records.push({ user_id: ME, coll: 'doc', id: 'browser', data: { 'ae-pp-size': JSON.stringify({ 'Cosmos|hit': 61000, 'Cosmos|ninja': 9000 }) } });
   const copy = v => JSON.parse(JSON.stringify(v));
   class Q {
     constructor(t) { this.t = t; this.f = []; this.op = 'read'; }

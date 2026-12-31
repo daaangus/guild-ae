@@ -25,8 +25,8 @@ await Promise.all([1280,390].map(async w=>{const p=await br.newPage({viewport:{w
   await open('Sample Vega');assert.equal(await top(),'Cosmos');assert.equal(await all(),'Cosmos');await press('Altair');assert(/Nothing saved for this player on Altair/.test(await text()));await go('home');await go('prof');assert.equal(await top(),'Altair');if(shots)await p.screenshot({path:`${shots}/prof-${w}.png`});
   await open('Sample Cedar');assert.equal(await top(),'Altair');assert(!/Nothing saved for this player on/.test(await text()));
   // an attack plan opens on its own server, and the other server's button leads to that server's list
-  await go('plan');await press('Cosmos');await p.locator('#tab-ev button:visible',{hasText:'New plan'}).click();await wait();await press('Altair');await go('home');await p.waitForTimeout(6500);await p.locator('[data-pp]').first().click();await wait();
-  assert.equal(await top(),'Cosmos');assert.equal(await p.evaluate(()=>document.documentElement.dataset.evp),'page');await press('Altair');assert.equal(await p.evaluate(()=>document.documentElement.dataset.evp),'');assert(/Attack plans on Altair/.test(await text()));
+  await go('plan');await press('Cosmos');await p.locator('#tab-ev button:visible',{hasText:'New attack'}).click();await wait();await press('Altair');await go('home');await p.waitForTimeout(6500);await p.locator('[data-pp]').first().click();await wait();
+  assert.equal(await top(),'Cosmos');assert.equal(await p.evaluate(()=>document.documentElement.dataset.evp),'page');await press('Altair');assert.equal(await p.evaluate(()=>document.documentElement.dataset.evp),'');assert(/Attacks on Altair/.test(await text()));
   // timers go to the picked server
   await go('today');await p.fill('#ev-manN','Test timer');await p.fill('#ev-manT','1:30:00');await p.click('#ev-man button');await wait();assert(/Test timer/.test(await p.innerText('#ev-watch')));if(shots)await p.locator('#ev-man').screenshot({path:`${shots}/timer-${w}.png`});await press('Cosmos');assert(!/Test timer/.test(await p.innerText('#ev-watch')));
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
