@@ -1,0 +1,38 @@
+/* the Attack planner's history: one line per player attacked, opening to each battle */
+#ev-hist[hidden]{display:none}
+#ev-hist small{color:var(--mute);font-size:14px;font-weight:400}
+#ev-hist .h-up{color:#86d6a0}#ev-hist .h-dn{color:var(--pink)}
+#ev-hist .h-sum{display:flex;flex-wrap:wrap;gap:10px 32px;margin:4px 0 14px}
+#ev-hist .h-sum small,#ev-hist .hb small{display:block}
+#ev-hist .h-sum b{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+#ev-hist .h-s2{display:none}
+#ev-hist .h-t{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+#ev-hist .h-t :is(th,td){padding:8px 10px;border:0;text-align:right;vertical-align:middle}
+#ev-hist .h-t :is(th,td):first-child{text-align:left;overflow-wrap:anywhere}
+#ev-hist .h-t th{padding-block:0}
+#ev-hist .h-t th button{min-height:36px;padding:0;border:0;background:none;color:var(--mute);font-size:14px;font-weight:600;white-space:nowrap}
+#ev-hist .h-t th button:hover{color:var(--ink)}
+#ev-hist .h-t tbody{border-top:1px solid var(--line)}
+#ev-hist .hp b{font-weight:600}
+#ev-hist .hp td:first-child button{min-height:36px;padding:0;border:0;background:none;color:var(--ink);font-size:16px;font-weight:600;text-align:left;overflow-wrap:anywhere}
+#ev-hist .hp td:first-child button::before{content:"\25b8";display:inline-block;width:1.2em;color:var(--sky)}
+#ev-hist .hp td:first-child button[aria-expanded=true]::before{content:"\25be"}
+#ev-hist .hb td{background:#0b2a4a;font-size:15px}
+#ev-hist .hb td:first-child{padding-left:30px}
+#ev-hist .hb b{font-weight:400}
+#ev-hist .hx button{min-height:32px;padding:0 10px;font-size:14px}
+@media(max-width:760px){
+#ev-hist .h-s2{display:block;margin-bottom:12px}
+#ev-hist .h-s2 label{white-space:nowrap;display:flex;gap:10px;align-items:center}
+#ev-hist .h-t,#ev-hist .h-t tbody{display:block}#ev-hist .h-t thead{display:none}
+#ev-hist .h-t tbody{padding:8px 0}
+#ev-hist .h-t tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 12px}
+#ev-hist .h-t td,#ev-hist .h-t td:first-child{padding:0;text-align:left}
+#ev-hist .hp td:first-child{grid-column:1/-1}
+#ev-hist .hp td:first-child button{min-height:40px}
+#ev-hist .h-t td[data-l]::before{content:attr(data-l);display:block;color:var(--mute);font-size:13px}
+#ev-hist .h-t .hb{margin-top:8px;padding:10px 12px;border-radius:8px;background:#0b2a4a}
+#ev-hist .hb td{background:none}
+#ev-hist .hb td:first-child{grid-column:1/3}
+#ev-hist .hb .hx{text-align:right}#ev-hist .hx button{min-height:40px}
+}

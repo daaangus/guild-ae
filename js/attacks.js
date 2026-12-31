@@ -73,6 +73,7 @@ ${l.map(a => { const go = a.q.rows.filter(r => r.launch).map(r => r.launch), sta
   function draw(srv, sel, place) {
     const now = Date.now(), all = window.AEPLANS ? AEPLANS.list().filter(q => q.srv === srv) : [], cur = all.find(q => q.id === sel), v = view(), top = $('ev-plBar'), box = $('ev-plAll');
     top.hidden = !cur; box.hidden = !!cur; if (cur) put(top, bar(cur));
+    if (!$('ev-planv').hidden) G.history.draw(srv, !!cur);
     if (cur || $('ev-planv').hidden) return Infinity;
     const L = all.map(q => stage(q, now)), of = (s, by) => L.filter(a => a.is === s).sort(by), next = of('next', (a, b) => a.next.launch - b.next.launch), way = of('way', (a, b) => a.last - b.last), rest = group('Not active', [...of('todo'), ...of('off')], place);
     $('ev-plH').textContent = 'Attacks on ' + srv;

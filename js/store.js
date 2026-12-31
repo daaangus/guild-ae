@@ -249,7 +249,13 @@
       let bad = null;
       const guard = async (list, f) => { try { await f(); } catch (e) { bad = bad || e; if (e.refused) for (const [k, c] of list) done(k, c); } };
       // private documents: this member is the only writer
-      for (const [k, c] of mineToo) await guard([[k, c]], async () => {
+      // a page of battle reports adds many battles to the history at once
+      const hits = mineToo.filter(([k, c]) => !c.del && unK(k)[1].startsWith(HIT));
+      for (let i = 0; i < hits.length; i += 200) { const b = hits.slice(i, i + 200); await guard(b, async () => {
+        ok(await sb.from('private_records').upsert(b.map(([k, c]) => ({ user_id: uid, coll: 'doc', id: unK(k)[1], data: c.data })), { onConflict: 'user_id,coll,id' }));
+        for (const [k, c] of b) done(k, c);
+      }); }
+      for (const [k, c] of mineToo) if (!hits.some(h => h[1] === c)) await guard([[k, c]], async () => {
         const id = unK(k)[1], coll = 'doc';
         ok(c.del ? await sb.from('private_records').delete().eq('coll', coll).eq('id', id) : await sb.from('private_records').upsert({ user_id: uid, coll, id, data: c.data }, { onConflict: 'user_id,coll,id' }));
         done(k, c);
@@ -356,6 +362,15 @@
   window.GUILD.drives = srv => { const x = obj(obj(obj(priv.get('events')).servers)[srv]); return { warp: x.warp || '', stellar: x.stellar || '' }; };
   window.GUILD.setDrives = (srv, d) => { const v = { ...copy(obj(priv.get('events'))) }; v.servers = obj(v.servers); v.servers[srv] = { ...obj(v.servers[srv]), ...d }; savePrivate('events', v); };
   window.GUILD.techAsked = set => { if (!set) return !!priv.get('techasked'); savePrivate('techasked', { at: Date.now() }); return flush(); };
+  // the member's attack history (js/history.js): one private record per battle, so two open devices never write over each other's
+  const HIT = 'hit-'; let hitsT = 0;
+  window.GUILD.hits = () => [...priv].filter(([k]) => k.startsWith(HIT));
+  window.GUILD.setHits = (set, del) => {
+    let any = false;
+    for (const [k, v] of set) if (!same(priv.get(k), v)) { savePrivate(k, v); any = true; }
+    for (const k of del) if (priv.delete(k)) { want('~' + K('doc', k), { private: 1, del: 1 }); any = true; }
+    if (any) { document.dispatchEvent(new Event('guild-hits')); clearTimeout(hitsT); hitsT = setTimeout(() => flush().catch(() => {}), 1500); }
+  };
   function savePrivate(path, value) { if (same(priv.get(path), value)) return; priv.set(path, copy(value)); want('~' + K('doc', path), { private: 1, data: priv.get(path) }); }
 
   // ---- lists of documents
