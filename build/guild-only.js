@@ -33,7 +33,7 @@ const account = (edit, find) => {
 // the Groups tab on the Admin page, and only the servers of the member's own groups everywhere in the tools
 const groups = (edit, find, root) => {
   const MEMBERS = '{id:"members",m:"admin",n:"Members",t:"members"}';
-  edit(find(MEMBERS), [[MEMBERS, MEMBERS + ',{id:"groups",m:"admin",n:"Groups",t:"groups"}'],
+  edit(find(MEMBERS), [[MEMBERS, MEMBERS + ',...(document.documentElement.classList.contains("owner")?[{id:"groups",m:"admin",n:"Groups",t:"groups"}]:[])'],
     ['if(!t.trim())return;const r=sortOut(t);', 'if(!t.trim())return;const no=GUILD.notMine(t);if(no){show("<p>"+esc(no)+"</p>");return}const r=sortOut(t);']]);
   edit(find('names:"names",members:"members",'), [['names:"names",members:"members",', 'names:"names",members:"members",groups:"groups",'], ['t="home";', 't="home";if(t==="groups"&&!document.documentElement.classList.contains("owner"))t="home";']]);
   edit('tools.html', [['<div id="tab-members" class="tool" hidden>', '<div id="tab-groups" class="tool" hidden>\n<header><h1>Groups</h1></header>\n<main><div id="gr-list"><p>Loading\u2026</p></div><p id="gr-msg" role="status"></p></main>\n</div>\n<div id="tab-members" class="tool" hidden>'],

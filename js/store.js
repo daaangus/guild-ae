@@ -24,7 +24,7 @@
     const at = String((d && (d.loc || d.gal)) || (/^(warps|killed|landings)$/.test(coll) ? id : '')).match(/^([A-Z])\d{2}\b/);
     return [...new Set([d && d.srv, at && (LETTER[at[1]] || at[1]), coll === 'days' ? 'Cosmos' : ''].filter(Boolean))];
   };
-  const open = (coll, id, d) => { const h = homes(coll, id, d); return h.length ? h.length === 1 && mineSrv.includes(h[0]) : coll === 'rename'; };
+  const open = (coll, id, d) => { const h = homes(coll, id, d); return h.length ? h.length === 1 && (mineSrv.includes(h[0]) || (coll === 'rename' && h[0] === 'Any')) : coll === 'rename'; };
   const closed = 'That page is from a server you\u2019re not in a group for, so it wasn\u2019t saved.';
   // for the paste box at the top: a message when every location in the text is on a server this member can't use
   window.GUILD.notMine = t => { const s = new Set([...String(t).matchAll(/\b([AC])\d{2}:\d{2}:\d{2}:\d{2}\b/g)].map(m => LETTER[m[1]])); return s.size && ![...s].some(x => mineSrv.includes(x)) ? closed : ''; };
@@ -76,7 +76,17 @@
   // split(doc) gives {items: Map(row key -> data), rest: what stays private}; join() is the reverse
   const DOCS = {
     renames: {
-      split(v) { const m = new Map(); for (const r of v.list || []) m.set(K('rename', r.kind + '|' + String(r.from).toLowerCase()), r); return { items: m }; },
+      split(v) {
+        const m = new Map(); let known = null;
+        for (const r of v.list || []) {
+          const id = r.kind + '|' + String(r.from).toLowerCase(), has = [id, ...ALL.map(s => s + '|' + id)].map(i => rows.get(K('rename', i))).filter(x => x && !x.deleted);
+          if (has.length) { for (const x of has) m.set(K('rename', x.id), x.data.srv ? { ...r, srv: x.data.srv } : r); continue; }
+          // a new one belongs to the server where either name is known, so nobody else is shown it. 'Any' is both; no server at all is kept to people who see both.
+          known = known || nameServers(); const s = mineSrv.length === 1 ? mineSrv : ALL.filter(x => [r.from, r.to].some(n => known[x].has((r.kind === 'guild' ? '[' : '') + String(n).toLowerCase())));
+          m.set(K('rename', s.length === 1 ? s[0] + '|' + id : id), s.length ? { ...r, srv: s.length === 1 ? s[0] : 'Any' } : r);
+        }
+        return { items: m };
+      },
       join() { const l = live('rename').map(r => r.data).sort((a, b) => a.at - b.at); return l.length ? { list: l } : null; },
     },
     techList: {
@@ -133,6 +143,14 @@
         return any ? v : null;
       },
     },
+  };
+  // the player names and guild tags (written '[tag') known on each server
+  const nameServers = () => {
+    const o = Object.fromEntries(ALL.map(s => [s, new Set()])), add = (s, n) => { if (!o[s] || !n) return; const t = String(n).match(/\[([^\]]+)\]/); if (t) o[s].add('[' + t[1].trim().toLowerCase()); o[s].add(String(n).replace(/\[[^\]]*\]/g, '').trim().toLowerCase()); };
+    for (const { data: d } of live('tech')) add(d.srv, d.name);
+    for (const { data: d } of live('tflv')) for (const r of Object.values(obj(d.m))) add(d.srv, r[0]);
+    for (const { data: d } of live('days')) for (const e of d.ev || []) add('Cosmos', e[1]);
+    return o;
   };
   // lists made of one row per member: newest entry per name
   const perServer = coll => { const o = {}; for (const { data: d } of live(coll)) o[d.srv] = MERGE[coll]({ m: o[d.srv] }, { m: d.m }).m; return o; };
