@@ -311,8 +311,16 @@
 
   // ---- a copy of the shared rows in this browser, so each visit only downloads what changed
   let idb = null;
-  const openCache = () => new Promise(res => { try { const q = indexedDB.open('guild-ae', 1); q.onupgradeneeded = () => q.result.createObjectStore('rows'); q.onsuccess = () => res(q.result); q.onerror = q.onblocked = () => res(null); } catch (e) { res(null); } });
-  const cacheAll = () => new Promise(res => { if (!idb) return res([]); const q = idb.transaction('rows').objectStore('rows').getAll(); q.onsuccess = () => res(q.result); q.onerror = () => res([]); });
+  // Signing out in one tab deletes this cache, and the browser makes every later opening wait until no tab holds it. So each tab
+  // lets go when asked, and a tab that waits too long goes on without the cache.
+  const openCache = () => new Promise(res => {
+    try {
+      const q = indexedDB.open('guild-ae', 1); let late = false; const t = setTimeout(() => { late = true; res(null); }, 3000), end = v => { clearTimeout(t); res(v); };
+      q.onupgradeneeded = () => q.result.createObjectStore('rows'); q.onerror = q.onblocked = () => end(null);
+      q.onsuccess = () => { const db = q.result; if (late) return db.close(); db.onversionchange = () => { db.close(); if (idb === db) idb = null; }; end(db); };
+    } catch (e) { res(null); }
+  });
+  const cacheAll = () => new Promise(res => { if (!idb) return res([]); let q; try { q = idb.transaction('rows').objectStore('rows').getAll(); } catch (e) { return res([]); } q.onsuccess = () => res(q.result); q.onerror = () => res([]); });
   function cachePut(l) { if (!idb || !l.length) return; try { const s = idb.transaction('rows', 'readwrite').objectStore('rows'); for (const r of l) s.put(r, K(r.coll, r.id)); } catch (e) { /* the cache is only a shortcut */ } }
   async function pull() {
     // a minute of overlap catches saves that were still finishing last time
@@ -441,7 +449,8 @@
     // the newest battle reports, which the page looks up without asking
     const B = {}; let n = 0; for (const r of live('battlereports').sort((a, b) => b.data.at - a.data.at)) { n += (r.data.text || '').length; if (n > 1.5e6) break; const { v, ...x } = r.data; B[r.id] = { ...x, sync: 1 }; }
     try { localStorage.setItem('ae-battlereports-1', JSON.stringify(B)); } catch (e) { /* opened one by one instead */ }
-    ready = true; addEventListener('pagehide', storeQueue); setInterval(poll, POLL); setInterval(saveChoices, 5000);
+    ready = true; addEventListener('pagehide', () => { storeQueue(); if (idb) { idb.close(); idb = null; } }); // a page kept for the Back button must not hold the cache
+    setInterval(poll, POLL); setInterval(saveChoices, 5000);
     document.addEventListener('visibilitychange', () => { if (document.hidden) saveChoices(); else poll(); });
     addEventListener('online', () => flush().catch(() => {}));
     return { me, waiting: window.GUILD.gives(me.role).length ? members.filter(m => m.role === 'pending').length : 0, lead: lead() };
