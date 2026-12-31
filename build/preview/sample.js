@@ -57,6 +57,11 @@
   });
   add('tflv', 'Cosmos|other', { srv: 'Cosmos', m: lv });
   add('tfgal', 'Cosmos-C01-b', { srv: 'Cosmos', gal: 'C01', kind: 'b', d: { at: now - 36e5, l: bases } }); add('tfgal', 'Cosmos-C01-f', { srv: 'Cosmos', gal: 'C01', kind: 'f', d: { at: now - 36e5, l: fleets } });
+  // jump gates, some with their guild picked, and a wormhole
+  [['Cosmos', 'C01:23:40:21', '7', 'SMP'], ['Cosmos', 'C01:32:47:21', '5', 'SMP'], ['Cosmos', 'C01:41:40:21', '9', 'DEMO'], ['Cosmos', 'C01:59:54:21', '4', ''], ['Altair', 'A40:31:52:11', '6', 'ALT'], ['Altair', 'A40:47:52:11', '3', '']].forEach(([srv, loc, jg, g]) => {
+    add('gate', srv + '|' + loc, { srv, loc, b: { jg, wh: '', lc: '', t: 'jg' } }); if (g) add('gateguild', srv + '|' + loc, { srv, loc, g, at: now - 864e5 });
+  });
+  add('gate', 'Cosmos|C01:77:15:30', { srv: 'Cosmos', loc: 'C01:77:15:30', b: { jg: '', wh: '300', lc: '', t: 'wh' } });
   // your own fleets on the way, so that Events has something before and after a night
   const own = [['Sample haulers', 3], ['Sample raiders', 9], ['Sample freighters', 20], ['Sample wing', 31]].map(([n, h], i) => [n, 'Sample port (C01:20:3' + i + ':10)', 'Sample harbor (C01:21:4' + i + ':20)', h + ':12:00', '6,' + i + '00'].join('\t'));
   // two recycler fleets parked, one with its debris entered, and the haulers above carry recyclers too
@@ -73,6 +78,13 @@
   const mark = t => Math.ceil((t - 18e5) / H) * H + 18e5, landed = mark(now - 20 * H) - 3e5, dis = [['l|old|old0', landed - 6325e3], ['a|old', landed], ['l|way|way0', mark(now + 3 * H) - 3e5 - 5 * H]].map(([k, end]) => ({ k, end, at: now }));
   if (!kept.mine) T.private_records.push({ user_id: ME, coll: 'doc', id: 'events', data: { servers: { Cosmos: { flt: { raw: 'Server: Cosmos\nFleet\tLocation\tDestination\tArrival\tSize\n' + own.join('\n') + '\n', at: now }, comp, deb, dis, warp: '12', stellar: '14', plans, places, bonus } }, cur: 'Cosmos', savedAt: now }, updated_at: since });
   if (!kept.mine) T.private_records.push({ user_id: ME, coll: 'doc', id: 'browser', data: { 'ae-pp-size': JSON.stringify({ 'Cosmos|hit': 61000, 'Cosmos|ninja': 9000 }) } });
+  // battles for the attack history: a few still in the Invasion report, older ones kept after it was started over
+  const fight = (i, d, me, name, guild, location, base, loot, pillage, debris, lost) => ({ id: 'h' + i, file: 'Pasted page', location, base, time: day(d) + ' 14:2' + i % 10 + ':00', notes: '', loot, pillage, debris, players: [{ id: 'ha' + i, name: me, guild: '', side: 'attacker', lost, units: [{ name: 'Cruiser', start: 80 + i, end: 80 + i - Math.round(lost / 200) }] }, { id: 'hd' + i, name, guild, side: 'defender', lost: loot * 2, units: [{ name: 'Fighters', start: 900 + i, end: 0 }] }] });
+  if (!kept.mine) {
+    T.private_records.push({ user_id: 'me', coll: 'doc', id: 'invasion', data: { me: 'Sample Lyra', debrisOn: '1', extras: [], guilds: {}, savedAt: now, reports: [fight(1, 1, 'Sample Lyra', 'Sample Nova', 'TEST', 'C01:41:47:21', 'Sample base 13', 9400, 6200, 5100, 7800), fight(2, 2, 'Sample Lyra', 'Sample Vega', 'SMP', 'C01:32:47:21', 'Sample base 5', 3100, 1800, 900, 0), fight(3, 3, 'Sample Lyra', 'Sample Rigel', 'DEMO', 'C01:50:40:21', 'Sample base 10', 4200, 0, 3600, 11400), fight(4, 4, 'Sample Rigel', 'Sample Lyra', 'DEMO', 'C01:20:30:10', 'Home port', 5000, 0, 2000, 3000), fight(5, 5, 'Sample Altan', 'Sample Birch', 'ALT', 'A40:39:52:11', 'Altair base 2', 2600, 3900, 1200, 2400)] } });
+    [['Sample Nova', 'TEST', 'C01:59:47:21', 'Sample base 14', 12800, 9100, 7400, 9600, 16], ['Sample Nova', 'TEST', 'C01:59:40:21', 'Sample base 13', 7600, 4300, 2900, 5200, 27], ['Sample Kite', 'TEST', 'C01:68:47:21', 'Sample base 17', 2200, 1500, 800, 3900, 34], ['Sample Orion', 'SMP', 'C01:23:40:21', 'Sample base 1', 18500, 12400, 9800, 14200, 41]]
+      .forEach(([n, g, loc, base, loot, pil, deb, lost, d], i) => T.private_records.push({ user_id: 'me', coll: 'doc', id: 'hit-old' + i, data: { srv: 'Cosmos', n, g, loc, base, w: day(d) + ' 20:1' + i + ':00', loot, pil, deb, lost } }));
+  }
   const copy = v => JSON.parse(JSON.stringify(v));
   class Q {
     constructor(t) { this.t = t; this.f = []; this.op = 'read'; }

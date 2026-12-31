@@ -69,6 +69,7 @@
       return o;
     },
     tfgal: newer(x => x.d && x.d.at), tfbase: newer(x => x.d && x.d.at), tffleet: newer(x => x.d && x.d.at),
+    gateguild: newer(x => x.at),
     // the later tag change wins; for the same one, whoever marked it last
     nameflag: (a, b) => (b.at - a.at || (b.s || 0) - (a.s || 0)) >= 0 ? b : a,
     landings: (a, b) => b, warps: newer(x => x.updated), killed: newer(x => x.at),
@@ -235,6 +236,13 @@
     const m = new Map(live('nameflag').map(r => [r.id, r.data])); for (const [k, c] of queue) if (k.startsWith('nameflag\n') && c.data) m.set(unK(k)[1], c.data);
     return [...m].map(([id, d]) => ({ id, ...copy(d) }));
   };
+  // ---- the guild each jump gate belongs to (js/gates.js): one shared item per gate, apart from the gate itself, so a paste or an edit of the gate can't lose it
+  const gateRow = (srv, loc) => { const k = K('gateguild', srv + '|' + loc), q = queue.get(k), r = rows.get(k); return obj(q ? q.data : r && !r.deleted && r.data); };
+  window.GUILD.gateTag = (srv, loc) => String(gateRow(srv, loc).g || '');
+  window.GUILD.gateTags = srv => live('gate').filter(r => r.data.srv === srv).map(r => window.GUILD.gateTag(srv, r.data.loc)).filter(Boolean);
+  window.GUILD.setGateTag = async (srv, loc, g) => { want(K('gateguild', srv + '|' + loc), { data: { srv, loc, g, at: Date.now() } }); await flush(); };
+  // every guild tag known on a server
+  window.GUILD.tags = srv => { const m = new Map(); for (const [k, x] of tagIndex()) if (x[0] && k.startsWith(srv + '|')) m.set(x[0].toLowerCase(), x[0]); return [...m.values()]; };
   // the players last seen with a tag on a server, and when
   window.GUILD.tagged = (srv, t) => { const o = []; for (const [k, x] of tagIndex()) if (k.startsWith(srv + '|') && x[0].toLowerCase() === t.toLowerCase()) o.push(x[1]); return o; };
   window.GUILD.markFlags = async (ids, no) => { const s = Date.now(), all = new Map(window.GUILD.tagFlags().map(f => [f.id, f])); for (const i of ids) { const { id, ...d } = all.get(i) || {}; if (id) want(K('nameflag', id), { data: { ...d, no: no ? 1 : 0, s } }); } await flush(); };
@@ -251,7 +259,13 @@
       let bad = null;
       const guard = async (list, f) => { try { await f(); } catch (e) { bad = bad || e; if (e.refused) for (const [k, c] of list) done(k, c); } };
       // private documents: this member is the only writer
-      for (const [k, c] of mineToo) await guard([[k, c]], async () => {
+      // a page of battle reports adds many battles to the history at once
+      const hits = mineToo.filter(([k, c]) => !c.del && unK(k)[1].startsWith(HIT));
+      for (let i = 0; i < hits.length; i += 200) { const b = hits.slice(i, i + 200); await guard(b, async () => {
+        ok(await sb.from('private_records').upsert(b.map(([k, c]) => ({ user_id: uid, coll: 'doc', id: unK(k)[1], data: c.data })), { onConflict: 'user_id,coll,id' }));
+        for (const [k, c] of b) done(k, c);
+      }); }
+      for (const [k, c] of mineToo) if (!hits.some(h => h[1] === c)) await guard([[k, c]], async () => {
         const id = unK(k)[1], coll = 'doc';
         ok(c.del ? await sb.from('private_records').delete().eq('coll', coll).eq('id', id) : await sb.from('private_records').upsert({ user_id: uid, coll, id, data: c.data }, { onConflict: 'user_id,coll,id' }));
         done(k, c);
@@ -374,6 +388,15 @@
   window.GUILD.drives = srv => { const x = obj(obj(obj(priv.get('events')).servers)[srv]); return { warp: x.warp || '', stellar: x.stellar || '' }; };
   window.GUILD.setDrives = (srv, d) => { const v = { ...copy(obj(priv.get('events'))) }; v.servers = obj(v.servers); v.servers[srv] = { ...obj(v.servers[srv]), ...d }; savePrivate('events', v); };
   window.GUILD.techAsked = set => { if (!set) return !!priv.get('techasked'); savePrivate('techasked', { at: Date.now() }); return flush(); };
+  // the member's attack history (js/history.js): one private record per battle, so two open devices never write over each other's
+  const HIT = 'hit-'; let hitsT = 0;
+  window.GUILD.hits = () => [...priv].filter(([k]) => k.startsWith(HIT));
+  window.GUILD.setHits = (set, del) => {
+    let any = false;
+    for (const [k, v] of set) if (!same(priv.get(k), v)) { savePrivate(k, v); any = true; }
+    for (const k of del) if (priv.delete(k)) { want('~' + K('doc', k), { private: 1, del: 1 }); any = true; }
+    if (any) { document.dispatchEvent(new Event('guild-hits')); clearTimeout(hitsT); hitsT = setTimeout(() => flush().catch(() => {}), 1500); }
+  };
   function savePrivate(path, value) { if (same(priv.get(path), value)) return; priv.set(path, copy(value)); want('~' + K('doc', path), { private: 1, data: priv.get(path) }); }
 
   // ---- lists of documents

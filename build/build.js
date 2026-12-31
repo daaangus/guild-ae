@@ -95,5 +95,7 @@ require('./no-open-base.js')(root);
 require('./no-top-reports.js')(root);
 require('./one-server.js')(root);
 require('./attack-list.js')(root);
+require('./attack-history.js')(root);
 require('./keep-galaxy.js')(root);
+require('./gate-guilds.js')(root);
 console.log(files.length + ' scripts, ' + Math.round(fs.statSync(path.join(root, 'tools.html')).size / 1024) + ' KB page');
