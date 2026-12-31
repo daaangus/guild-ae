@@ -423,7 +423,7 @@
     const { data: { session } } = await sb.auth.getSession();
     if (!session) return { go: 'login' };
     uid = session.user.id; queueKey = 'guild-queue-' + uid;
-    members = ok(await sb.from('members').select('user_id,name,role,created_at')); me = members.find(m => m.user_id === uid);
+    members = ok(await sb.from('members').select('*')); me = members.find(m => m.user_id === uid);
     if (!me || !['member', 'officer', 'admin', 'owner'].includes(me.role)) { await wipe(); return { go: 'login' }; }
     if (localStorage.getItem('guild-user') !== uid) { await wipe(); localStorage.setItem('guild-user', uid); }
     idb = await openCache();
@@ -447,7 +447,9 @@
     return { me, waiting: window.GUILD.gives(me.role).length ? members.filter(m => m.role === 'pending').length : 0, lead: lead() };
   };
   // the Admin page: the member list as it is now, and changing someone's role
-  window.GUILD.members = async () => { members = ok(await sb.from('members').select('user_id,name,role,created_at')); me = members.find(m => m.user_id === uid) || me; return { all: members, me }; };
+  window.GUILD.members = async () => { members = ok(await sb.from('members').select('*')); me = members.find(m => m.user_id === uid) || me; return { all: members, me }; };
   window.GUILD.setRole = async (id, role) => { ok(await sb.rpc('set_role', { target: id, new_role: role })); };
+  // gives a temporary password, for someone who forgot theirs
+  window.GUILD.resetPassword = async id => ok(await sb.rpc('reset_password', { target: id }));
   window.GUILD.leave = async () => { saveChoices(); try { await flush(); } catch (e) { return false; } return true; };
 })();

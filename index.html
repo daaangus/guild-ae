@@ -16,7 +16,23 @@
 </div></header>
 <main>
 <section id="v-load"><p class="mute" role="status">Loading…</p></section>
-<section id="v-login" class="gate" hidden><h1>Guild members only</h1><p>Sign in with Discord. The first time, an officer has to approve you before you can see anything.</p><button id="in" class="go" type="button">Sign in with Discord</button></section>
+<section id="v-login" class="gate" hidden><h1>Guild members only</h1><p>The first time, an officer has to approve you before you can see anything.</p>
+<button id="in" class="go" type="button">Sign in with Discord</button>
+<p class="or"><span>or use an email and password</span></p>
+<form id="mail" novalidate>
+<div id="f-name" hidden><label for="m-name">Your player name</label><input id="m-name" autocomplete="nickname" maxlength="60" aria-describedby="h-name"><small id="h-name">The officer who approves you sees this name.</small></div>
+<label for="m-email">Email</label><input id="m-email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="h-email"><small id="h-email" hidden>Only used to sign in. This page never sends you email.</small>
+<label for="m-pass">Password</label><input id="m-pass" type="password" autocomplete="current-password" aria-describedby="h-pass"><small id="h-pass" hidden>At least 8 characters. Use one you don't use in the game.</small>
+<label class="tick"><input id="m-show" type="checkbox"> Show password</label>
+<p id="m-msg" class="msg" role="alert"></p>
+<button id="m-go" class="go" type="submit">Sign in</button>
+<button id="m-swap" type="button">New here? Create an account</button>
+</form>
+<p id="forgot"><small>Forgot your password? Ask the page owner for a temporary one.</small></p></section>
+<section id="v-newpass" class="gate" hidden><h1>Choose a new password</h1><p>You signed in with a temporary password. Pick your own to carry on.</p>
+<form id="fresh" novalidate><label for="n-pass">New password</label><input id="n-pass" type="password" autocomplete="new-password" aria-describedby="h-new"><small id="h-new">At least 8 characters.</small>
+<label class="tick"><input id="n-show" type="checkbox"> Show password</label>
+<p id="n-msg" class="msg" role="alert"></p><button id="n-go" class="go" type="submit">Save password</button></form></section>
 <section id="v-pending" class="gate" hidden><h1>Waiting for approval</h1><p>You're signed in as <b id="p-name"></b>. Ask an officer to approve you, then press Check again.</p><button id="again" class="go" type="button">Check again</button></section>
 <section id="v-removed" class="gate" hidden><h1>You don't have access</h1><p>An officer removed this account. If that's a mistake, ask them to add you back.</p></section>
 <section id="v-error" class="gate" hidden><h1>The page couldn't load</h1><p id="err"></p><button id="retry" class="go" type="button">Try again</button></section>

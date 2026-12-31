@@ -17,14 +17,17 @@ alter table public.members drop constraint if exists members_role_check;
 alter table public.members add constraint members_role_check
   check (role in ('pending','member','admin','officer','owner','removed'));
 
+-- how each person signs in: 'discord' or 'email'. Email addresses stay out of this table, because members can read it.
+alter table public.members add column if not exists signin text;
+
 -- Everyone who signs in starts as "pending" and can see nothing.
 create or replace function public.on_signup() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
-  insert into public.members(user_id, name) values (new.id, left(coalesce(
+  insert into public.members(user_id, name, signin) values (new.id, left(coalesce(
     nullif(new.raw_user_meta_data #>> '{custom_claims,global_name}', ''),
     nullif(new.raw_user_meta_data ->> 'full_name', ''),
-    nullif(new.raw_user_meta_data ->> 'name', ''), 'New member'), 60))
+    nullif(new.raw_user_meta_data ->> 'name', ''), 'New member'), 60), new.raw_app_meta_data ->> 'provider')
   on conflict (user_id) do nothing;
   return new;
 end $$;
@@ -36,6 +39,7 @@ create trigger guild_on_signup after insert on auth.users
 insert into public.members(user_id, name)
   select id, left(coalesce(nullif(raw_user_meta_data ->> 'full_name', ''), 'New member'), 60) from auth.users
   on conflict (user_id) do nothing;
+update public.members m set signin = u.raw_app_meta_data ->> 'provider' from auth.users u where u.id = m.user_id and m.signin is null;
 
 create or replace function public.my_role() returns text
 language sql stable security definer set search_path = '' as
@@ -60,7 +64,30 @@ begin
   if was = 'owner' or new_role not in ('member','admin','officer','removed') then raise exception 'Not allowed'; end if;
   if me = 'officer' and (was in ('officer','admin') or new_role in ('officer','admin')) then
     raise exception 'Only the owner can change officers and admins'; end if;
+  -- Emails aren't checked, so someone could have made a password account with a guildmate's address before that guildmate
+  -- joined with Discord, and the two become one account. Letting it in ends the password and every open sign-in; Discord still works.
+  if was in ('pending','removed') and new_role <> 'removed'
+     and exists (select 1 from auth.identities where user_id = target and provider <> 'email')
+     and exists (select 1 from auth.users where id = target and coalesce(encrypted_password, '') <> '') then
+    update auth.users set encrypted_password = '' where id = target;
+    delete from auth.sessions where user_id = target;
+    update public.members set signin = 'discord' where user_id = target;
+  end if;
   update public.members set role = new_role, changed_by = auth.uid(), changed_at = now() where user_id = target;
+end $$;
+
+-- For someone with an email account who forgot their password. Only the owner can, and the page then asks them to choose a new one.
+create or replace function public.reset_password(target uuid) returns text
+language plpgsql security definer set search_path = '' as $$
+declare t text := encode(extensions.gen_random_bytes(6), 'hex');
+begin
+  if public.my_role() is distinct from 'owner' then raise exception 'Only the owner can do that'; end if;
+  if target = auth.uid() or not exists (select 1 from public.members where user_id = target and signin = 'email' and role not in ('owner','removed')) then
+    raise exception 'That person has no email account'; end if;
+  update auth.users set encrypted_password = extensions.crypt(t, extensions.gen_salt('bf', 10)),
+    raw_user_meta_data = coalesce(raw_user_meta_data, '{}'::jsonb) || '{"new_password": true}'::jsonb, updated_at = now() where id = target;
+  delete from auth.sessions where user_id = target;
+  return t;
 end $$;
 
 -- 2. SHARED DATA: one row per player, report, landing and so on --------------
@@ -170,5 +197,5 @@ create policy "only mine" on public.private_records for all to authenticated
   with check (user_id = (select auth.uid()) and (select public.is_approved()));
 
 revoke execute on function public.on_signup(), public.stamp_record(), public.stamp_private(), public.trim_history(),
-  public.my_role(), public.is_approved(), public.is_officer(), public.set_role(uuid, text) from public, anon, authenticated;
-grant execute on function public.my_role(), public.is_approved(), public.is_officer(), public.set_role(uuid, text) to authenticated;
+  public.my_role(), public.is_approved(), public.is_officer(), public.set_role(uuid, text), public.reset_password(uuid) from public, anon, authenticated;
+grant execute on function public.my_role(), public.is_approved(), public.is_officer(), public.set_role(uuid, text), public.reset_password(uuid) to authenticated;

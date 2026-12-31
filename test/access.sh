@@ -44,4 +44,17 @@ for r in member officer removed; do t 2 no "select set_role('$(u 4)','$r');"; do
 t 2 no "select set_role('$(u 3)','admin');"; t 1 no "select set_role('$(u 3)','boss');"; t 4 no "select count(*) from backup.members_before_admin;"
 t 1 ok "select set_role('$(u 4)','officer');"; t 1 ok "select set_role('$(u 4)','admin');"; t 1 ok "select set_role('$(u 4)','member');"
 t 3 no "select on_signup();"
+# email accounts: 6 is one, 7 is one that a Discord sign-in later joined
+S="$P -v ON_ERROR_STOP=1"
+$S -c "insert into auth.users(id,email,encrypted_password,raw_user_meta_data,raw_app_meta_data) select ('00000000-0000-0000-0000-00000000000'||n)::uuid, n||'@test.invalid', extensions.crypt('old password',extensions.gen_salt('bf')), json_build_object('full_name','E'||n)::jsonb, '{\"provider\":\"email\"}' from generate_series(6,7) n; insert into auth.identities select id,'email' from auth.users where email like '%test.invalid'; insert into auth.identities values('$(u 7)','discord'); insert into auth.sessions(user_id) select id from auth.users where email is not null;"
+t 6 "E6|pending|email" "select name,role,signin from members where user_id='$(u 6)';"; t 6 0 "select count(*) from records;"; t 6 no "select set_role('$(u 6)','member');"
+t 6 no "$R ('tech','q','{}');"; t 6 1 "select count(*) from members;"; t 6 no "update members set signin='discord';"; t 6 no "select email from auth.users;"
+for w in 2 3 5 6; do t $w no "select reset_password('$(u 6)');"; done; t anon no "select reset_password('$(u 6)');"
+t 1 no "select reset_password('$(u 3)');"; t 1 no "select reset_password('$(u 1)');"
+t 2 ok "select set_role('$(u 6)','member');"; t 2 ok "select set_role('$(u 7)','member');"
+is(){ [ "$($P -c "$1")" = "$2" ] && pass=$((pass+1)) || { bad=$((bad+1)); echo "FAIL $1 want=$2"; }; }
+is "select encrypted_password=extensions.crypt('old password',encrypted_password) from auth.users where id='$(u 6)'" t; is "select count(*) from auth.sessions where user_id='$(u 6)'" 1
+is "select encrypted_password='' from auth.users where id='$(u 7)'" t; is "select count(*) from auth.sessions where user_id='$(u 7)'" 0; is "select signin from members where user_id='$(u 7)'" discord
+t 1 ok "select reset_password('$(u 6)');"; is "select encrypted_password=extensions.crypt('old password',encrypted_password) from auth.users where id='$(u 6)'" f; is "select count(*) from auth.sessions where user_id='$(u 6)'" 0
+t 6 no "select count(*) from backup.members_before_email;"
 echo "passed $pass, failed $bad"; [ $bad = 0 ]

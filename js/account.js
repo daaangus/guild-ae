@@ -7,7 +7,7 @@
   const initial = s => ((s.match(/[\p{L}\p{N}]/u) || [...s])[0] || '?').toUpperCase();
   let stop = null;
 
-  // o: who (Discord name), role, waiting, names() per server, server() in view, settings(), admin() to open the Admin page without a reload, out() which gives false when changes would be lost
+  // o: who (the name they signed up with), signin ('email' or 'discord'), role, waiting, names() per server, server() in view, settings(), admin() to open the Admin page without a reload, out() which gives false when changes would be lost
   window.GUILD.account = (host, o) => {
     if (stop) stop.abort(); stop = new AbortController(); const on = { signal: stop.signal };
     const lead = ['owner', 'officer', 'admin'].includes(o.role), inside = lead || o.role === 'member';
@@ -24,7 +24,7 @@
       const n = names(), top = el('div', '', { className: 'who' }), list = el('div'); draw();
       top.append(el('strong', shown(n)));
       if (inside) { const dl = el('dl'); for (const s of SERVERS) dl.append(el('dt', s), el('dd', n[s] || 'No name', { className: n[s] ? '' : 'none' })); top.append(dl); }
-      top.append(el('small', 'Discord: ' + o.who + ', ' + LABEL[o.role]));
+      top.append(el('small', (o.signin === 'email' ? 'Email account: ' : 'Discord: ') + o.who + ', ' + LABEL[o.role]));
       list.setAttribute('role', 'menu'); list.setAttribute('aria-label', 'Account');
       if (inside && o.settings) { const e = item('button', 'Settings', { type: 'button' }); e.onclick = () => { close(true); o.settings(); }; list.append(e); }
       if (lead) { const e = item('a', 'Admin', { href: 'tools.html#members' }); if (o.waiting) e.append(el('b', o.waiting + ' waiting')); e.onclick = x => { close(); if (o.admin) { x.preventDefault(); o.admin(); } }; list.append(e); }

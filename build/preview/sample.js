@@ -6,8 +6,8 @@
   Object.defineProperty(window, 'indexedDB', { configurable: true, value: undefined });
   const ME = 'me', now = Date.now(), day = n => new Date(now - n * 864e5).toISOString().slice(0, 10), since = new Date(now).toISOString();
   let kept = {}; try { kept = JSON.parse(sessionStorage.getItem('pvw') || '{}'); sessionStorage.removeItem('pvw'); } catch (e) { /* starts over */ }
-  const VIEWS = ['owner', 'officer', 'admin', 'member'], role = kept.role || 'owner', person = (user_id, name, role) => ({ user_id, name, role, created_at: since });
-  const T = { members: kept.members || [person(ME, 'Preview tester', role), person('p1', 'Sample captain', role === 'owner' ? 'officer' : 'owner'), person('p2', 'Sample helper', 'admin'), person('p3', 'Sample pilot', 'member'), person('p4', 'Sample trader', 'member'), person('new', 'Sample newcomer', 'pending'), person('p5', 'Sample leaver', 'removed')], records: [], private_records: kept.mine || [] };
+  const VIEWS = ['owner', 'officer', 'admin', 'member'], role = kept.role || 'owner', person = (user_id, name, role, signin = 'discord') => ({ user_id, name, role, signin, created_at: since });
+  const T = { members: kept.members || [person(ME, 'Preview tester', role), person('p1', 'Sample captain', role === 'owner' ? 'officer' : 'owner'), person('p2', 'Sample helper', 'admin'), person('p3', 'Sample pilot', 'member'), person('p4', 'Sample trader', 'member', 'email'), person('new', 'Sample newcomer', 'pending', 'email'), person('p5', 'Sample leaver', 'removed')], records: [], private_records: kept.mine || [] };
   window.previewKeep = r => { try { sessionStorage.setItem('pvw', JSON.stringify({ role: r || role, mine: T.private_records, members: r ? null : T.members })); } catch (e) { /* starts over */ } };
   const words = document.querySelector('#pvw span'), was = () => 'PREVIEW, sample data. You are: ' + role; let t = 0;
   window.previewSay = s => { words.textContent = s; clearTimeout(t); t = setTimeout(() => { words.textContent = was(); }, 6000); };
@@ -41,6 +41,6 @@
     }
     then(a, b) { return new Promise(r => setTimeout(r, 40)).then(() => ({ data: copy(this.run()), error: null, status: 200 })).then(a, b); }
   }
-  window.supabase = { createClient: () => ({ auth: { getSession: async () => ({ data: { session: { user: { id: ME } } } }) }, from: t => new Q(t), rpc: async (f, { target, new_role }) => { await new Promise(r => setTimeout(r, 40)); T.members.find(m => m.user_id === target).role = new_role; return { data: null, error: null, status: 204 }; } }) };
+  window.supabase = { createClient: () => ({ auth: { getSession: async () => ({ data: { session: { user: { id: ME } } } }) }, from: t => new Q(t), rpc: async (f, { target, new_role }) => { await new Promise(r => setTimeout(r, 40)); if (f === 'reset_password') return { data: 'sample-4f9c21', error: null }; T.members.find(m => m.user_id === target).role = new_role; return { data: null, error: null, status: 204 }; } }) };
   window.GUILD = { url: '', key: '' };
 })();

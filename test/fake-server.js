@@ -2,12 +2,30 @@
 const http=require('http'),fs=require('fs'),path=require('path'),{execFileSync}=require('child_process');
 const root=path.join(__dirname,'..'),types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.jpg':'image/jpeg'};
 const q=(uid,sql)=>execFileSync('psql',['-qAtX','-d','guild','-v','ON_ERROR_STOP=1'],{input:`set role authenticated; set request.uid='${uid}'; ${sql};`,stdio:'pipe',maxBuffer:1e9}).toString().trim();
+// the sign-in service, as it answers with "Confirm email" off (or on, while /tmp/guild-confirm exists)
+const E=v=>"'"+String(v).replace(/'/g,"''")+"'",root1=sql=>execFileSync('psql',['-qAtX','-d','guild','-v','ON_ERROR_STOP=1'],{input:sql,stdio:'pipe'}).toString().trim(),b64=o=>Buffer.from(JSON.stringify(o)).toString('base64url');
+function auth(p,req,body,uid,send){
+  const J='application/json',no=(c,code)=>send(c,J,JSON.stringify({code,error_code:code,message:code})),b=body?JSON.parse(body):{};
+  const user=id=>JSON.parse(root1(`select json_build_object('id',id,'aud','authenticated','email',email,'user_metadata',raw_user_meta_data,'app_metadata',raw_app_meta_data) from auth.users where id=${E(id)}`));
+  const session=id=>{root1(`insert into auth.sessions(user_id) values(${E(id)})`);const exp=Math.floor(Date.now()/1e3)+3600;return send(200,J,JSON.stringify({access_token:[b64({alg:'HS256',typ:'JWT'}),b64({sub:id,exp}),'x'].join('.'),refresh_token:'r',expires_in:3600,expires_at:exp,token_type:'bearer',user:user(id)}))};
+  if(p==='signup'){
+    if(root1(`select 1 from auth.users where email=lower(${E(b.email)})`))return no(422,'user_already_exists');
+    const id=root1(`with u as (insert into auth.users(email,encrypted_password,raw_user_meta_data,raw_app_meta_data) values(lower(${E(b.email)}),extensions.crypt(${E(b.password)},extensions.gen_salt('bf')),${E(JSON.stringify(b.data||{}))},'{"provider":"email"}') returning id), i as (insert into auth.identities select id,'email' from u) select id from u`);
+    return fs.existsSync('/tmp/guild-confirm')?send(200,J,JSON.stringify(user(id))):session(id)}
+  if(p==='token'){const id=root1(`select id from auth.users where email=lower(${E(b.email)}) and encrypted_password<>'' and encrypted_password=extensions.crypt(${E(b.password)},encrypted_password)`);return id?session(id):no(400,'invalid_credentials')}
+  if(p==='user'&&req.method==='PUT'){
+    if(root1(`select 1 from auth.users where id=${E(uid)} and encrypted_password=extensions.crypt(${E(b.password)},encrypted_password)`))return no(422,'same_password');
+    root1(`update auth.users set encrypted_password=extensions.crypt(${E(b.password)},extensions.gen_salt('bf')),raw_user_meta_data=raw_user_meta_data||${E(JSON.stringify(b.data||{}))} where id=${E(uid)}`);return send(200,J,JSON.stringify(user(uid)))}
+  if(p==='logout')return send(204,J);
+  return no(404,'not_found')}
 http.createServer((req,res)=>{let body='';req.on('data',d=>body+=d).on('end',()=>{
   const p=new URL(req.url,'http://x').pathname,send=(c,t,b)=>{res.writeHead(c,{'content-type':t});res.end(b)},J='application/json';
   let uid='';try{uid=JSON.parse(Buffer.from(req.headers.authorization.split('.')[1],'base64url')).sub}catch(e){}
   if(!/^[0-9a-f-]*$/.test(uid))return send(400,J,'{}');
   try{
-    if(p==='/rest/v1/members')return send(200,J,q(uid,"select coalesce(json_agg(m),'[]') from (select user_id,name,role,created_at from members) m"));
+    if(p==='/rest/v1/members')return send(200,J,q(uid,"select coalesce(json_agg(m),'[]') from (select * from members) m"));
+    if(p==='/rest/v1/rpc/reset_password'){const b=JSON.parse(body);if(!/^[0-9a-f-]+$/.test(b.target))return send(400,J,'{}');return send(200,J,JSON.stringify(q(uid,`select reset_password('${b.target}')`)))}
+    if(p.startsWith('/auth/v1/'))return auth(p.slice(9),req,body,uid,send);
     if(p==='/rest/v1/rpc/set_role'){const b=JSON.parse(body);if(!/^[0-9a-f-]+$/.test(b.target)||!/^\w+$/.test(b.new_role))return send(400,J,'{}');q(uid,`select set_role('${b.target}','${b.new_role}')`);return send(204,J)}
     const t=(p.match(/^\/rest\/v1\/(records|private_records)$/)||[])[1];
     if(t){

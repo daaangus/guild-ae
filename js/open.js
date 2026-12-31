@@ -29,7 +29,7 @@
     const server = () => { const b = bar.querySelector('div:not([hidden])>button' + on) || bar.querySelector('#tf-srv>button' + on); return b ? b.dataset.v || b.dataset.s || '' : ''; };
     const settings = () => G.settings({ names, save: async v => { await G.setNames(v); await G.leave(); location.reload(); } });
     const o = {
-      who: r.me.name, role: r.me.role, waiting: r.waiting, names, server, settings,
+      who: r.me.name, signin: r.me.signin, role: r.me.role, waiting: r.waiting, names, server, settings,
       out: async sure => { if (!await G.leave() && !sure) return false; location.href = './#out'; },
       admin: () => AEMODE.go(AEMODE.byId('members')),
     }, draw = G.account(host, o);
@@ -46,7 +46,7 @@
       if (mine !== run) return;
       if (!['owner', 'officer', 'admin'].includes(r.me.role)) return location.reload();
       msg.textContent = said; waiting(G.gives(r.me.role).length ? r.all.filter(m => m.role === 'pending').length : 0);
-      G.memberList(box, { ...r, change: async (m, role) => { let no = ''; try { await G.setRole(m.user_id, role); } catch (e) { no = 'That change was not saved: ' + e.message; } await load(no); } });
+      G.memberList(box, { ...r, change: async (m, role) => { let no = ''; try { await G.setRole(m.user_id, role); } catch (e) { no = 'That change was not saved: ' + e.message; } await load(no); }, reset: m => G.resetPassword(m.user_id) });
     };
     new MutationObserver(() => { if (!tab.hidden) load(); }).observe(tab, { attributes: true, attributeFilter: ['hidden'] });
     if (!tab.hidden) load();

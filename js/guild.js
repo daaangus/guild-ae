@@ -1,6 +1,6 @@
 // Sign-in and approval. The tools and the Admin page are in tools.html.
 (() => {
-  const $ = i => document.getElementById(i), views = ['load', 'login', 'pending', 'removed', 'error'];
+  const $ = i => document.getElementById(i), views = ['load', 'login', 'newpass', 'pending', 'removed', 'error'];
   const show = v => { for (const x of views) $('v-' + x).hidden = x !== v; };
   const say = t => { $('msg').textContent = t || ''; };
   const fail = t => { $('err').textContent = t; show('error'); };
@@ -14,7 +14,8 @@
     if (mine !== run) return;
     $('acct').hidden = true; me = null;
     if (!session) return show('login');
-    const { data, error } = await sb.from('members').select('user_id,name,role,created_at');
+    if ((session.user.user_metadata || {}).new_password === true) return show('newpass');
+    const { data, error } = await sb.from('members').select('*');
     if (mine !== run) return;
     if (error) return fail('The guild database did not answer. Check your connection and try again.');
     me = data.find(m => m.user_id === session.user.id);
@@ -24,7 +25,7 @@
     route();
   }
   function account() {
-    window.GUILD.account($('acct'), { who: me.name, role: me.role, out: leave });
+    window.GUILD.account($('acct'), { who: me.name, role: me.role, signin: me.signin, out: leave });
     $('acct').hidden = false;
   }
   function route() {
@@ -36,6 +37,44 @@
     const { error } = await sb.auth.signInWithOAuth({ provider: 'discord', options: { redirectTo: location.origin + location.pathname } });
     if (error) say('Discord sign-in did not start: ' + error.message);
   };
+  // email and password. Nothing is emailed, so the database has to accept a new account without a confirmation.
+  const WHY = {
+    invalid_credentials: 'That email and password don\u2019t match an account.', user_already_exists: 'That email already has an account. Sign in with its password, or with Discord if that\u2019s how you joined.',
+    email_address_invalid: 'That email address was not accepted. Check it for typos.', weak_password: 'That password is too easy to guess. Try a longer one.', same_password: 'That\u2019s the temporary password. Pick a different one.',
+    over_request_rate_limit: 'Too many tries. Wait a few minutes, then try again.',
+  };
+  WHY.email_exists = WHY.user_already_exists;
+  for (const c of ['email_not_confirmed', 'email_provider_disabled', 'signup_disabled', 'email_address_not_authorized', 'over_email_send_rate_limit']) WHY[c] = 'Email accounts aren\u2019t switched on yet. Tell the page owner.';
+  const why = e => WHY[e.code] || (e.status ? 'That didn\u2019t work: ' + e.message : 'The sign-in service did not answer. Check your connection and try again.');
+  let making = false;
+  const mode = on => {
+    making = on; $('f-name').hidden = $('h-email').hidden = $('h-pass').hidden = !on; $('forgot').hidden = on; $('m-msg').textContent = '';
+    $('m-pass').autocomplete = on ? 'new-password' : 'current-password'; $('m-go').textContent = on ? 'Create account' : 'Sign in'; $('m-swap').textContent = on ? 'I already have an account' : 'New here? Create an account';
+  };
+  $('m-swap').onclick = () => { mode(!making); $(making ? 'm-name' : 'm-email').focus(); };
+  for (const k of ['m', 'n']) $(k + '-show').onchange = e => { $(k + '-pass').type = e.target.checked ? 'text' : 'password'; };
+  // one send at a time: work() gives an error to show, or nothing when it went through
+  const send = (form, k, work) => { form.onsubmit = async e => {
+    e.preventDefault(); const go = $(k + '-go'), msg = $(k + '-msg'); if (go.disabled) return; go.disabled = true; msg.textContent = '';
+    let bad; try { bad = await work(); } catch (x) { console.error(x); bad = why(x); }
+    go.disabled = false; if (bad) { msg.textContent = bad; return; }
+    $(k + '-pass').value = ''; $(k + '-pass').type = 'password'; $(k + '-show').checked = false; await load();
+  }; };
+  send($('mail'), 'm', async () => {
+    const name = $('m-name').value.replace(/\s+/g, ' ').trim(), email = $('m-email').value.trim(), password = $('m-pass').value;
+    if (making && !name) return 'Enter your player name.';
+    if (!/^\S+@\S+\.\S+$/.test(email)) return 'Enter your email address.';
+    if (!password) return 'Enter your password.';
+    if (making && password.length < 8) return 'The password needs at least 8 characters.';
+    const { data, error } = making ? await sb.auth.signUp({ email, password, options: { data: { full_name: name } } }) : await sb.auth.signInWithPassword({ email, password });
+    if (error) return why(error);
+    if (!data.session) return WHY.email_not_confirmed;
+    mode(false);
+  });
+  send($('fresh'), 'n', async () => {
+    const password = $('n-pass').value; if (password.length < 8) return 'The password needs at least 8 characters.';
+    const { error } = await sb.auth.updateUser({ password, data: { new_password: false } }); if (error) return why(error);
+  });
   // signing out also clears the guild data kept in this browser
   const leave = async () => {
     await sb.auth.signOut({ scope: 'local' });

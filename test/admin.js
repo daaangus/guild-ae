@@ -36,7 +36,7 @@ const A=await open(3,1280,'tools.html#names');await A.fill('#nm-old','Old Bob');
 let m=await open(4,1280);assert.equal(await m.evaluate(()=>AEN.canon('Old Bob')),'New Bob');await m.context().close();
 console.log('ok  name changes still work for every member');
 // the owner and an officer change people, and the list and badge follow
-const O=await open(1,1280,'#members');await O.waitForSelector('#mb-list .row');await press(O,'P4','Make admin');await until(()=>role(4)==='admin');await row(O,'P4').getByText('Admin, first').waitFor();
+const O=await open(1,1280,'#members');await O.waitForSelector('#mb-list .row');await press(O,'P4','Make admin');await until(()=>role(4)==='admin');await row(O,'P4').getByText('Admin, Discord, first').waitFor();
 await press(O,'P4','Make officer');await until(()=>role(4)==='officer');await press(O,'P4','Make member');await until(()=>role(4)==='member');
 const F=await open(2,390,'tools.html#members');await F.waitForSelector('#mb-list .row');await press(F,'P5','Approve');await until(()=>role(5)==='member');await F.waitForFunction(()=>document.querySelector('#acct-b b').hidden);
 await press(F,'P5','Remove');await row(F,'P5').getByText('Press again').click();await until(()=>role(5)==='removed');await F.getByText('Add back').waitFor();

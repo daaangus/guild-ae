@@ -23,3 +23,14 @@ button:disabled{opacity:.5;cursor:default}
 :is(a,button):focus-visible{outline:2px solid var(--sky);outline-offset:2px}
 #msg{color:var(--pink);min-height:1.5em}
 @media(max-width:600px){.in{flex-wrap:nowrap}}
+.gate small{display:block;color:var(--mute);font-size:14px;line-height:1.4}
+.gate>.go,.gate form button{width:100%}
+.or{display:flex;align-items:center;gap:12px;margin:20px 0 6px;font-size:15px}
+.or::before,.or::after{content:"";flex:1;border-top:1px solid var(--line)}
+.gate form{display:grid;gap:6px}
+.gate label{margin-top:8px;font-weight:600}
+.gate input:not([type=checkbox]){width:100%;min-height:46px;margin:4px 0;padding:0 12px;border:1px solid var(--mute);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
+.gate input:focus-visible{outline:2px solid var(--sky);outline-offset:1px}
+.gate .tick{display:flex;align-items:center;gap:10px;min-height:44px;margin:0;font-weight:400}
+.tick input{width:20px;height:20px;accent-color:var(--sky)}
+.gate .msg{margin:0 0 6px;color:var(--pink)}.gate .msg:empty{display:none}
