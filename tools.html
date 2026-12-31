@@ -289,11 +289,15 @@
 </div>
 <div id="tab-me" class="tool" hidden>
 <header><h1>Account</h1><p id="mt-who"></p><p>Only you can see your tech and sleep times.</p></header>
-<main><p id="mt-msg" role="status"></p><div id="mt-sleep"></div><div id="mt-alerts"></div><div id="mt-list"></div></main>
+<main><p id="mt-msg" role="status"></p><div id="mt-sleep"></div><div id="mt-list"></div></main>
 </div>
 <div id="tab-groups" class="tool" hidden>
 <header><h1>Groups</h1></header>
 <main><div id="gr-list"><p>Loading…</p></div><p id="gr-msg" role="status"></p></main>
+</div>
+<div id="tab-set" class="tool" hidden>
+<header><h1>Settings</h1><p>These count for you alone, on every device you sign in on.</p></header>
+<main><div id="mt-alerts"></div><div id="mt-set"><div id="mt-zoneb"></div><div id="mt-colors"></div></div></main>
 </div>
 <div id="tab-members" class="tool" hidden>
 <header><h1>Members</h1></header>
@@ -315,6 +319,7 @@
 <p class="note">For a player, type the name without the guild tag. For a guild, type just the tag in square brackets. Your saved records keep the name they were saved under, so deleting a change here undoes it everywhere.</p>
 <p id="nm-msg" role="status"></p>
 </section>
+<section class="panel" id="nf-box" style="margin-top:18px"></section>
 <section class="panel" style="margin-top:18px">
 <h2>Changes so far <span id="nm-count" class="note"></span></h2>
 <div id="nm-list"></div>
@@ -536,12 +541,16 @@
 <script src="js/account.js"></script>
 <script src="js/members.js"></script>
 <script src="js/groups.js"></script>
+<script src="js/zone.js"></script>
+<script src="js/display.js"></script>
 <script src="js/times.js"></script>
 <script src="js/store.js"></script>
 <script src="js/alerts.js"></script>
 <script src="js/names.js"></script>
 <script src="js/tech.js"></script>
 <script src="js/accountpage.js"></script>
+<script src="js/uploads.js"></script>
+<script src="js/nameflags.js"></script>
 <script src="js/links.js"></script>
 <script src="js/open.js" data-files="01.js 02.js 03.js 04.js 05.js 06.js 07.js 08.js 09.js 10.js 11.js 12.js 13.js 14.js 15.js 16.js 17.js"></script>
 </body>

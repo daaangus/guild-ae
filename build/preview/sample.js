@@ -29,6 +29,8 @@
   const frame = document.getElementById('pvw-f'), inOut = document.getElementById('pvw-s');
   window.previewSignIn = () => { const on = frame.hidden; if (on) frame.src = 'signin/index.html'; else frame.removeAttribute('src'); frame.hidden = !on; document.getElementById('pvw').classList.toggle('in', on); inOut.textContent = on ? 'Back to the tools' : 'Sign-in page'; clearTimeout(t); words.textContent = on ? 'PREVIEW of the sign-in page' : was(); };
   inOut.onclick = window.previewSignIn;
+  // Home's Last uploads shows every color: levels are fresh on Cosmos and 9 days old on Altair; the owner's tech is 23 days old on Cosmos and was never uploaded on Altair
+  if (!kept.mine) for (const [user_id, srv, days] of [['me', 'Cosmos', 23], ['p1', 'Cosmos', 2], ['p1', 'Altair', 10], ['p2', 'Cosmos', 12]]) T.private_records.push({ user_id, coll: 'doc', id: 'mytech-' + srv, data: { v: 1, srv, name: '', at: now - days * 864e5, t: { Energy: { lv: 15, b: '+75%' }, Laser: { lv: 12, b: '+60%' } } } });
   let tick = now - 1e6; const stamp = () => new Date(tick += 1000).toISOString();
   const add = (coll, id, data) => T.records.push({ coll, id, data, deleted: false, added_by: 'other', updated_by: 'other', updated_at: stamp() });
   const names = ['[SMP] Sample Orion', '[SMP] Sample Vega', '[DEMO] Sample Lyra', '[DEMO] Sample Rigel', '[TEST] Sample Nova', '[TEST] Sample Kite'], bare = n => n.replace(/\[[^\]]*\]\s*/, '').toLowerCase();
@@ -42,9 +44,13 @@
   ['[ALT] Sample Altan', '[ALT] Sample Birch', '[OAK] Sample Cedar'].forEach((name, i) => {
     const w = day(i + 2) + ' 12:00', b = [], f = [], loc = 'A40:' + [31 + i * 8, 52, 11].join(':');
     add('tech', 'Altair|' + bare(name), { srv: 'Altair', key: bare(name), name, t: { Laser: { lv: 15 + i, w }, Plasma: { lv: 9 + i, w } }, p: { lv: 33 + i, w } });
-    b.push([loc, 'Altair base ' + (i + 1), name, '', 80 + i]); f.push([loc, 'Altair fleet', name, 9000 * (i + 1), 0, 0]); (window.pvA = window.pvA || { b: [], f: [], m: {} }).b.push(...b); window.pvA.f.push(...f); window.pvA.m[bare(name)] = [name, 33 + i, now - 36e5, 1500 + 200 * i, now - 36e5];
+    b.push([loc, 'Altair base ' + (i + 1), name, '', 80 + i]); f.push([loc, 'Altair fleet', name, 9000 * (i + 1), 0, 0]); (window.pvA = window.pvA || { b: [], f: [], m: {} }).b.push(...b); window.pvA.f.push(...f); window.pvA.m[bare(name)] = [name, 33 + i, now - 9 * 864e5, 1500 + 200 * i, now - 9 * 864e5];
   });
   add('tflv', 'Altair|other', { srv: 'Altair', m: window.pvA.m }); for (const k of ['b', 'f']) add('tfgal', 'Altair-A40-' + k, { srv: 'Altair', gal: 'A40', kind: k, d: { at: now - 36e5, l: window.pvA[k] } }); delete window.pvA;
+  // tag changes to check: a whole guild under a new tag, and one player who moved while the old guild goes on
+  [['Sample Fern', 'OLD', 'NEW'], ['Sample Gale', 'OLD', 'NEW'], ['Sample Heath', 'OLD', 'NEW'], ['Sample Iris', 'TEST', 'DEMO']].forEach(([n, from, to], i) => {
+    const name = '[' + to + '] ' + n; lv[bare(name)] = [name, 24 + i, now - 36e5, 700 + 50 * i, now - 36e5]; add('nameflag', 'Cosmos|' + bare(name), { srv: 'Cosmos', name, from, to, at: now - 36e5 });
+  });
   add('tflv', 'Cosmos|other', { srv: 'Cosmos', m: lv });
   add('tfgal', 'Cosmos-C01-b', { srv: 'Cosmos', gal: 'C01', kind: 'b', d: { at: now - 36e5, l: bases } }); add('tfgal', 'Cosmos-C01-f', { srv: 'Cosmos', gal: 'C01', kind: 'f', d: { at: now - 36e5, l: fleets } });
   // your own fleets on the way, so that Events has something before and after a night

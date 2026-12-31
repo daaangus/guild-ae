@@ -19,7 +19,12 @@ module.exports = root => {
   sleep(edit, find);
   groups(edit, find, root);
   times(edit, find);
+  display(edit, find);
+  threats(edit, find);
+  uploads(edit, find);
+  flags(edit, find);
   alerts(edit, find);
+  settings(edit, find);
 };
 // the Account page with the member's own names and tech (js/accountpage.js). The account menu opens it, so it has no button either.
 const account = (edit, find) => {
@@ -104,7 +109,7 @@ const times = (edit, find) => {
   const EV = 'foot.push("Times are in your time zone.");';
   edit(find(EV), [[EV, ''], ['when you want the fleets to land, in server time, and', 'when you want the fleets to land, and']]);
 };
-// alerts (js/alerts.js): their card on the Account page, and every coming timer on Events handed over whenever that list is drawn or saved
+// alerts (js/alerts.js): their card, and every coming timer on Events handed over whenever that list is drawn or saved
 const alerts = (edit, find) => {
   const FROM = 'const out=[],gone=[];for(const[n,x]of Object.entries(ALL.servers)){if(!x)continue;let D;try{D=data(x)}catch(e){continue}for(const e of D.ev){if(!e.end||e.end<=now||e.end-now>48*36e5)continue;if(isDis(x,e.id,e.end)){gone.push({id:String(e.id).slice(0,160),server:n,title:String(e.title).slice(0,140),end:e.end});continue}out.push({id:String(e.id).slice(0,160),server:n,title:String(e.title).slice(0,140),end:e.end,kind:e.type})}}';
   const page = require('fs').readFileSync(path.join(__dirname, '..', find(FROM)), 'utf8'), a = page.indexOf(FROM), z = page.indexOf('},1500)}', a); if (z < 0) throw new Error('pushTimers changed');
@@ -113,6 +118,50 @@ const alerts = (edit, find) => {
   edit('tools.html', [['<div id="mt-sleep"></div>', '<div id="mt-sleep"></div><div id="mt-alerts"></div>'], ['<link rel="stylesheet" href="css/tech.css">', '<link rel="stylesheet" href="css/tech.css">\n<link rel="stylesheet" href="css/alerts.css">'], ['<script src="js/names.js"></script>', '<script src="js/alerts.js"></script>\n<script src="js/names.js"></script>']]);
 };
 module.exports.alerts = root => alerts(...tools(root));
+// the member's own time zone and ages for colors, set on the Account page (js/zone.js and js/display.js)
+const display = (edit, find) => {
+  edit('tools.html', [['<script src="js/times.js"></script>', '<script src="js/zone.js"></script>\n<script src="js/display.js"></script>\n<script src="js/times.js"></script>'],
+    ['<div id="mt-sleep"></div>', '<div id="mt-sleep"></div><div id="mt-set"><div id="mt-zoneb"></div><div id="mt-colors"></div></div>'], ['Only you can see your tech and sleep times.', 'Only you can see your tech and settings.']]);
+  // the galaxy circles on Home, which the Target finder's ages use too
+  const TONE = 'const tone=ms=>ms==null?"no":ms<6*H?"ok":ms<24*H?"mid":"old";const toneB=ms=>ms==null?"no":ms<7*24*H?"ok":ms<14*24*H?"mid":"old";';
+  edit(find(TONE), [[TONE, 'const tone=ms=>GUILD.colorTone("fleets",ms);const toneB=ms=>GUILD.colorTone("bases",ms);']]);
+  // the clock in a pasted ticker page is the game's, so it is compared with this device and not with the picked zone
+  const OFF = 'new Date().getTimezoneOffset()', f = find(OFF), DEV = '(this device)';
+  edit(f, [['loc=now-' + OFF + '*6e4', 'loc=now-GUILD.deviceOffset()*6e4'], ['(a-b)/36e5-' + OFF + '/60', '(a-b)/36e5-GUILD.deviceOffset()/60'], ['x===ME?" ' + DEV + '":""', 'x===ME?GUILD.zone?" (your setting)":" ' + DEV + '":""']]);
+};
+module.exports.display = root => display(...tools(root));
+// Threats is a view of the Target finder's page, but has its own heading and description. The other views keep the page's.
+const threats = (edit, find) => {
+  const SHOW = 'th.hidden=!isThr;';
+  edit(find(SHOW), [[SHOW, SHOW + '{const h=$("tab-tf").querySelector("header h1"),p=$("tab-tf").querySelector("header p");if(!h.dataset.own){h.dataset.own=h.textContent;p.dataset.own=p.textContent}h.textContent=isThr?"Threats":h.dataset.own;p.textContent=isThr?"See which enemy fleets could reach a location you want to attack.":p.dataset.own}']]);
+};
+module.exports.threats = root => threats(...tools(root));
+// Home says how long ago the levels and the member's own tech were uploaded (js/uploads.js)
+const uploads = (edit, find) => {
+  const GAL = '<section class="panel"><h2>How old your galaxy data is</h2>';
+  edit(find(GAL), [[GAL, '${GUILD.uploads()}\n    ' + GAL],
+    // a redraw keeps the keyboard on the same button
+    ['f.dataset.gal||f.dataset.pp||f.dataset.today:""', 'f.dataset.gal||f.dataset.pp||f.dataset.today||f.dataset.up:""'], ['#hm-body [data-today="${k}"]`', '#hm-body [data-today="${k}"],#hm-body [data-up="${k}"]`']]);
+  edit('tools.html', [['<script src="js/accountpage.js"></script>', '<script src="js/accountpage.js"></script>\n<script src="js/uploads.js"></script>']]);
+};
+module.exports.uploads = root => uploads(...tools(root));
+// players whose guild tag changed, on the Name changes tab (js/nameflags.js)
+const flags = (edit, find) => {
+  const CNT = 'cnt:()=>window.AERF?AERF.count():0', OLD = '<h2>Names to check <span id="rf-count" class="note"></span></h2>';
+  edit(find(CNT), [[CNT, 'cnt:()=>(window.AERF?AERF.count():0)+GUILD.flagCount()'], [OLD, '<h2>New names to check <span id="rf-count" class="note"></span></h2>']]);
+  edit('tools.html', [['<section class="panel" style="margin-top:18px">\n<h2>Changes so far ', '<section class="panel" id="nf-box" style="margin-top:18px"></section>\n<section class="panel" style="margin-top:18px">\n<h2>Changes so far '],
+    ['<script src="js/links.js"></script>', '<script src="js/nameflags.js"></script>\n<script src="js/links.js"></script>']]);
+};
+module.exports.flags = root => flags(...tools(root));
+// the Settings page: alerts, the time zone and the ages for colors. It sits under Account in the account menu, so it has no button either.
+const settings = (edit, find) => {
+  const ME = '{id:"me",m:"me",n:"Account",t:"me"}';
+  edit(find(ME), [['me:"Account"};', 'me:"Account",set:"Settings"};'], [ME, ME + ',{id:"set",m:"set",n:"Settings",t:"set"}']]);
+  edit(find('me:"account",prof:'), [['me:"account",prof:', 'me:"account",set:"my-settings",prof:']]);
+  edit('tools.html', [['<div id="mt-alerts"></div><div id="mt-set"><div id="mt-zoneb"></div><div id="mt-colors"></div></div>', ''], ['Only you can see your tech and settings.', 'Only you can see your tech and sleep times.'],
+    ['<div id="tab-members" class="tool" hidden>', '<div id="tab-set" class="tool" hidden>\n<header><h1>Settings</h1><p>These count for you alone, on every device you sign in on.</p></header>\n<main><div id="mt-alerts"></div><div id="mt-set"><div id="mt-zoneb"></div><div id="mt-colors"></div></div></main>\n</div>\n<div id="tab-members" class="tool" hidden>']]);
+};
+module.exports.settings = root => settings(...tools(root));
 module.exports.times = root => times(...tools(root));
 module.exports.groups = root => groups(...tools(root), root);
 module.exports.account = root => account(...tools(root));

@@ -46,6 +46,8 @@
       return o;
     },
     tfgal: newer(x => x.d && x.d.at), tfbase: newer(x => x.d && x.d.at), tffleet: newer(x => x.d && x.d.at),
+    // the later tag change wins; for the same one, whoever marked it last
+    nameflag: (a, b) => (b.at - a.at || (b.s || 0) - (a.s || 0)) >= 0 ? b : a,
     landings: (a, b) => b, warps: newer(x => x.updated), killed: newer(x => x.at),
     // one row per member for the two big lists
     days: (a, b) => ({ ...b, ev: union(a.ev, b.ev) }),
@@ -161,8 +163,55 @@
   const storeQueue = () => { clearTimeout(keepT); try { if (queue.size) localStorage.setItem(queueKey, JSON.stringify([...queue])); else localStorage.removeItem(queueKey); } catch (e) { /* storage full: the change still waits in memory */ } };
   function want(k, change) {
     if (!change.private && !change.del) { const [coll, id] = unK(k); if (!open(coll, id, change.data)) { tell(closed); return; } }
+    const tags = change.private || change.del || adding ? [] : sight(unK(k)[0], change.data);
     queue.set(k, change); keepQueue();
+    for (const f of tags) want(K('nameflag', f.srv + '|' + bareName(f.name)), { data: f });
+    if (tags.length || k.startsWith('nameflag\n')) document.dispatchEvent(new Event('guild-flags'));
   }
+
+  // ---- players whose guild tag differs from the last one seen. One row per player, for an officer to look at on the Name changes tab (js/nameflags.js).
+  const bareName = n => String(n || '').replace(/\[[^\]]*\]/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase(), tagName = n => { const m = String(n || '').match(/\[([^\]]+)\]/); return m ? m[1].trim() : ''; };
+  let adding = false, tagsNow = null; // tagsNow: server|player -> [tag, when it was seen, the name as written]
+  // every tagged name in a shared item, and when it was true: the game's own time for battles, the time of the paste for pages
+  function sightings(coll, d) {
+    const o = [], add = (n, at, srv = d.srv) => { if (srv && +at && tagName(n) && bareName(n)) o.push([srv, n, Math.min(+at, Date.now())]); };
+    if (coll === 'tflv') for (const r of Object.values(obj(d.m))) add(r[0], r[2]);
+    else if (coll === 'tfgal') for (const r of (d.d && d.d.l) || []) add(r[2], d.d.at);
+    else if (coll === 'tfbase') { add(d.d.owner, d.d.at); for (const f of d.d.fl || []) add(f[1], d.d.at); }
+    else if (coll === 'tffleet') add(d.d.player, d.d.at);
+    else if (coll === 'tech') add(d.name, window.GUILD.serverMs([d.p, ...Object.values(obj(d.t))].map(x => String((x && x.w) || '')).sort().pop()));
+    else if (coll === 'days') for (const e of d.ev || []) { add(e[1], e[0], 'Cosmos'); add(e[5], e[0], 'Cosmos'); }
+    return o.sort((a, b) => a[2] - b[2]);
+  }
+  function tagIndex() {
+    if (tagsNow) return tagsNow;
+    const m = tagsNow = new Map(), put = (coll, d) => { for (const [srv, n, at] of sightings(coll, d)) { const k = srv + '|' + bareName(n), x = m.get(k); if (!x || at > x[1]) m.set(k, [tagName(n), at, n]); } };
+    for (const r of rows.values()) if (!r.deleted) put(r.coll, r.data);
+    for (const [k, c] of queue) if (!c.private && !c.del) put(unK(k)[0], c.data);
+    return m;
+  }
+  // what a new item changes. Anything older than what is known is history, so an old page pasted late flags nothing. A name without a tag says nothing either: some pages leave it out.
+  function sight(coll, d) {
+    const seen = sightings(coll, d), out = new Map(); if (!seen.length) return [];
+    const m = tagIndex();
+    for (const [srv, n, at] of seen) {
+      const id = srv + '|' + bareName(n), x = m.get(id), t = tagName(n);
+      if (x && at <= x[1]) continue;
+      m.set(id, [t, at, n]);
+      if (!x || x[0].toLowerCase() === t.toLowerCase()) continue;
+      // a tag that goes back to what it was before anyone looked leaves nothing to check
+      const k = K('nameflag', id), q = queue.get(k), r = rows.get(k), was = out.get(id) || (q && q.data) || (r && !r.deleted && r.data), back = was && !was.no && was.from.toLowerCase() === t.toLowerCase();
+      out.set(id, { srv, name: n, from: back ? t : x[0], to: t, at });
+    }
+    return [...out.values()];
+  }
+  window.GUILD.tagFlags = () => {
+    const m = new Map(live('nameflag').map(r => [r.id, r.data])); for (const [k, c] of queue) if (k.startsWith('nameflag\n') && c.data) m.set(unK(k)[1], c.data);
+    return [...m].map(([id, d]) => ({ id, ...copy(d) }));
+  };
+  // the players last seen with a tag on a server, and when
+  window.GUILD.tagged = (srv, t) => { const o = []; for (const [k, x] of tagIndex()) if (k.startsWith(srv + '|') && x[0].toLowerCase() === t.toLowerCase()) o.push(x[1]); return o; };
+  window.GUILD.markFlags = async (ids, no) => { const s = Date.now(), all = new Map(window.GUILD.tagFlags().map(f => [f.id, f])); for (const i of ids) { const { id, ...d } = all.get(i) || {}; if (id) want(K('nameflag', id), { data: { ...d, no: no ? 1 : 0, s } }); } await flush(); };
   const take = r => { rows.set(K(r.coll, r.id), r); cachePut([r]); return r; };
   const COLS = 'coll,id,data,deleted,added_by,updated_by,updated_at';
   const ok = ({ data, error, status }) => { if (error) throw Object.assign(err('unavailable', error.message), { refused: status >= 400 && status < 500 && ![401, 408, 429].includes(status) }); return data; };
@@ -267,7 +316,12 @@
   };
   // the member's own technology levels, one private record per server, and whether they were asked for them
   window.GUILD.tech = srv => { const v = priv.get('mytech-' + srv); return v && v.t ? copy(v) : null; };
-  window.GUILD.setTech = async (srv, v) => { savePrivate('mytech-' + srv, v || {}); await flush(); };
+  window.GUILD.setTech = async (srv, v) => { savePrivate('mytech-' + srv, v || {}); document.dispatchEvent(new Event('guild-tech')); await flush(); };
+  // when anyone last pasted this server's player levels, counting pastes still waiting to be saved. 0 for never.
+  window.GUILD.levelsAt = srv => {
+    let at = 0; const see = d => { if (d && d.srv === srv) for (const r of Object.values(obj(d.m))) if (r[1] != null) at = Math.max(at, +r[4] || +r[2] || 0); };
+    for (const r of live('tflv')) see(r.data); for (const [k, c] of queue) if (unK(k)[0] === 'tflv') see(c.data); return at;
+  };
   // the member's own bedtime and wake time, in the record the Events page has always used, so times set there carry over
   window.GUILD.sleep = () => { const v = obj(priv.get('eventsPrefs')); return { bed: v.bed || '', wake: v.wake || '' }; };
   window.GUILD.setSleep = async v => { const p = { bed: v.bed, wake: v.wake, at: Date.now() }; savePrivate('eventsPrefs', p); if (window.AESLEEP) window.AESLEEP(p); await flush(); };
@@ -283,6 +337,9 @@
     test: async () => { ok(await sb.rpc('test_alert')); },
     tested: async () => ok(await sb.from('alerts').select('sent_at,problem').eq('id', 'test'))[0],
   };
+  // the member's own display settings: {zone, ages}, one private record. Setting one keeps the other.
+  window.GUILD.display = () => copy(obj(priv.get('display')));
+  window.GUILD.setDisplay = async v => { savePrivate('display', { ...obj(priv.get('display')), ...v }); await flush(); };
   // the member's own drive levels in the Attack planner's record, for use before the planner is open
   window.GUILD.drives = srv => { const x = obj(obj(obj(priv.get('events')).servers)[srv]); return { warp: x.warp || '', stellar: x.stellar || '' }; };
   window.GUILD.setDrives = (srv, d) => { const v = { ...copy(obj(priv.get('events'))) }; v.servers = obj(v.servers); v.servers[srv] = { ...obj(v.servers[srv]), ...d }; savePrivate('events', v); };
@@ -386,6 +443,7 @@
       let q = sb.from('records').select(COLS).order('updated_at').order('coll').order('id').limit(PAGE); if (from) q = q.gte('updated_at', from);
       const got = ok(await q), add = got.filter(r => { const o = rows.get(K(r.coll, r.id)); return !o || Date.parse(o.updated_at) < Date.parse(r.updated_at) || (o.updated_at !== r.updated_at && o.updated_at < r.updated_at); });
       for (const r of add) rows.set(K(r.coll, r.id), r);
+      if (add.length) { tagsNow = null; if (add.some(r => r.coll === 'nameflag')) document.dispatchEvent(new Event('guild-flags')); }
       cachePut(add); news.push(...add);
       const last = got.length && got[got.length - 1].updated_at;
       if (got.length < PAGE || last === from) return news;
@@ -431,7 +489,7 @@
     if (!lead()) throw err('role', 'Only an officer or admin can add saved data.');
     const docs = copy(file.docs), again = !!priv.get('imported'), addShared = (k, data) => { if (!rows.has(k) || (!rows.get(k).deleted && MERGE[unK(k)[0]])) want(k, { data }); };
     // private documents first, so your own bases and fleets are known before anything is shared
-    const shared = [];
+    const shared = []; adding = true; try {
     for (const p of ['events', 'targets']) if (docs[p]) { const v = copy(docs[p]), x = obj(priv.get(p)); for (const s of Object.values(v.servers)) { delete s.bonus; delete s.be; delete s.lv; delete s.gals; delete s.galKeys; } priv.set(p, x.servers ? JOIN[p](x, v) : v); }
     for (const p of ['invasion', 'sleepnames']) if (docs[p]) savePrivate(p, priv.get(p) ? JOIN[p](priv.get(p), docs[p]) : docs[p]);
     if (!again) for (const p of ['settings2', 'tradeSliders', 'eventsPrefs']) if (docs[p]) savePrivate(p, docs[p]);
@@ -454,6 +512,7 @@
       else if (['battlereports', 'landings', 'warps', 'killed'].includes(c)) addShared(K(c, i), v);
     }
     tidy();
+    } finally { adding = false; tagsNow = null; }
     await flush();
     savePrivate('imported', { at: Date.now() }); await flush();
     return count();
@@ -472,7 +531,7 @@
 
   async function poll() {
     if (document.hidden || !ready) return;
-    try { const l = await pull(); if (l.some(r => r.updated_by !== uid)) note('new', 'A guildmate added new data.', 'Refresh', async () => { try { saveChoices(); await flush(); } catch (e) { /* waits in this browser */ } location.reload(); }); } catch (e) { /* next time */ }
+    try { const l = await pull(); if (l.some(r => r.updated_by !== uid && r.coll !== 'nameflag')) note('new', 'A guildmate added new data.', 'Refresh', async () => { try { saveChoices(); await flush(); } catch (e) { /* waits in this browser */ } location.reload(); }); } catch (e) { /* next time */ }
   }
 
   const wipe = window.GUILD.wipe = async () => {
@@ -509,6 +568,7 @@
     // the newest battle reports, which the page looks up without asking
     const B = {}; let n = 0; for (const r of live('battlereports').sort((a, b) => b.data.at - a.data.at)) { n += (r.data.text || '').length; if (n > 1.5e6) break; const { v, ...x } = r.data; B[r.id] = { ...x, sync: 1 }; }
     try { localStorage.setItem('ae-battlereports-1', JSON.stringify(B)); } catch (e) { /* opened one by one instead */ }
+    window.GUILD.useZone(window.GUILD.display().zone); window.GUILD.showZone(); // before the tools open
     ready = true; addEventListener('pagehide', () => { storeQueue(); if (idb) { idb.close(); idb = null; } }); // a page kept for the Back button must not hold the cache
     setInterval(poll, POLL); setInterval(saveChoices, 5000);
     document.addEventListener('visibilitychange', () => { if (document.hidden) saveChoices(); else poll(); });

@@ -34,12 +34,12 @@ const list = (i, l) => as(i, `select save_alerts('${JSON.stringify(l)}')`), now 
   no(3, 'select * from push.config', /permission denied/); no(3, 'select * from backup.private_records_before_release_1_3', /permission denied/); no(3, "insert into alerts(user_id,id,title,ends_at,fire_at) values('" + u(3) + "','z','z',now(),now())", /permission denied/); no(3, "update alert_devices set label='x'", /permission denied/);
   as(3, A.sql); as(3, A.sql); as(3, B.sql); assert.equal(as(3, 'select count(*) from alert_devices'), '2'); assert.equal(as(4, 'select count(*) from alert_devices'), '0'); as(4, 'delete from alert_devices'); assert.equal(q('select count(*) from alert_devices'), '2');
   // when it goes out
-  const t = { id: 'Cosmos|w|1', title: 'Fleet \u201cÆ\u201d lands', body: 'It\'s yours'.replace("'", "\u2019"), at: now + 30 * M, lead: 5 };
+  const t = { id: 'Cosmos|w|1', title: 'Fleet \u201cÆ\u201d lands', body: 'It\'s yours'.replace("'", "\u2019"), at: now + 30 * M, lead: 5, zone: 'Asia/Tokyo' };
   list(3, [t, { ...t, id: 'soon', at: now + 2 * M, lead: 5 }, { ...t, id: 'past', at: now - M }]);
   assert.equal(q("select string_agg(id||' '||round(extract(epoch from ends_at-fire_at)),',' order by id) from alerts"), 'Cosmos|w|1 300,soon 0'); assert.equal(as(4, 'select count(*) from alerts'), '0'); assert.deepEqual(await (await call(token)).json(), { sent: 0 });
   due(); q('select push.tick()'); assert.equal(calls(), 1); list(3, [t]); assert.equal(q('select count(*) from alerts where fire_at<now()'), '1', 'saving the same list again does not put it off');
   assert.deepEqual(await (await call(token)).json(), { sent: 1 }); assert.equal(got.length, 2);
-  for (const d of [A, B]) assert.deepEqual(read(d, got.find(g => g.url === d.url)), { id: t.id, title: t.title, body: t.body, at: t.at });
+  for (const d of [A, B]) assert.deepEqual(read(d, got.find(g => g.url === d.url)), { id: t.id, title: t.title, body: t.body, at: t.at, zone: 'Asia/Tokyo' });
   assert.equal(got[0].o.headers.urgency, 'high'); assert(+got[0].o.headers.ttl > 2000 && !('user-agent' in got[0].o.headers));
   await call(token); assert.equal(got.length, 2, 'sent once'); q('select push.tick()'); assert.equal(calls(), 0);
   // pasted again, a few seconds off: not again. Really moved: again.

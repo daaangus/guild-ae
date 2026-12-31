@@ -44,6 +44,7 @@ create table if not exists public.alerts (
   id text not null check (length(id) between 1 and 200),
   title text not null check (length(title) between 1 and 200), body text not null default '' check (length(body) <= 300),
   ends_at timestamptz not null, lead int not null default 0 check (lead between 0 and 1440), fire_at timestamptz not null,
+  zone text check (length(zone) <= 60), -- the time zone the member picked, if any
   sent_at timestamptz, tries int not null default 0, held_until timestamptz, problem text,
   primary key (user_id, id)
 );
@@ -76,7 +77,7 @@ begin
   delete from public.alert_devices where user_id = me and id not in (select x.id from public.alert_devices x where x.user_id = me order by x.created_at desc limit 10);
 end $$;
 
--- The member's whole list of coming timers, [{id, title, body, at, lead}], at in ms and lead in minutes. It replaces the list before it.
+-- The member's whole list of coming timers, [{id, title, body, at, lead, zone}], at in ms and lead in minutes. It replaces the list before it.
 -- A timer that was already sent is not sent again when its time only moved a little, as it does when the same game page is pasted twice.
 create or replace function public.save_alerts(list jsonb) returns void
 language plpgsql security definer set search_path = '' as $$
@@ -86,11 +87,11 @@ begin
   if jsonb_typeof(list) is distinct from 'array' or jsonb_array_length(list) > 300 then raise exception 'That isn''t a list of timers'; end if;
   perform pg_advisory_xact_lock(hashtext(me::text));
   delete from public.alerts where user_id = me and id <> 'test' and (ends_at < now() - interval '1 day' or (sent_at is null and id not in (select x ->> 'id' from jsonb_array_elements(list) x where x ->> 'id' is not null)));
-  insert into public.alerts as a (user_id, id, title, body, ends_at, lead, fire_at)
-    select distinct on (n.id) me, n.id, n.title, n.body, n.e, n.lead, case when n.e - n.lead * interval '1 minute' > now() then n.e - n.lead * interval '1 minute' else n.e end
-    from (select x ->> 'id' id, left(x ->> 'title', 200) title, left(coalesce(x ->> 'body', ''), 300) body, to_timestamp((x ->> 'at')::numeric / 1000) e, coalesce((x ->> 'lead')::int, 0) lead from jsonb_array_elements(list) x) n
+  insert into public.alerts as a (user_id, id, title, body, zone, ends_at, lead, fire_at)
+    select distinct on (n.id) me, n.id, n.title, n.body, n.zone, n.e, n.lead, case when n.e - n.lead * interval '1 minute' > now() then n.e - n.lead * interval '1 minute' else n.e end
+    from (select x ->> 'id' id, left(x ->> 'title', 200) title, left(coalesce(x ->> 'body', ''), 300) body, left(x ->> 'zone', 60) zone, to_timestamp((x ->> 'at')::numeric / 1000) e, coalesce((x ->> 'lead')::int, 0) lead from jsonb_array_elements(list) x) n
     where n.id <> 'test' and n.e > now() order by n.id, n.e
-  on conflict (user_id, id) do update set title = excluded.title, body = excluded.body, ends_at = excluded.ends_at, lead = excluded.lead,
+  on conflict (user_id, id) do update set title = excluded.title, body = excluded.body, zone = excluded.zone, ends_at = excluded.ends_at, lead = excluded.lead,
     -- nothing about the time changed: leave it as it was, also when it is just about to go out
     fire_at = case when a.ends_at = excluded.ends_at and a.lead = excluded.lead then a.fire_at else excluded.fire_at end,
     sent_at = case when abs(extract(epoch from excluded.ends_at - a.ends_at)) < 120 then a.sent_at end,
@@ -110,7 +111,7 @@ begin
         and exists (select 1 from public.alert_devices d where d.user_id = a.user_id)
       order by a.fire_at limit 100 for update of a skip locked),
     held as (update public.alerts a set tries = a.tries + 1, held_until = now() + interval '90 seconds' from due where a.user_id = due.user_id and a.id = due.id returning a.*)
-  select coalesce(jsonb_agg(jsonb_build_object('user_id', h.user_id, 'id', h.id, 'title', h.title, 'body', h.body, 'at', round(extract(epoch from h.ends_at) * 1000),
+  select coalesce(jsonb_agg(jsonb_build_object('user_id', h.user_id, 'id', h.id, 'title', h.title, 'body', h.body, 'zone', h.zone, 'at', round(extract(epoch from h.ends_at) * 1000),
     'devices', (select jsonb_agg(jsonb_build_object('id', d.id, 'endpoint', d.endpoint, 'p256dh', d.p256dh, 'auth', d.auth)) from public.alert_devices d where d.user_id = h.user_id))), '[]') into got from held h;
   return jsonb_build_object('page', c.page, 'public_key', c.public_key, 'private_key', c.private_key, 'alerts', got);
 end $$;

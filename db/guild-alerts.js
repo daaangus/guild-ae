@@ -32,7 +32,7 @@ async function sign(endpoint, job, key) {
 // gives '' when sent, 'gone' when the push service no longer knows the device, or what went wrong
 async function send(alert, device, job, key) {
   try {
-    const body = await encrypt(JSON.stringify({ id: alert.id, title: alert.title, body: alert.body, at: alert.at }), device);
+    const body = await encrypt(JSON.stringify({ id: alert.id, title: alert.title, body: alert.body, at: alert.at, zone: alert.zone || undefined }), device);
     const ttl = Math.max(60, Math.round((alert.at - Date.now()) / 1000) + 600);
     const r = await fetch(device.endpoint, { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(10000), body,
       headers: { 'content-type': 'application/octet-stream', 'content-encoding': 'aes128gcm', ttl: String(ttl), urgency: 'high', authorization: await sign(device.endpoint, job, key) } });

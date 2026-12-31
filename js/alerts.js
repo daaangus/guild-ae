@@ -1,4 +1,4 @@
-// Alerts: a push notification for every timer on Events, also when the page is closed. This file has the card on the Account page and
+// Alerts: a push notification for every timer on Events, also when the page is closed. This file has the card on the Settings page and
 // hands the list of coming timers to the database, which calls the sender (db/guild-alerts.js). sw.js shows what arrives.
 (() => {
   const G = window.GUILD, el = (tag, text, props) => Object.assign(document.createElement(tag), { textContent: text }, props);
@@ -13,7 +13,7 @@
   const list = () => {
     const p = prefs(), now = Date.now(); if (!p.on || !last) return [];
     return last.filter(e => e.end > now && p.cats[catOf(e)].on).sort((a, b) => a.end - b.end).slice(0, 300)
-      .map(e => ({ id: (e.server + '|' + e.id).slice(0, 200), title: ((G.servers.length > 1 ? e.server + ': ' : '') + e.title).slice(0, 180), body: String(e.sub || '').slice(0, 280), at: Math.round(e.end), lead: p.cats[catOf(e)].lead }));
+      .map(e => ({ id: (e.server + '|' + e.id).slice(0, 200), title: ((G.servers.length > 1 ? e.server + ': ' : '') + e.title).slice(0, 180), body: String(e.sub || '').slice(0, 280), at: Math.round(e.end), lead: p.cats[catOf(e)].lead, ...(G.zone ? { zone: G.zone } : {}) }));
   };
   // Compared without the timers that ran out meanwhile, so a page left open on another device sends nothing until something is changed there.
   const mark = (l, now) => JSON.stringify(l.filter(x => x.at > now));
@@ -58,7 +58,7 @@
   };
 
   // ---- the card
-  const tab = document.getElementById('tab-me'), box = document.getElementById('mt-alerts'); let devices = null, here = '', busy = false, said = ['', false], run = 0;
+  const tab = document.getElementById('tab-set'), box = document.getElementById('mt-alerts'); let devices = null, here = '', busy = false, said = ['', false], run = 0;
   const say = (t, bad) => { said = [t, !!bad]; const p = box.querySelector('[role=status]'); if (p) { p.textContent = t; p.classList.toggle('bad', !!bad); } };
   const why = e => e.say || (e.refused ? 'The guild database didn\u2019t accept that: ' + e.message : 'That didn\u2019t work. Check your connection and try again.');
   // one thing at a time; the card is drawn again after it

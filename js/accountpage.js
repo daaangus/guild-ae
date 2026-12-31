@@ -4,11 +4,11 @@ window.GUILD.clock = t => new Date(2000, 0, 1, ...t.split(':')).toLocaleTimeStri
 window.GUILD.sleepBox = (box, bed, wake) => {
   const key = bed + '|' + wake; if (box.dataset.k === key) return; box.dataset.k = key; // redrawn only when a time changes, so the link keeps its focus
   const el = (tag, text, props) => Object.assign(document.createElement(tag), { textContent: text }, props), show = t => t ? window.GUILD.clock(t) : 'not set';
-  const part = (n, t) => { const s = el('span', n + ' '); s.append(el('b', show(t), { className: t ? '' : 'no' })); return s; }, a = el('a', (bed && wake ? 'Change' : 'Set') + ' in account settings', { href: '#account' });
+  const part = (n, t) => { const s = el('span', n + ' '); s.append(el('b', show(t), { className: t ? '' : 'no' })); return s; }, a = el('a', (bed && wake ? 'Change' : 'Set') + ' in your account', { href: '#account' });
   a.dataset.sleep = ''; box.className = 'sleep-box'; box.replaceChildren(part('Bedtime', bed), part('Wake time', wake), a);
 };
 document.addEventListener('click', e => { if (e.target.closest('[data-sleep]')) window.GUILD.toSleep = true; });
-// o: names() as they are now, who, signin and role of the sign-in, save(names) which stores every name and reloads the page.
+// o: names() as they are now, who, signin and role of the sign-in, save(names) and zone(zone), which store them and reload the page.
 window.GUILD.accountPage = o => {
   const G = window.GUILD, T = G.techPage, $ = i => document.getElementById(i), el = (tag, text, props) => Object.assign(document.createElement(tag), { textContent: text }, props);
   const tab = $('tab-me'), msg = $('mt-msg'), clean = s => String(s || '').replace(/\[[^\]]*\]/g, '').replace(/\s+/g, ' ').trim();
@@ -46,7 +46,7 @@ window.GUILD.accountPage = o => {
       if (!Object.values(all).some(Boolean)) { tell(s, 'Keep a name on at least one server, so the page can tell which fleets and bases are yours.', true); i.focus(); return; }
       b.disabled = i.disabled = true; b.textContent = 'Saving\u2026'; tell(s, '');
       try {
-        try { sessionStorage.setItem('guild-said', JSON.stringify([s, v ? 'Your name on ' + s + ' is now ' + v + '.' : 'Your ' + s + ' account is removed.', others(s), levels, night])); } catch (x) { /* no message after the reload */ }
+        try { sessionStorage.setItem('guild-said', JSON.stringify([s, v ? 'Your name on ' + s + ' is now ' + v + '.' : 'Your ' + s + ' account is removed.', others(s), levels, night, colors])); } catch (x) { /* no message after the reload */ }
         await o.save(all);
       } catch (x) { console.error(x); try { sessionStorage.removeItem('guild-said'); } catch (y) { /* nothing kept */ } i.disabled = false; b.textContent = was ? 'Save name' : 'Add account'; sync(); tell(s, 'Your name didn\u2019t reach the guild database. Check your connection and try again.', true); }
     };
@@ -109,7 +109,7 @@ window.GUILD.accountPage = o => {
       l.append(i); row.append(l);
     }
     row.append(go); sync();
-    f.append(el('h3', 'Sleep times'), el('p', 'Events, under Execute, uses these to show only what finishes before you wake up. Type a time, or empty the box for none. They ' + (G.servers.length > 1 ? 'count for both servers and ' : '') + 'follow this device\u2019s clock.'), row, said);
+    f.append(el('h3', 'Sleep times'), el('p', 'Events, under Execute, uses these to show only what finishes before you wake up. Type a time, or empty the box for none. They ' + (G.servers.length > 1 ? 'count for both servers and ' : '') + 'follow your time zone.'), row, said);
     f.onsubmit = async e => {
       e.preventDefault(); if (go.disabled) return;
       const got = check(); if (!got) { f.querySelector('input.bad').focus(); return; } if (go.disabled) return;
@@ -118,6 +118,16 @@ window.GUILD.accountPage = o => {
     };
     return f;
   }
+  // the time zone and the ages for colors. colors: ages typed and not saved yet
+  const colors = {}; let zoneSaid = '';
+  const showColors = () => { const c = G.colorCard(colors, showColors); $('mt-colors').replaceChildren(c); return c; };
+  const showZone = () => { const c = G.zoneCard(async z => {
+    try { sessionStorage.setItem('guild-said', JSON.stringify(['zone', z ? 'All times are now in ' + G.zoneLabel(z) + '.' : 'Times follow this device again.', draft, levels, night, colors])); } catch (x) { /* no message after the reload */ }
+    try { await o.zone(z); } catch (x) { try { sessionStorage.removeItem('guild-said'); } catch (y) { /* nothing kept */ } throw x; }
+  }); $('mt-zoneb').replaceChildren(c); c.say(zoneSaid); if (zoneSaid) setTimeout(() => c.scrollIntoView({ block: 'nearest' }), 0); zoneSaid = ''; };
+  // both are on the Settings page. What was typed on either page and not saved yet lives through the reload a new time zone needs.
+  const setTab = $('tab-set'), showSet = () => { if (!setTab.hidden) { showZone(); showColors(); } };
+  new MutationObserver(showSet).observe(setTab, { attributes: true, attributeFilter: ['hidden'] });
   const showSleep = () => { G.toSleep = false; const l = [...$('mt-sleep').querySelectorAll('input')], i = l.find(x => !x.value) || l[0]; setTimeout(() => { $('mt-sleep').scrollIntoView({ block: 'center' }); i.focus({ preventScroll: true }); }, 0); };
   function draw(s) {
     const n = name(s), p = part[s]; p.h.replaceChildren(s, el('span', n ? ' ' + n : ' No account yet'));
@@ -126,6 +136,6 @@ window.GUILD.accountPage = o => {
   const shown = () => { if (!kept) hush(); kept = false; $('mt-sleep').replaceChildren(sleepCard()); G.servers.forEach(draw); if (G.toSleep) showSleep(); };
   $('mt-who').textContent = (HOW[o.signin] || 'Discord') + ': ' + o.who + ', ' + ROLE[o.role];
   new MutationObserver(() => { if (!tab.hidden) shown(); }).observe(tab, { attributes: true, attributeFilter: ['hidden'] });
-  try { const v = JSON.parse(sessionStorage.getItem('guild-said') || 'null'); sessionStorage.removeItem('guild-said'); if (v) { Object.assign(draft, v[2]); Object.assign(levels, v[3]); Object.assign(night, v[4]); tell(v[0], v[1]); kept = true; } } catch (e) { /* no message */ }
-  if (!tab.hidden) shown();
+  try { const v = JSON.parse(sessionStorage.getItem('guild-said') || 'null'); sessionStorage.removeItem('guild-said'); if (v) { Object.assign(draft, v[2]); Object.assign(levels, v[3]); Object.assign(night, v[4]); Object.assign(colors, v[5]); if (v[0] === 'zone') zoneSaid = v[1]; else { tell(v[0], v[1]); kept = true; } } } catch (e) { /* no message */ }
+  if (!tab.hidden) shown(); showSet();
 };
