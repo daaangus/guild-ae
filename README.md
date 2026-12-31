@@ -34,7 +34,6 @@ Shared Astro Empires tools for one guild. The page is static and runs on GitHub 
 - `tools.html?add`: lets an officer or admin add the data saved on the earlier page. The data file itself never goes in this repository.
 - `build/preview.js`: makes a private preview with a made-up guild and a banner. It writes outside this repository and must never be published as the real page.
 - `build/preview-signin.js`: the same for the sign-in page.
-- `build/keep-galaxy.js`: a paste that shows only part of a galaxy, such as one astro's page, is added to what is saved there and never replaces it. `build/build.js` applies it last. `test/galaxy.js` checks it.
 - `vendor/`: PDF reading and picture making libraries.
 - `test/`: checks of the access rules and screens against a local Postgres database.
 
