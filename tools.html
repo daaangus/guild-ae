@@ -143,7 +143,7 @@
 <span id="tech-ccAbox" hidden><label for="tech-ccA">Attacker Command Centers level</label> <input type="number" id="tech-ccA" value="0" min="0" step="1"></span>
 </div>
 <p class="note">Command Centers add 5% fleet attack per level for fleets in orbit at their own base. The defense commander is optional and only raises the base's defense armour. Both are applied on top of tech, not added to it. When a report lists its own Command Centers, or a defense commander, the page uses that for the defender instead of these boxes.</p>
-<div class="row"><button class="go" id="tech-run">Read tech again</button><button id="tech-sample">Load a sample</button></div>
+<div class="row"><button class="go" id="tech-run">Read tech again</button></div>
 </div></details>
 <div id="tech-out"></div>
 <section class="side tl" id="tech-list" aria-labelledby="tech-listH">
@@ -157,9 +157,9 @@
 <summary>How it reads the report</summary>
 <p>Base stats come from the AE Bits game tables (game version 5).</p>
 <p></p>
-<p>It looks for lines that name a unit or defense, then takes the last three numbers on that line as power, armour and shield for one unit. Lines like "Attack Force", "Attacker", "Defensive Force" or "Defender" start a new side. The player's name comes from that line, from the line right under it, from a line with "Player", or from an "Attacker" or "Defender" line elsewhere in the same report. Each named player's tech is saved to the list at the bottom. When a side has no name, type it under that side's tech and it's saved too. The player's level is read from beside the name, like "lvl 36.76" or "(Level 30.1)".</p>
-<p>Level = (report value ÷ base value − 1) ÷ 0.05. Reports round their numbers, so small units like Fighters can be off by a level. The page uses the unit with the biggest base stat for each tech, and shows the rest so you can see if they agree.</p>
-<p>Right click a side of a report, or press and hold it on a phone, to copy its base defenses or fleet composition, as they were before or after the battle. The reports kept under each name in the list copy the same way. The list keeps the newest 300 reports for each player.</p>
+<p>It looks for lines that name a unit or defense, then takes the last three numbers on that line as power, armour and shield for one unit. Lines like "Attack Force", "Attacker", "Defensive Force" or "Defender" start a new side. The player's name comes from that line, from the line right under it, from a line with "Player", or from an "Attacker" or "Defender" line elsewhere in the same report. Each named player's tech is saved to the list at the bottom. When a side has no name, a box for it shows above the list, and it's saved once you type it. The player's level is read from beside the name, like "lvl 36.76" or "(Level 30.1)".</p>
+<p>Level = (report value ÷ base value − 1) ÷ 0.05. Reports round their numbers, so small units like Fighters can be off by a level. The page uses the unit with the biggest base stat for each tech, and marks the level pink when the others don't agree.</p>
+<p>Open a name in the list to see that player's reports. Right click one, or press and hold it on a phone, to copy its base defenses or fleet composition, as they were before or after the battle. The list keeps the newest 300 reports for each player.</p>
 <p>When you paste many reports at once, a new report starts at a "Battle Report" title, at a new date, or when an attack force follows a defensive force. The date comes from the report, and the server from its coordinates (A is Altair, C is Cosmos). A report with no coordinates goes to the server picked at the top of the page.</p>
 </details>
 </main>

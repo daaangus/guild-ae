@@ -92,4 +92,5 @@ fs.writeFileSync(tf[0], fs.readFileSync(tf[0], 'utf8').replace(btn, 'openGame(ma
 require('./rename.js')();
 require('./guild-only.js')(root);
 require('./no-open-base.js')(root);
+require('./no-top-reports.js')(root);
 console.log(files.length + ' scripts, ' + Math.round(fs.statSync(path.join(root, 'tools.html')).size / 1024) + ' KB page');
