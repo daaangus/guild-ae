@@ -38,6 +38,9 @@ const events = () => {
     ['<ul class="watch" id="ev-watch"></ul>\n</details>\n', '<ul class="watch" id="ev-watch"></ul>\n</section>\n' + recyclers],
     ['Empire &gt; Fleets pages in the game with Ctrl+A and Ctrl+C, and paste each one below. The boxes empty once a paste is read, and everything', 'Empire &gt; Fleets pages in the game with Ctrl+A and Ctrl+C, and paste each one here. Everything'],
   ])();
+  // the timer form explains itself: labels and the examples in its boxes stay
+  cut(html, '<p class="note">Set a timer for anything in the game', '<div class="shotz" id="ev-shotZ"');
+  cut(html, '<p class="note" style="margin-top:4px">For Time, type how long is left', '<ul class="watch" id="ev-watch">');
   cut(js, 'function status(){', 'function needs(D,now){');
   cut(js, 'const P=D.parked.slice()', '}let LASTD=null;');
   cut(js, 'for(const k of["emp","flt","comp"]){$("ev-"+k+"-clr")', '$("ev-srv").addEventListener("click"');

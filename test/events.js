@@ -18,6 +18,7 @@ for(const w of [1280,390]){
   for(const t of [fleets,comp]){await p.evaluate(t=>{const e=document.getElementById('ev-in');e.value=t;e.dispatchEvent(new Event('input',{bubbles:true}))},t);await p.waitForTimeout(400)}
   const heads=(await p.locator('#ev-mainv>.panel').evaluateAll(l=>l.map(e=>e.firstElementChild.textContent.trim()))).join('|');
   assert.match(heads,/^Add your own timer\|Fleets with recyclers that aren’t moving \(1\)\|/);assert(!/Fleets not moving|Pasted pages/.test(heads));
+  assert.equal(await p.locator('#ev-shotP .note').count(),0);
   assert(await p.isVisible('#ev-manN'));await p.fill('#ev-manN','Incoming at Astoria');await p.fill('#ev-manT','3:00:00');await p.click('#ev-man [type=submit]');await p.waitForTimeout(300);
   assert.match(await p.locator('#ev-rows').innerText(),/Incoming at Astoria/);assert.match(await p.locator('#ev-watch').innerText(),/Incoming at Astoria/);
   await p.click('#ev-recSum');const box=p.locator('#ev-recs');assert.match(await box.innerText(),/Vultures/);assert.match(await box.innerText(),/200 recyclers/);
