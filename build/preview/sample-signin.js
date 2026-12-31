@@ -24,6 +24,9 @@
   const words = $('pvw').firstElementChild, flip = $('pvw-r'), main = document.querySelector('main'), own = $('pv-own'); let t = 0, owner = false;
   const rest = () => { words.textContent = 'PREVIEW, sample data. You are: ' + (owner ? 'the owner' : 'a guildmate'); };
   const say = s => { words.textContent = s; clearTimeout(t); t = setTimeout(rest, 6000); };
+  // the owner's view of the list, with the categories the page starts with
+  const cats = [['officer', 'Officer'], ['admin', 'Admin'], ['member', 'Member']].map(([id, name]) => ({ id, name, perms: [] }));
+  Object.assign(window.GUILD, { cats: () => cats, can: () => true, outranks: () => true, permsOf: () => [], canReset: m => m.signin === 'username' && m.role !== 'removed', title: m => ({ owner: 'Owner', pending: 'Waiting', removed: 'Removed' })[m.role] || cats.find(c => c.id === m.role).name });
   const list = () => window.GUILD.memberList($('pv-list'), { all: members, me: members[0],
     change: async (m, role) => { await pause(); m.role = role; list(); },
     reset: async m => { await pause(); const u = users.find(x => x.id === m.user_id), temp = 'sample-' + Math.random().toString(16).slice(2, 8); if (u) { u.password = temp; u.user_metadata.new_password = true; if (now === u) now = null; } return temp; } });

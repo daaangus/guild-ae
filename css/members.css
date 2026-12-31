@@ -21,11 +21,11 @@
 .members .temp{flex:1 1 100%;margin:4px 0 0;padding:12px 14px;border-radius:10px;background:var(--bg);overflow-wrap:anywhere}
 .members .temp code{font-size:18px;font-weight:700;user-select:all}
 /* the Groups tab, on the Admin page */
-#tab-groups :is(header,main){max-width:1240px;margin:0 auto;padding:24px 18px}
-#tab-groups main{padding-top:0}
-#tab-groups h1{font-weight:300;font-size:clamp(32px,6vw,52px);line-height:1.05;margin:0}
-#gr-msg{color:var(--pink);min-height:1.5em;margin:10px 0 0}
-@media(max-width:700px){#tab-groups h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#tab-groups header{padding:8px 16px 0}#tab-groups main{padding:6px 16px 20px}}
+#tab-cats :is(header,main),#tab-groups :is(header,main){max-width:1240px;margin:0 auto;padding:24px 18px}
+#tab-cats main,#tab-groups main{padding-top:0}
+#tab-cats h1,#tab-groups h1{font-weight:300;font-size:clamp(32px,6vw,52px);line-height:1.05;margin:0}
+#ct-msg,#gr-msg{color:var(--pink);min-height:1.5em;margin:10px 0 0}
+@media(max-width:700px){:is(#tab-cats,#tab-groups) h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}:is(#tab-cats,#tab-groups) header{padding:8px 16px 0}:is(#tab-cats,#tab-groups) main{padding:6px 16px 20px}}
 .groups p{margin:0 0 12px;color:var(--mute);max-width:70ch}
 .groups h2{margin:0;font-size:20px;overflow-wrap:anywhere}
 .groups h2:focus{outline:none}
@@ -51,6 +51,21 @@
 .groups :is(th,td){padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;font-weight:400;color:var(--mute);overflow-wrap:anywhere}
 .groups tbody th{color:var(--ink);font-weight:600}
 .groups .yes{color:var(--sky);font-weight:700}
+/* the Categories tab, on the Admin page */
+.groups .gr-top a{color:var(--sky)}
+.groups .gr-people li:not(:has(button)){padding:10px 14px}
+.groups .ct-can{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0}
+.groups .ct-can li{padding:4px 12px;border-radius:99px;background:var(--band);font-size:14px}
+.groups .ct-can+.gr-note{margin:10px 0 0}
+.groups .ct-set{display:grid;gap:2px;width:100%}
+.groups .ct-set legend{margin:0 0 4px}
+.groups .ct-set .gr-tick{gap:12px;padding:4px 0}
+.groups .ct-set .gr-tick input{flex:none}
+.groups .ct-set .gr-tick:has(:disabled){cursor:default}
+@media(min-width:800px){.groups .ct-set{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px}}
+/* only the buttons for what someone's category opens */
+#modes [hidden],html.no-paste #gtools{display:none}
+@media(max-width:700px){#modes:has(>[hidden]){grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}}
 /* guild tag changes to check, on the Name changes tab */
 #nf-h:focus{outline:none}
 #nf-box .rfl{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}

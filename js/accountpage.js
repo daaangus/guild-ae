@@ -8,11 +8,11 @@ window.GUILD.sleepBox = (box, bed, wake) => {
   a.dataset.sleep = ''; box.className = 'sleep-box'; box.replaceChildren(part('Bedtime', bed), part('Wake time', wake), a);
 };
 document.addEventListener('click', e => { if (e.target.closest('[data-sleep]')) window.GUILD.toSleep = true; });
-// o: names() as they are now, who, signin and role of the sign-in, save(names) and zone(zone), which store them and reload the page.
+// o: names() as they are now, who and signin, role (the name of their category), save(names) and zone(zone), which store them and reload the page.
 window.GUILD.accountPage = o => {
   const G = window.GUILD, T = G.techPage, $ = i => document.getElementById(i), el = (tag, text, props) => Object.assign(document.createElement(tag), { textContent: text }, props);
   const tab = $('tab-me'), msg = $('mt-msg'), clean = s => String(s || '').replace(/\[[^\]]*\]/g, '').replace(/\s+/g, ' ').trim();
-  const HOW = { username: 'Username', email: 'Email account', discord: 'Discord' }, ROLE = { owner: 'Owner', admin: 'Admin', officer: 'Officer', member: 'Member' };
+  const HOW = { username: 'Username', email: 'Email account', discord: 'Discord' };
   const draft = {}, levels = {}, name = s => clean(o.names()[s]), part = {}; let kept = false;
   const put = (e, text, bad) => { e.classList.toggle('bad', !!bad); e.textContent = text; };
   // messages about one server show under its heading; those from the paste box at the top show above both
@@ -131,8 +131,10 @@ window.GUILD.accountPage = o => {
     p.box.replaceChildren(p.h, p.msg, nameCard(s), ...(n || G.tech(s) ? [techCard(s)] : []));
   }
   const shown = () => { if (!kept) hush(); kept = false; $('mt-sleep').replaceChildren(sleepCard()); showZone(); showColors(); G.servers.forEach(draw); if (G.toSleep) showSleep(); };
-  $('mt-who').textContent = (HOW[o.signin] || 'Discord') + ': ' + o.who + ', ' + ROLE[o.role];
+  $('mt-who').textContent = (HOW[o.signin] || 'Discord') + ': ' + o.who + ', ' + o.role;
   new MutationObserver(() => { if (!tab.hidden) shown(); }).observe(tab, { attributes: true, attributeFilter: ['hidden'] });
   try { const v = JSON.parse(sessionStorage.getItem('guild-said') || 'null'); sessionStorage.removeItem('guild-said'); if (v) { Object.assign(draft, v[2]); Object.assign(levels, v[3]); Object.assign(night, v[4]); Object.assign(colors, v[5]); if (v[0] === 'zone') zoneSaid = v[1]; else tell(v[0], v[1]); kept = true; } } catch (e) { /* no message */ }
+  // without the guild tools only the time zone means anything
+  if (!G.can('tools')) for (const i of ['mt-list', 'mt-sleep', 'mt-colors']) $(i).hidden = true;
   if (!tab.hidden) shown();
 };

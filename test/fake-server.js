@@ -25,10 +25,10 @@ http.createServer((req,res)=>{let body='';req.on('data',d=>body+=d).on('end',()=
   try{
     if(p==='/rest/v1/members')return send(200,J,q(uid,"select coalesce(json_agg(m),'[]') from (select * from members) m"));
     if(p==='/rest/v1/rpc/reset_password'){const b=JSON.parse(body);if(!/^[0-9a-f-]+$/.test(b.target))return send(400,J,'{}');return send(200,J,JSON.stringify(q(uid,`select reset_password('${b.target}')`)))}
-    if(/^\/rest\/v1\/rpc\/(save_group|drop_group|set_group)$/.test(p)){const b=JSON.parse(body),l=v=>v===null?'null':Array.isArray(v)?'array['+v.map(E)+']::text[]':typeof v==='boolean'?v:E(v);if(!Object.keys(b).every(k=>/^[a-z_]+$/.test(k)))return send(400,J,'{}');return send(200,J,JSON.stringify(q(uid,`select ${p.slice(13)}(${Object.entries(b).map(([k,v])=>k+'=>'+l(v))})`)))}
+    if(/^\/rest\/v1\/rpc\/(save_group|drop_group|set_group|save_category|drop_category)$/.test(p)){const b=JSON.parse(body),l=v=>v===null?'null':Array.isArray(v)?'array['+v.map(E)+']::text[]':typeof v==='boolean'?v:E(v);if(!Object.keys(b).every(k=>/^[a-z_]+$/.test(k)))return send(400,J,'{}');return send(200,J,JSON.stringify(q(uid,`select ${p.slice(13)}(${Object.entries(b).map(([k,v])=>k+'=>'+l(v))})`)))}
     if(p.startsWith('/auth/v1/'))return auth(p.slice(9),req,body,uid,send);
     if(p==='/rest/v1/rpc/set_role'){const b=JSON.parse(body);if(!/^[0-9a-f-]+$/.test(b.target)||!/^\w+$/.test(b.new_role))return send(400,J,'{}');q(uid,`select set_role('${b.target}','${b.new_role}')`);return send(204,J)}
-    const t=(p.match(/^\/rest\/v1\/(records|private_records|groups|group_members)$/)||[])[1];
+    const t=(p.match(/^\/rest\/v1\/(records|private_records|groups|group_members|categories)$/)||[])[1];
     if(t){
       if(fs.existsSync('/tmp/guild-offline'))return send(503,J,'{"message":"down"}');
       const P=new URL(req.url,'http://x').searchParams,s=v=>"'"+String(v).replace(/'/g,"''")+"'",W=[],n=/^[a-z_]+$/;let tail='';

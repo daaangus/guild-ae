@@ -23,6 +23,8 @@ module.exports = root => {
   threats(edit, find);
   uploads(edit, find);
   flags(edit, find);
+  cats(edit, find);
+  invasion(edit, find);
 };
 // the Account page with the member's own names and tech (js/accountpage.js). The account menu opens it, so it has no button either.
 const account = (edit, find) => {
@@ -141,6 +143,32 @@ const flags = (edit, find) => {
   edit('tools.html', [['<section class="panel" style="margin-top:18px">\n<h2>Changes so far ', '<section class="panel" id="nf-box" style="margin-top:18px"></section>\n<section class="panel" style="margin-top:18px">\n<h2>Changes so far '],
     ['<script src="js/links.js"></script>', '<script src="js/nameflags.js"></script>\n<script src="js/links.js"></script>']]);
 };
+// the Categories tab, and every page, button and paste only for those whose category opens it (GUILD.can and GUILD.canTab in js/store.js)
+const cats = (edit, find) => {
+  const GROUPS = '...(document.documentElement.classList.contains("owner")?[{id:"groups",m:"admin",n:"Groups",t:"groups"}]:[])';
+  const all = 'Object.entries(DEST).map(([k,d])=>', BR = 'br:{n:"Battle History and Invasion report",send:t=>{const a=$("tech-rep");a.value=t;a.dispatchEvent(new Event("paste"));const b=$("inv-paste");b.value=t;$("inv-pasteGo").click()},msg:["tech-saved","inv-pasteMsg"],open:"tech",also:"inv"}';
+  edit(find(GROUPS), [[GROUPS, '{id:"cats",m:"admin",n:"Categories",t:"cats"},{id:"groups",m:"admin",n:"Groups",t:"groups"}'],
+    ['ITEMS.filter(x=>x.m===m&&!x.hide)', 'ITEMS.filter(x=>x.m===m&&!x.hide&&GUILD.canTab(x.t))'],
+    ['go(byId(last[m])&&byId(last[m]).m===m?byId(last[m]):ITEMS.find(x=>x.m===m))', 'const ok=x=>x&&x.m===m&&GUILD.canTab(x.t);go(ok(byId(last[m]))?byId(last[m]):ITEMS.find(ok))'],
+    ['if(!it||!window.AEN)return;document', 'if(!it||!window.AEN||!GUILD.canTab(it.t))return;document'],
+    ['function playerAt(t){', 'function playerAt(t){if(!GUILD.can("tools"))return null;'],
+    ['function start(){$("modes").addEventListener("click"', 'function start(){for(const b of document.querySelectorAll("#modes [data-mode]"))b.hidden=!ITEMS.some(x=>x.m===b.dataset.mode&&GUILD.canTab(x.t));$("modes").addEventListener("click"'],
+    // the paste box: battle reports go to whichever of their two tools is open to this person, and nothing goes to a closed one
+    [BR, 'br:GUILD.can("tools")?GUILD.can("invasion")?{' + BR.slice(4) + ':{n:"Battle History",send:t=>{const a=$("tech-rep");a.value=t;a.dispatchEvent(new Event("paste"))},msg:["tech-saved"],open:"tech"}:{n:"Invasion report",send:t=>{const b=$("inv-paste");b.value=t;$("inv-pasteGo").click()},msg:["inv-pasteMsg"],open:"inv"}'],
+    ['const LOCG=', 'if(!GUILD.can("tools"))for(const k of Object.keys(DEST))if(k!=="br"||!GUILD.can("invasion"))delete DEST[k];document.documentElement.classList.toggle("no-paste",!Object.keys(DEST).length);const LOCG='],
+    ['if(k!=="tz"&&window.AETZ&&AETZ.feed)', 'if(k!=="tz"&&GUILD.can("tools")&&window.AETZ&&AETZ.feed)'],
+    ['const r=sortOut(t);let jwn="";try{if(window.AEJW&&', 'const r=sortOut(t);if(r&&!DEST[r.k]){show("<p>That looks like "+esc(r.what)+". Your category only opens the Invasion report, which reads battle reports.</p>");return}let jwn="";try{if(GUILD.can("tools")&&window.AEJW&&'],
+  ]);
+  const GATE = 'if((t==="names"||t==="members")&&!document.documentElement.classList.contains("lead"))t="home";if(t==="groups"&&!document.documentElement.classList.contains("owner"))t="home";';
+  edit(find(GATE), [[GATE, 'if(!GUILD.canTab(t))t=GUILD.firstTab();'], ['groups:"groups",', 'groups:"groups",cats:"categories",']]);
+  edit('tools.html', [['<div id="tab-groups" class="tool" hidden>', '<div id="tab-cats" class="tool" hidden>\n<header><h1>Categories</h1></header>\n<main><div id="ct-list"><p>Loading\u2026</p></div><p id="ct-msg" role="status"></p></main>\n</div>\n<div id="tab-groups" class="tool" hidden>'],
+    ['<script src="js/groups.js"></script>', '<script src="js/groups.js"></script>\n<script src="js/categories.js"></script>']]);
+};
+// The Invasion report draws itself empty, stamped with the current time, before the saved one arrives, and then took the saved one for older: a reload lost it.
+// The database always wins here, so the times aren't compared.
+const invasion = (edit, find) => { const OLD = '&&(+r.savedAt||0)>=(+S.savedAt||0)&&(r.reports.length||!S.reports.length)'; edit(find(OLD), [[OLD, '&&(r.reports.length||!S.reports.length)']]); };
+module.exports.invasion = root => invasion(...tools(root));
+module.exports.cats = root => cats(...tools(root));
 module.exports.flags = root => flags(...tools(root));
 module.exports.times = root => times(...tools(root));
 module.exports.groups = root => groups(...tools(root), root);

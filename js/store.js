@@ -32,8 +32,31 @@
   const priv = new Map();      // this member's private documents
   const given = new Map();     // per document: the items as the page last had them
   let queue = new Map(), flushing = null, lastPriv = '', ready = false;
-  // who can delete what others added and open the Admin page
-  const lead = () => me && (['owner', 'admin', 'officer'].includes(me.role));
+  // ---- categories: what each person can do. The owner can do everything. The database checks the same rules (db/setup.sql, part 7).
+  const PERMS = ['tools', 'invasion', 'members', 'names', 'delete', 'approve', 'assign', 'reset', 'groups'], PLAIN = ['tools', 'invasion'], within = (a, b) => a.every(x => b.includes(x));
+  let cats = [];
+  const catOf = m => cats.find(c => c.id === (m.category || m.role)), inside = m => ['member', 'admin', 'officer', 'owner'].includes(m.role);
+  const permsOf = m => !m || !inside(m) ? [] : m.role === 'owner' ? PERMS : (catOf(m) || { perms: [] }).perms;
+  const can = p => permsOf(me).includes(p);
+  async function readCats() {
+    const first = ['officer', 'admin', 'member'], at = c => (first.indexOf(c.id) + 1) || 9;
+    cats = ok(await sb.from('categories').select('id,name,perms').order('name')).sort((a, b) => at(a) - at(b) || a.name.localeCompare(b.name));
+  }
+  window.GUILD.can = can; window.GUILD.permsOf = permsOf; window.GUILD.cats = () => cats;
+  window.GUILD.title = m => m.role === 'owner' ? 'Owner' : m.role === 'pending' ? 'Waiting' : m.role === 'removed' ? 'Removed' : (catOf(m) || { name: 'Member' }).name;
+  // only what allows less than your own category can be given, taken away or acted on; without 'assign' it also can't hold an admin permission
+  const outranks = p => me.role === 'owner' || (within(p, permsOf(me)) && !within(permsOf(me), p) && (can('assign') || within(p, PLAIN)));
+  window.GUILD.outranks = outranks;
+  window.GUILD.canReset = m => ['username', 'email'].includes(m.signin) && !['owner', 'removed'].includes(m.role) && m.user_id !== uid && can('reset')
+    && (me.role === 'owner' || (within(permsOf(m), permsOf(me)) && !within(permsOf(me), permsOf(m)) && within(seen(m), mineSrv)));
+  // which pages someone can open; every page that isn't here needs 'tools'
+  const NEEDS = { inv: 'invasion', members: 'members', names: 'names', groups: 'groups' };
+  const canTab = t => t === 'me' || (t === 'cats' ? me.role === 'owner' : can(NEEDS[t] || 'tools'));
+  window.GUILD.canTab = canTab;
+  window.GUILD.firstTab = () => ['home', 'inv', 'members', 'me'].find(canTab);
+  window.GUILD.adminTab = () => ['members', 'names'].find(canTab);
+  // who can delete what others added
+  const lead = () => can('delete');
   const live = coll => [...rows.values()].filter(r => r.coll === coll && !r.deleted);
 
   // ---- how two versions of the same item combine: the newer reading wins, per tech level where there are several
@@ -162,6 +185,7 @@
   const keepQueue = () => { clearTimeout(keepT); keepT = setTimeout(storeQueue, 30); };
   const storeQueue = () => { clearTimeout(keepT); try { if (queue.size) localStorage.setItem(queueKey, JSON.stringify([...queue])); else localStorage.removeItem(queueKey); } catch (e) { /* storage full: the change still waits in memory */ } };
   function want(k, change) {
+    if (!can(change.private ? 'invasion' : 'tools') && (!change.private || k === '~doc\ninvasion')) return; // the database would refuse it
     if (!change.private && !change.del) { const [coll, id] = unK(k); if (!open(coll, id, change.data)) { tell(closed); return; } }
     const tags = change.private || change.del || adding ? [] : sight(unK(k)[0], change.data);
     queue.set(k, change); keepQueue();
@@ -273,14 +297,14 @@
     // the page never deletes this many at once, so a list this short means something went wrong: keep them all
     if (some.length > 25) kept = some.length; else for (const k of some) if (!remove(k, name === 'targets')) kept++;
     given.set(name, now.items);
-    if (kept) tell('Only an officer or admin can delete what someone else added. It comes back when you refresh.');
+    if (kept) tell('You don\u2019t have permission to delete what someone else added. It comes back when you refresh.');
   }
   // this member's own row in a list kept per member
   function addMine(coll, list) {
     const by = {}; for (const [i, d] of list) { const n = i.indexOf('|'); (by[i.slice(0, n)] = by[i.slice(0, n)] || {})[i.slice(n + 1)] = d; }
     for (const [srv, m] of Object.entries(by)) { const k = K(coll, srv + '|' + uid), q = queue.get(k); want(k, { data: MERGE[coll]({ srv, m: q && q.data ? q.data.m : {} }, { srv, m }) }); }
   }
-  function clearLists() { if (lead()) for (const c of ['tflv', 'tfbe']) for (const r of live(c)) want(K(r.coll, r.id), { del: 1 }); else tell('Only an officer or admin can delete the guild\u2019s saved rankings.'); }
+  function clearLists() { if (lead()) for (const c of ['tflv', 'tfbe']) for (const r of live(c)) want(K(r.coll, r.id), { del: 1 }); else tell('You don\u2019t have permission to delete the guild\u2019s saved rankings.'); }
   function remove(k, quiet) {
     const r = rows.get(k);
     if (!r) { queue.delete(k); keepQueue(); return true; }
@@ -343,7 +367,7 @@
         const had = new Set(live('days').filter(r => r.data.day === id).flatMap(r => r.data.ev.map(e => JSON.stringify(e)))), ev = (v.ev || []).filter(e => !had.has(JSON.stringify(e)));
         const k = K('days', id + '|' + uid), q = queue.get(k); if (ev.length) want(k, { data: { day: id, ev: union(q && q.data && q.data.ev, ev) } });
       },
-      del(id) { for (const r of live('days')) if (r.data.day === id && !remove(K('days', r.id))) tell('Only an officer or admin can delete what someone else added.'); },
+      del(id) { for (const r of live('days')) if (r.data.day === id && !remove(K('days', r.id))) tell('You don\u2019t have permission to delete what someone else added.'); },
     },
     techchecks: {
       all() {
@@ -352,9 +376,9 @@
         return Object.entries(m);
       },
       set(id, v) { for (const [rid, h] of Object.entries(obj(v.c))) this.one(id, v, rid, h); },
-      one(id, v, rid, h) { const k = K('techcheck', id + '|' + rid); if (h) want(k, { data: { doc: id, srv: v.srv, key: v.key, name: v.name, rid, h } }); else if (!remove(k)) tell('Only an officer or admin can delete what someone else added. It comes back when you refresh.'); },
+      one(id, v, rid, h) { const k = K('techcheck', id + '|' + rid); if (h) want(k, { data: { doc: id, srv: v.srv, key: v.key, name: v.name, rid, h } }); else if (!remove(k)) tell('You don\u2019t have permission to delete what someone else added. It comes back when you refresh.'); },
       update(id, v) { const o = live('techcheck').find(r => r.data.doc === id); if (!o) throw err('invalid_argument', 'no such document'); this.set(id, { srv: o.data.srv, key: o.data.key, name: v.name, c: v.c }); },
-      del(id) { let no = 0; for (const r of live('techcheck')) if (r.data.doc === id && !remove(K('techcheck', r.id))) no++; if (no) tell('Only an officer or admin can delete what someone else added. It comes back when you refresh.'); },
+      del(id) { let no = 0; for (const r of live('techcheck')) if (r.data.doc === id && !remove(K('techcheck', r.id))) no++; if (no) tell('You don\u2019t have permission to delete what someone else added. It comes back when you refresh.'); },
     },
     tfgals: {
       all() { const m = {}; for (const { data: { srv, gal, kind, d } } of live('tfgal')) { const x = m[srv + '-' + gal] = m[srv + '-' + gal] || { v: 1, srv, gal, G: {} }, o = obj(priv.get('ownfleets'))[srv + '-' + gal]; x.G[kind] = kind === 'f' && o && o.at === d.at ? { ...d, l: [...d.l, ...o.l] } : d; } return Object.entries(m); },
@@ -370,7 +394,7 @@
   const plain = (coll, keep = () => true) => ({
     all: () => live(coll).filter(r => keep(r.data)).map(r => [r.id, r.data]),
     set(id, v) { want(K(coll, id), { data: v }); },
-    del(id) { if (!remove(K(coll, id))) tell('Only an officer or admin can delete what someone else added. It comes back when you refresh.'); },
+    del(id) { if (!remove(K(coll, id))) tell('You don\u2019t have permission to delete what someone else added. It comes back when you refresh.'); },
   });
   LISTS.battlereports = plain('battlereports');
   LISTS.landings = plain('landings', d => d.t > Date.now() - 3 * 864e5);
@@ -378,7 +402,7 @@
   // galaxies removed on the page show up as missing from the target finder's own list
   function galaxies(v) {
     const was = given.get('gals') || new Set(), now = new Set(); for (const [srv, x] of Object.entries(obj(v.servers))) for (const g of x.galKeys || []) now.add(srv + '-' + g);
-    for (const g of was) if (!now.has(g)) for (const s of ['b', 'f']) if (!remove(K('tfgal', g + '-' + s))) tell('Only an officer or admin can delete what someone else added. It comes back when you refresh.');
+    for (const g of was) if (!now.has(g)) for (const s of ['b', 'f']) if (!remove(K('tfgal', g + '-' + s))) tell('You don\u2019t have permission to delete what someone else added. It comes back when you refresh.');
     given.set('gals', now);
   }
 
@@ -474,7 +498,7 @@
   const count = () => ({ players: live('tech').length, reports: live('battlereports').length, checks: live('techcheck').length, battles: LISTS.days.all().reduce((n, x) => n + x[1].ev.length, 0), galaxies: new Set(live('tfgal').map(r => r.data.srv + r.data.gal)).size, bases: live('tfbase').length, levels: Object.values(perServer('tflv')).reduce((n, m) => n + Object.keys(m).length, 0) });
   window.GUILD.add = async file => {
     if (!file || file.format !== 'guild-ae-import-1' || !file.docs) throw err('format', 'That isn\u2019t the saved data file.');
-    if (!lead()) throw err('role', 'Only an officer or admin can add saved data.');
+    if (!lead() || !can('names')) throw err('role', 'You don\u2019t have permission to add saved data.');
     const docs = copy(file.docs), again = !!priv.get('imported'), addShared = (k, data) => { if (!rows.has(k) || (!rows.get(k).deleted && MERGE[unK(k)[0]])) want(k, { data }); };
     // private documents first, so your own bases and fleets are known before anything is shared
     const shared = []; adding = true; try {
@@ -534,12 +558,13 @@
     if (!session) return { go: 'login' };
     uid = session.user.id; queueKey = 'guild-queue-' + uid;
     members = ok(await sb.from('members').select('*')); me = members.find(m => m.user_id === uid);
-    if (!me || !['member', 'officer', 'admin', 'owner'].includes(me.role)) { await wipe(); return { go: 'login' }; }
+    if (!me || !inside(me)) { await wipe(); return { go: 'login' }; }
     if (localStorage.getItem('guild-user') !== uid) { await wipe(); localStorage.setItem('guild-user', uid); }
-    await readGroups();
+    await Promise.all([readGroups(), readCats()]);
     if (!mineSrv.length) { await wipe(); return { go: 'group', me }; }
     // someone taken out of a group, or put in one, starts with a clean copy: old rows would stay, and new ones would be missed
-    const key = mineSrv.join();
+    // and so does someone whose category no longer opens the guild's data
+    const key = can('tools') ? mineSrv.join() : 'none';
     if (localStorage.getItem('guild-servers') !== key) { const had = localStorage.getItem('guild-servers'); if (had !== null) { await wipe(); localStorage.setItem('guild-user', uid); } localStorage.setItem('guild-servers', key); }
     idb = await openCache();
     for (const r of await cacheAll()) if (open(r.coll, r.id, r.data)) rows.set(K(r.coll, r.id), r);
@@ -561,7 +586,7 @@
     setInterval(poll, POLL); setInterval(saveChoices, 5000);
     document.addEventListener('visibilitychange', () => { if (document.hidden) saveChoices(); else poll(); });
     addEventListener('online', () => flush().catch(() => {}));
-    return { me, waiting: window.GUILD.gives(me.role).length ? members.filter(m => m.role === 'pending').length : 0, lead: lead() };
+    return { me, waiting: can('approve') ? members.filter(m => m.role === 'pending').length : 0, add: lead() && can('names') };
   };
   // ---- groups: each opens one or more servers. The owner sees every server; everyone else sees the servers of their groups.
   let groups = [];
@@ -577,8 +602,10 @@
   window.GUILD.saveGroup = async (id, name, servers) => { ok(await sb.rpc('save_group', { gid: id, new_name: name, new_servers: servers })); };
   window.GUILD.dropGroup = async id => { ok(await sb.rpc('drop_group', { gid: id })); };
   window.GUILD.setGroup = async (id, who, inside) => { ok(await sb.rpc('set_group', { gid: id, target: who, inside })); };
-  // the Admin page: the member list as it is now, and changing someone's role
-  window.GUILD.members = async () => { members = ok(await sb.from('members').select('*')); me = members.find(m => m.user_id === uid) || me; return { all: members, me }; };
+  window.GUILD.saveCat = async (id, name, perms) => { ok(await sb.rpc('save_category', { cid: id, new_name: name, new_perms: perms })); };
+  window.GUILD.dropCat = async id => { ok(await sb.rpc('drop_category', { cid: id })); };
+  // the Admin page: the member list as it is now, and changing someone's category (role is a category's id, or 'removed')
+  window.GUILD.members = async () => { await readCats(); members = ok(await sb.from('members').select('*')); me = members.find(m => m.user_id === uid) || me; return { all: members, me }; };
   window.GUILD.setRole = async (id, role) => { ok(await sb.rpc('set_role', { target: id, new_role: role })); };
   // gives a temporary password, for someone who forgot theirs
   window.GUILD.resetPassword = async id => ok(await sb.rpc('reset_password', { target: id }));
