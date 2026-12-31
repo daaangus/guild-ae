@@ -265,6 +265,36 @@
     withNames(v, chosen = { ...names });
     savePrivate('targets', v); tidy(); await flush();
   };
+  // ---- Blobwatch: each pasted base page with fleets is one reading, kept as its own row (coll 'blob')
+  const serverOf = window.GUILD.serverOf = l => LETTER[String(l || '')[0]] || '';
+  const readings = srv => {
+    const m = new Map(live('blob').map(r => [r.id, { id: r.id, can: r.added_by === uid || lead(), ...r.data }]));
+    for (const [k, c] of queue) { const [coll, id] = unK(k); if (coll === 'blob') { if (c.del) m.delete(id); else m.set(id, { id, can: true, ...c.data }); } }
+    return [...m.values()].filter(r => r.srv === srv);
+  };
+  // newest first per base. The base page the Target finder kept from before Blobwatch counts as a reading; it stops at 30 fleets, so a full one is left out.
+  window.GUILD.blobs = srv => {
+    const by = {}, own = mine(), near = (l, at) => (l || []).some(r => Math.abs(r.at - at) < 60000);
+    for (const r of readings(srv)) (by[r.loc] = by[r.loc] || []).push(r);
+    for (const { data: { srv: s, loc, d } } of live('tfbase')) if (s === srv && Array.isArray(d.fl) && d.fl.length && d.fl.length < 30 && !near(by[loc], d.at)) (by[loc] = by[loc] || []).push({ id: '', srv, loc, at: d.at, name: d.name || '', owner: d.owner || '', f: d.fl, in: [] });
+    for (const l of Object.values(by)) { l.sort((a, b) => b.at - a.at); for (const r of l) { r.f = r.f.filter(f => !own.name(f[1])); r.in = r.in.filter(f => !own.name(f[1])); } }
+    return by;
+  };
+  // your own fleets never go to the guild, and neither does a page of your own base
+  window.GUILD.addBlob = (srv, o, same) => {
+    const own = mine(); if (own.base(o.loc, o)) return { own: true };
+    const list = window.GUILD.blobs(srv)[o.loc] || [], d = { srv, loc: o.loc, at: Date.now(), name: o.name, owner: o.owner, f: o.f.filter(f => !own.name(f[1])), in: o.in.filter(f => !own.name(f[1])) };
+    if (!d.f.length && !d.in.length && !list.length) return {};
+    if (list[0] && list[0].id && same(d, list[0])) return { repeat: true };
+    // the Target finder is about to replace the page it kept, so that one becomes a reading of its own first
+    const put = r => { const { id, can, ...data } = r; want(K('blob', srv + '|' + r.loc + '|' + r.at), { data }); };
+    for (const r of list) if (!r.id) put(r);
+    put(d); flush().catch(() => {});
+    return { saved: d, before: list[0] };
+  };
+  window.GUILD.dropBlob = id => { if (!remove(K('blob', id))) tell('Only an officer or admin can delete what someone else added.'); flush().catch(() => {}); };
+  // the Blob tags this member set in the Target finder: 1 is a blob, 'q' maybe, 'n' not
+  window.GUILD.blobMarks = srv => obj(obj(obj(priv.get('targets')).servers)[srv]).blob || {};
   // the member's own technology levels, one private record per server, and whether they were asked for them
   window.GUILD.tech = srv => { const v = priv.get('mytech-' + srv); return v && v.t ? copy(v) : null; };
   window.GUILD.setTech = async (srv, v) => { savePrivate('mytech-' + srv, v || {}); await flush(); };

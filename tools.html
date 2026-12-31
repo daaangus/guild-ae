@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="css/account.css">
 <link rel="stylesheet" href="css/members.css">
 <link rel="stylesheet" href="css/tech.css">
+<link rel="stylesheet" href="css/blobs.css">
 </head>
 <body class="starting">
 <div id="gload" role="status"><p>Loading guild data…</p></div>
@@ -28,7 +29,7 @@
 <a href="#target-finder" data-t="tf">Target finder</a>
 <a href="#trade-routes" data-t="trade">Trade routes</a>
 </nav>
-<div id="srvbar"><div data-for="ev" id="ev-srv" role="group" aria-label="Server" hidden></div><div data-for="tf" id="tf-srv" role="group" aria-label="Server" hidden></div><div data-for="tech" id="tech-srv" role="group" aria-label="Server" hidden></div><div data-for="prof" id="pp-srv" role="group" aria-label="Server" hidden></div><div data-for="home" id="hm-srv" role="group" aria-label="Server" hidden></div><div data-for="tz" id="cert-srv" role="group" aria-label="Server" hidden></div><div data-for="inv" id="inv-srv" role="group" aria-label="Server" hidden></div></div>
+<div id="srvbar"><div data-for="ev" id="ev-srv" role="group" aria-label="Server" hidden></div><div data-for="blob" id="bl-srv" role="group" aria-label="Server" hidden></div><div data-for="tf" id="tf-srv" role="group" aria-label="Server" hidden></div><div data-for="tech" id="tech-srv" role="group" aria-label="Server" hidden></div><div data-for="prof" id="pp-srv" role="group" aria-label="Server" hidden></div><div data-for="home" id="hm-srv" role="group" aria-label="Server" hidden></div><div data-for="tz" id="cert-srv" role="group" aria-label="Server" hidden></div><div data-for="inv" id="inv-srv" role="group" aria-label="Server" hidden></div></div>
 <div id="gtools"><div id="gshot" role="button" tabindex="0" title="Drop a screenshot here, or press to choose one" aria-label="Drop a screenshot here, or press to choose one">Drop a screenshot</div><input id="gshotF" type="file" accept="image/*" multiple hidden><div id="gbox"><textarea id="gpaste" rows="1" spellcheck="false" placeholder="Paste anything" aria-label="Paste anything"></textarea><div id="gpp" role="status" hidden></div></div></div>
 </div>
 <div id="ptabs" class="stabs" hidden><nav aria-label="Player Profiling">
@@ -291,6 +292,10 @@
 <header><h1>Groups</h1></header>
 <main><div id="gr-list"><p>Loading…</p></div><p id="gr-msg" role="status"></p></main>
 </div>
+<div id="tab-blob" class="tool" hidden>
+<header><h1>Blobwatch</h1><p>How big each group of fleets is, and how it changed since the last paste. A blob is fleets from 3 or more players at one base, or a total size of 1,000,000 or more. A Blob or Not blob tag in the Target finder wins. Your own fleets are left out.</p></header>
+<main><div id="bl-sort" role="group" aria-label="Order" hidden>Sort by <button type="button" data-s="size">Size</button><button type="button" data-s="change">Biggest change</button><button type="button" data-s="new">Newest paste</button></div><div id="bl-list"></div></main>
+</div>
 <div id="tab-members" class="tool" hidden>
 <header><h1>Members</h1></header>
 <main><div id="mb-list"><p>Loading…</p></div><p id="mb-msg" role="status"></p></main>
@@ -537,6 +542,7 @@
 <script src="js/names.js"></script>
 <script src="js/tech.js"></script>
 <script src="js/accountpage.js"></script>
+<script src="js/blobs.js"></script>
 <script src="js/links.js"></script>
 <script src="js/open.js" data-files="01.js 02.js 03.js 04.js 05.js 06.js 07.js 08.js 09.js 10.js 11.js 12.js 13.js 14.js 15.js 16.js 17.js"></script>
 </body>
