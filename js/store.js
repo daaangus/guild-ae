@@ -219,6 +219,7 @@
   }
   // the member's own player name on each server, which is what keeps their fleets and bases private
   const NAMED = ['Cosmos', 'Altair'];
+  window.GUILD.names = () => Object.fromEntries(NAMED.map(n => [n, String(obj(obj(obj(priv.get('targets')).servers)[n]).me || '')]));
   window.GUILD.named = () => Object.values(obj(obj(priv.get('targets')).servers)).some(x => String(x && x.me || '').replace(/\[[^\]]*\]/g, '').trim());
   window.GUILD.setNames = async names => {
     const v = { ...copy(obj(priv.get('targets'))) }; v.servers = obj(v.servers);
