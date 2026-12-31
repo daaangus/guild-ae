@@ -42,6 +42,7 @@
 <div class="stabs srow" data-for="tf" hidden><nav id="tf-view" aria-label="Target finder views"><button type="button" data-view="list" aria-pressed="true">List</button><button type="button" data-view="map" aria-pressed="false">Map</button><button type="button" data-view="thr" aria-pressed="false">Threats</button></nav></div>
 <nav id="rail" aria-label="Tools"></nav>
 </div>
+<p id="gtz"></p>
 <div id="tab-prof" class="tool" hidden>
 <style>#tab-prof header,#tab-prof main{max-width:1240px;margin:0 auto;padding:24px 18px}#tab-prof main{padding-top:0;display:grid;gap:18px}#tab-prof h1{font-weight:300;font-size:clamp(32px,6vw,52px);line-height:1.05;margin:0 0 14px}#tab-prof h2{font-size:28px;font-weight:600;line-height:1.15;margin:0;overflow-wrap:anywhere}#tab-prof h3{font-size:20px;font-weight:600;margin:0 0 10px}#tab-prof p{margin:0 0 10px;max-width:75ch}#tab-prof .note{font-size:14px;color:var(--mute);font-weight:400}#tab-prof .panel{background:var(--card);border-radius:14px;padding:18px}#tab-prof .find{position:relative;max-width:560px}#tab-prof .find label{display:block;color:var(--mute);font-size:15px;margin-bottom:4px}#tab-prof .find input{width:100%;min-height:48px;font:17px "Hanken Grotesk",sans-serif;background:#071c33;color:var(--ink);border:1px solid var(--sky);border-radius:10px;padding:0 14px}#pp-sug{position:absolute;left:0;right:0;top:100%;z-index:20;margin:4px 0 0;padding:4px;list-style:none;background:#061a2f;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.45);max-height:min(420px,50vh);overflow-y:auto}#pp-sug li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;align-items:center;min-height:44px;padding:6px 10px;border-radius:8px;cursor:pointer;overflow-wrap:anywhere}#pp-sug li[aria-selected=true],#pp-sug li:hover{background:#123a62}#tab-prof button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--sky);font:600 15px "Hanken Grotesk",sans-serif;cursor:pointer}#tab-prof :is(input,button):focus-visible{outline:2px solid var(--sky);outline-offset:2px}#tab-prof .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#tab-prof .top{display:flex;flex-wrap:wrap;gap:10px 18px;justify-content:space-between;align-items:center;margin-bottom:10px}#tab-prof .top h3{margin:0}#tab-prof .seg button[aria-pressed=true]{background:var(--sky);border-color:var(--sky);color:#06223d}#tab-prof .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:14px}#tab-prof .kpis>div,#tab-prof .techs>div{background:var(--band);border-radius:10px;padding:10px 14px}#tab-prof .kpis span,#tab-prof .techs span{display:block;font-size:14px;color:var(--mute)}#tab-prof .kpis b{display:block;font-size:26px;line-height:1.2;font-weight:700}#tab-prof .kpis small,#tab-prof .techs small{display:block;font-size:13px;color:var(--mute)}#tab-prof .techs{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}#tab-prof .techs b{display:block;font-size:30px;line-height:1.1;color:var(--sky);font-weight:700}#tab-prof .techs .warn b{color:var(--pink)}#tab-prof .techs .unk b{color:var(--mute);font-size:18px;font-weight:600;line-height:1.6}#tab-prof .bars{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:3px;align-items:end;height:120px;margin-top:12px}#tab-prof .bars i{display:flex;align-items:end;height:100%;border-radius:3px}#tab-prof .bars i.z{background:#0a2540}#tab-prof .bars i::before{content:"";display:block;width:100%;height:var(--v);min-height:2px;background:var(--sky);border-radius:3px 3px 0 0}#tab-prof .bars i.now::before{background:var(--pink)}#tab-prof .axis{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));font-size:13px;color:var(--mute);margin-top:4px}#tab-prof .act{list-style:none;margin:10px 0 0;padding:0;font-size:15px}#tab-prof .act li{padding:6px 0;border-top:1px solid var(--line)}#tab-prof table{width:100%;border-collapse:collapse;font-size:15px}#tab-prof th,#tab-prof td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}#tab-prof th{color:var(--mute);font-weight:600;font-size:14px}#tab-prof td small{display:block;color:var(--mute);font-size:13px}#tab-prof td.n{font-variant-numeric:tabular-nums}#tab-prof .mv{color:var(--pink)}#tab-prof .mk{font-weight:600}@media(max-width:700px){#tab-prof header{padding:14px 16px 10px}#tab-prof main{padding:0 16px 20px;gap:12px}#tab-prof .kpis{grid-template-columns:1fr 1fr;gap:8px}#tab-prof .kpis b{font-size:21px}#tab-prof .kpis>div{padding:10px 12px}#tab-prof .techs{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#tab-prof .techs>div{padding:8px 10px}#tab-prof .techs b{font-size:24px}#tab-prof table,#tab-prof tbody{display:block}#tab-prof thead{display:none}#tab-prof tr{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;padding:12px;margin-bottom:8px;background:var(--band);border-radius:10px}#tab-prof td{display:block;padding:0;border:0}#tab-prof td::before{content:attr(data-l);display:block;font-size:13px;color:var(--mute)}#tab-prof td:first-child{grid-column:1/-1;font-size:16px;font-weight:600}#tab-prof td:first-child small{font-weight:400;font-size:14px}#tab-prof td:first-child::before{display:none}#tab-prof td.w{grid-column:1/-1}#tab-prof td.e{display:none}}</style>
 <header>
@@ -166,7 +167,7 @@
 <div id="sc-pageActive" hidden>
 <header>
 <h1>Active Scouts</h1>
-<p>Every scout in your landing log whose owner has a known warp level, with where and when it lands next. Tap Killed once you shoot one down. Times are server time (<span class="srvz">UTC+1</span>).</p>
+<p>Every scout in your landing log whose owner has a known warp level, with where and when it lands next. Tap Killed once you shoot one down.</p>
 </header>
 <main>
 <section class="panel">
@@ -178,7 +179,7 @@
 <div id="sc-pageTrack">
 <header>
 <h1>Where the autoscout lands next</h1>
-<p>Enter where and when a scout landed, or drop a screenshot of it. The page follows the region route to the first star system in the next region and shows when the scout gets there at each Warp Drive level. Times shown are server time (<span class="srvz">UTC+1</span>).</p>
+<p>Enter where and when a scout landed, or drop a screenshot of it. The page follows the region route to the first star system in the next region and shows when the scout gets there at each Warp Drive level.</p>
 </header>
 <main>
 <div class="top">
@@ -190,9 +191,9 @@
 <h2>Latest landing</h2>
 <div class="f2">
 <div><label for="sc-loc">Location</label><input id="sc-loc" placeholder="C38:45:82:10" autocomplete="off"></div>
-<div><label for="sc-when">Landing time (your clock, or a countdown)</label><input id="sc-when" placeholder="2026-12-17 18:42:07" autocomplete="off"></div>
+<div><label for="sc-when">Landing time (your local time, or a countdown)</label><input id="sc-when" placeholder="2026-12-17 18:42:07" autocomplete="off"></div>
 </div>
-<p class="note">Time as the game shows it (server time), for example 2026-12-17 18:42:07, or 18:42:07 for today, or a countdown like 1h 20m 5s.</p>
+<p class="note">For example 2026-12-17 18:42:07, or 18:42:07 for today, or a countdown like 1h 20m 5s.</p>
 <div class="f2">
 <div><label for="sc-wmin">Warp from</label><input id="sc-wmin" type="number" value="0" min="0" step="1"></div>
 <div><label for="sc-wmax">Warp to</label><input id="sc-wmax" type="number" value="25" min="0" step="1"></div>
@@ -239,7 +240,7 @@
 <div><label for="sc-base">Scout Ship base speed</label><input id="sc-base" type="number" value="12" min="0.1" step="0.1"></div>
 <div><label for="sc-extra">Other speed bonus %</label><input id="sc-extra" type="number" value="0" step="1"></div>
 <div><label for="sc-stop">Minutes it waits after landing</label><input id="sc-stop" type="number" value="2" min="0" step="0.1"></div>
-<div><label for="sc-srv">Server time, hours ahead of UTC</label><input id="sc-srv" type="number" value="1" step="0.5"></div>
+<input id="sc-srv" type="hidden" value="1">
 </div>
 <h3>Friendly guilds</h3>
 <div><label for="sc-friends">Guild tags to leave out, separated by commas</label><input id="sc-friends" type="text" value="" autocomplete="off" spellcheck="false"></div>
@@ -471,7 +472,7 @@
 <li>The list shows one galaxy at a time; pick it from the Galaxy menu. A new paste switches to its galaxy.</li>
 <li>Levels in red are players you have level protection from: their level is 1.5 times yours or more, so they can't attack you.</li>
 <li>Players are listed by level, lowest first. Each player is one closed row with their level and how many bases they have in the galaxy. Tap a player to see their bases in coordinate order.</li>
-<li><b>Ignore</b> on a player moves them and their bases to the bottom of the list and keeps them closed when the page opens and after new pastes, until you untick it. You can still tap an ignored player to see their bases. The row shows when you ticked it, in Eastern time.</li>
+<li><b>Ignore</b> on a player moves them and their bases to the bottom of the list and keeps them closed when the page opens and after new pastes, until you untick it. You can still tap an ignored player to see their bases. The row shows when you ticked it.</li>
 <li>The Note box on each base is for yourself. Each press changes it from blank to Scout, to Attack, to En route, to Scrape, to Future, and back to blank. Each player's row sums up their marked bases in the galaxy shown, like Scout 1 &middot; Attack 2 &middot; En route 1 &middot; Scrape 3 &middot; Future 1, in the same Note column. Press a player's summary to set all their bases in that galaxy to the next note; if they're mixed, the first press sets them all to Scout. Notes are saved and change nothing else.</li>
 <li><b>Open next base</b> opens the player's next base on the game map in a new tab, and counts along, like 2 of 5. Each base you've opened gets a check mark beside its coordinates, and each coordinate is also a link to the map.</li>
 <li><b>Econ</b> (economy) and <b>Pillage</b> come from a pasted base page. Without one, Economy falls back to the rankings when you've pasted one that gives it, with a ~ for an owner's average, and Pillage shows a dash.</li>
@@ -531,6 +532,7 @@
 <script src="js/account.js"></script>
 <script src="js/members.js"></script>
 <script src="js/groups.js"></script>
+<script src="js/times.js"></script>
 <script src="js/store.js"></script>
 <script src="js/names.js"></script>
 <script src="js/tech.js"></script>

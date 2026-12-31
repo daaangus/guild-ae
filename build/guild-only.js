@@ -18,6 +18,7 @@ module.exports = root => {
   account(edit, find);
   sleep(edit, find);
   groups(edit, find, root);
+  times(edit, find);
 };
 // the Account page with the member's own names and tech (js/accountpage.js). The account menu opens it, so it has no button either.
 const account = (edit, find) => {
@@ -70,6 +71,39 @@ const groups = (edit, find, root) => {
   for (const f of fs.readdirSync(dir)) { let t = fs.readFileSync(path.join(dir, f), 'utf8'); const was = t; SWAPS.forEach(([a, b], i) => { const p = t.split(a); seen[i] += p.length - 1; t = p.join(b); }); if (t !== was) fs.writeFileSync(path.join(dir, f), t); }
   seen.forEach((n, i) => { if (!n) throw new Error('no match for ' + SWAPS[i][0]); });
 };
+// every time in the viewer's own time zone, and a line under the top bar that says so (js/times.js)
+const times = (edit, find) => {
+  const page = require('fs').readFileSync(path.join(__dirname, '../tools.html'), 'utf8'), SRV = '<div><label for="sc-srv">Server time, hours ahead of UTC</label><input id="sc-srv" type="number" value="1" step="0.5"></div>';
+  if (page.split('<nav id="rail" aria-label="Tools"></nav>\n</div>\n').length !== 2) throw new Error('the top bar changed');
+  edit('tools.html', [['<nav id="rail" aria-label="Tools"></nav>\n</div>\n', '<nav id="rail" aria-label="Tools"></nav>\n</div>\n<p id="gtz"></p>\n'],
+    ['<script src="js/store.js"></script>', '<script src="js/times.js"></script>\n<script src="js/store.js"></script>'],
+    [' Times are server time (<span class="srvz">UTC+1</span>).', ''], [' Times shown are server time (<span class="srvz">UTC+1</span>).', ''],
+    ['Landing time (your clock, or a countdown)', 'Landing time (your local time, or a countdown)'],
+    ['Time as the game shows it (server time), for example 2026-12-17', 'For example 2026-12-17'],
+    [SRV, '<input id="sc-srv" type="hidden" value="1">'], ['when you ticked it, in Eastern time.', 'when you ticked it.']]);
+  // Scout tracker
+  const SC = 'const x=new Date(d.getTime()+srvOff()*36e5);return`${MON[x.getUTCMonth()]} ${x.getUTCDate()}, ${p2(x.getUTCHours())}:${p2(x.getUTCMinutes())}:${p2(x.getUTCSeconds())}`';
+  edit(find(SC), [[SC, 'return`${MON[d.getMonth()]} ${d.getDate()}, ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`'], ['+" server time"}.`', '+""}.`']]);
+  // Target finder: it was always Eastern time
+  const TF = '"en-US",{timeZone:"America/New_York",month:"short"';
+  edit(find(TF), [[TF, '"en-US",{month:"short"']]);
+  // Battle History: report times are saved in server time, so a paste without a time is stamped in server time too, whoever pastes it
+  const NOW = 'const nowStamp=()=>{const d=new Date;return stamp2(d.getFullYear(),d.getMonth()+1,d.getDate(),d.getHours(),p2(d.getMinutes()))};';
+  edit(find(NOW), [[NOW, 'const nowStamp=()=>GUILD.serverStamp(Date.now());'],
+    ['const d=new Date(x.at);m.set(k,{lv:x.lv,w:x.at?stamp2(d.getFullYear(),d.getMonth()+1,d.getDate(),d.getHours(),p2(d.getMinutes())):"",', 'm.set(k,{lv:x.lv,w:x.at?GUILD.serverStamp(+x.at):"",'],
+    ['const showWhen=(w,time)=>{const m=/^(\\d{4})-(\\d{2})-(\\d{2})(?: (\\d{2}:\\d{2}))?$/.exec(w||"");if(!m)return"";return MONS[+m[2]-1]+" "+ +m[3]+", "+m[1]+(time&&m[4]?" "+m[4]:"")};', 'const showWhen=(w,time)=>GUILD.localTime(w,{time:!!time});'],
+    ['const dayOf=w=>String(w||"").slice(0,10);', 'const dayOf=w=>showWhen(w);'],
+    ['const T=w=>Date.parse(String(w).replace(" ","T"))||0;', 'const T=GUILD.serverMs;']]);
+  // Invasion report
+  const INV = 'const m=t.match(/(\\d{4})-(\\d{2})-(\\d{2})[ T]+(\\d{1,2}:\\d{2})/);return m?["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][m[2]-1]+" "+ +m[3]+", "+m[4]:t||"No date"';
+  edit(find(INV), [[INV, 'return GUILD.localTime(t,{year:false})||t||"No date"'], ['<span class="muted">${esc(r.time||"")} ', '<span class="muted">${esc(shortT(r))} ']]);
+  // the pop-up with a whole battle report
+  const POP = '[x.srv,x.loc,x.when].filter(Boolean)';
+  edit(find(POP), [[POP, '[x.srv,x.loc,GUILD.localTime(x.when)].filter(Boolean)'], ['}else if(/^location$/i.test(k))h=', '}else if(/^time$/i.test(k)&&GUILD.localTime(v))h=E(GUILD.localTime(v));else if(/^location$/i.test(k))h=']]);
+  const EV = 'foot.push("Times are in your time zone.");';
+  edit(find(EV), [[EV, ''], ['when you want the fleets to land, in server time, and', 'when you want the fleets to land, and']]);
+};
+module.exports.times = root => times(...tools(root));
 module.exports.groups = root => groups(...tools(root), root);
 module.exports.account = root => account(...tools(root));
 if (require.main === module) module.exports(path.join(__dirname, '..'));
