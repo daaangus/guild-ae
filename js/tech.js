@@ -42,12 +42,13 @@
     if (r.srv && !G.servers.includes(r.srv)) throw new Error('That page is from ' + r.srv + '. This site covers ' + G.servers.join(' and ') + '.');
     if (srv && r.srv && r.srv !== srv) throw new Error('That page is from ' + r.srv + ', and this box is for ' + srv + '. Nothing was saved.');
     if (!srv && !r.srv) throw new Error('I couldn\u2019t see which server that page is from. Open Account in the menu at the top right and paste it under that server.');
+    { const was = G.tech(srv || r.srv); if (was && G.older(was.at)) throw new Error('Not changed: newer tech for ' + (srv || r.srv) + ' is already here.'); }
     return { srv: srv || r.srv, t: r.t, said: n === NAMES.length ? 'All ' + n + ' technologies read.' : 'Read ' + n + ' of ' + NAMES.length + ' technologies. Missing: ' + NAMES.filter(x => !r.t[x]).join(', ') + '. Copy the whole page to get the rest.' };
   };
   // levels missing from a partial paste keep what was there
   const keep = async (r, name) => {
     const was = G.tech(r.srv); put(r.srv, r.t);
-    await G.setTech(r.srv, { v: 1, srv: r.srv, name: name || '', at: Date.now(), t: { ...(was && was.t), ...r.t } });
+    await G.setTech(r.srv, { v: 1, srv: r.srv, name: name || '', at: G.readAt(), t: { ...(was && was.t), ...r.t } });
   };
   // levels typed by hand: {name: level, or '' for not known}. Only the ones that changed go to the tools' boxes.
   const type = async (srv, levels, name) => {

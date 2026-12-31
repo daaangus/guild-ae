@@ -19,6 +19,10 @@ module.exports = root => {
   sleep(edit, find);
   groups(edit, find, root);
   times(edit, find);
+  display(edit, find);
+  threats(edit, find);
+  uploads(edit, find);
+  flags(edit, find);
   saved(edit, find);
 };
 // pages saved on a phone and added later (js/import.js) count from when they were saved, and never replace something newer
@@ -119,6 +123,41 @@ const times = (edit, find) => {
   edit(find(EV), [[EV, ''], ['when you want the fleets to land, in server time, and', 'when you want the fleets to land, and']]);
 };
 module.exports.saved = root => saved(...tools(root));
+// the member's own time zone and ages for colors, set on the Account page (js/zone.js and js/display.js)
+const display = (edit, find) => {
+  edit('tools.html', [['<script src="js/times.js"></script>', '<script src="js/zone.js"></script>\n<script src="js/display.js"></script>\n<script src="js/times.js"></script>'],
+    ['<div id="mt-sleep"></div>', '<div id="mt-sleep"></div><div id="mt-set"><div id="mt-zoneb"></div><div id="mt-colors"></div></div>'], ['Only you can see your tech and sleep times.', 'Only you can see your tech and settings.']]);
+  // the galaxy circles on Home, which the Target finder's ages use too
+  const TONE = 'const tone=ms=>ms==null?"no":ms<6*H?"ok":ms<24*H?"mid":"old";const toneB=ms=>ms==null?"no":ms<7*24*H?"ok":ms<14*24*H?"mid":"old";';
+  edit(find(TONE), [[TONE, 'const tone=ms=>GUILD.colorTone("fleets",ms);const toneB=ms=>GUILD.colorTone("bases",ms);']]);
+  // the clock in a pasted ticker page is the game's, so it is compared with this device and not with the picked zone
+  const OFF = 'new Date().getTimezoneOffset()', f = find(OFF), DEV = '(this device)';
+  edit(f, [['loc=now-' + OFF + '*6e4', 'loc=now-GUILD.deviceOffset()*6e4'], ['(a-b)/36e5-' + OFF + '/60', '(a-b)/36e5-GUILD.deviceOffset()/60'], ['x===ME?" ' + DEV + '":""', 'x===ME?GUILD.zone?" (your setting)":" ' + DEV + '":""']]);
+};
+module.exports.display = root => display(...tools(root));
+// Threats is a view of the Target finder's page, but has its own heading and description. The other views keep the page's.
+const threats = (edit, find) => {
+  const SHOW = 'th.hidden=!isThr;';
+  edit(find(SHOW), [[SHOW, SHOW + '{const h=$("tab-tf").querySelector("header h1"),p=$("tab-tf").querySelector("header p");if(!h.dataset.own){h.dataset.own=h.textContent;p.dataset.own=p.textContent}h.textContent=isThr?"Threats":h.dataset.own;p.textContent=isThr?"See which enemy fleets could reach a location you want to attack.":p.dataset.own}']]);
+};
+module.exports.threats = root => threats(...tools(root));
+// Home says how long ago the levels and the member's own tech were uploaded (js/uploads.js)
+const uploads = (edit, find) => {
+  const GAL = '<section class="panel"><h2>How old your galaxy data is</h2>';
+  edit(find(GAL), [[GAL, '${GUILD.uploads()}\n    ' + GAL],
+    // a redraw keeps the keyboard on the same button
+    ['f.dataset.gal||f.dataset.pp||f.dataset.today:""', 'f.dataset.gal||f.dataset.pp||f.dataset.today||f.dataset.up:""'], ['#hm-body [data-today="${k}"]`', '#hm-body [data-today="${k}"],#hm-body [data-up="${k}"]`']]);
+  edit('tools.html', [['<script src="js/accountpage.js"></script>', '<script src="js/accountpage.js"></script>\n<script src="js/uploads.js"></script>']]);
+};
+module.exports.uploads = root => uploads(...tools(root));
+// players whose guild tag changed, on the Name changes tab (js/nameflags.js)
+const flags = (edit, find) => {
+  const CNT = 'cnt:()=>window.AERF?AERF.count():0', OLD = '<h2>Names to check <span id="rf-count" class="note"></span></h2>';
+  edit(find(CNT), [[CNT, 'cnt:()=>(window.AERF?AERF.count():0)+GUILD.flagCount()'], [OLD, '<h2>New names to check <span id="rf-count" class="note"></span></h2>']]);
+  edit('tools.html', [['<section class="panel" style="margin-top:18px">\n<h2>Changes so far ', '<section class="panel" id="nf-box" style="margin-top:18px"></section>\n<section class="panel" style="margin-top:18px">\n<h2>Changes so far '],
+    ['<script src="js/links.js"></script>', '<script src="js/nameflags.js"></script>\n<script src="js/links.js"></script>']]);
+};
+module.exports.flags = root => flags(...tools(root));
 module.exports.times = root => times(...tools(root));
 module.exports.groups = root => groups(...tools(root), root);
 module.exports.account = root => account(...tools(root));

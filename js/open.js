@@ -38,8 +38,9 @@
       out: async sure => { if (!await G.leave() && !sure) return false; location.href = './#out'; },
       page: () => AEMODE.go(AEMODE.byId('me')), admin: () => AEMODE.go(AEMODE.byId('members')),
     }, draw = G.account(host, o);
-    // new names need a reload, because the open Target finder holds its own copy of them
-    G.accountPage({ names, who: r.me.name, signin: r.me.signin, role: r.me.role, save: async v => { await G.setNames(v); await G.leave(); location.reload(); } });
+    // new names need a reload, because the open Target finder holds its own copy of them, and so does a new time zone
+    const again = async () => { await G.leave(); location.reload(); };
+    G.accountPage({ names, who: r.me.name, signin: r.me.signin, role: r.me.role, save: async v => { await G.setNames(v); await again(); }, zone: async zone => { await G.setDisplay({ zone }); await again(); } });
     if (r.lead) adminPage(n => { o.waiting = n; draw(); });
     if (r.me.role === 'owner') groupsPage();
     new MutationObserver(draw).observe(bar, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-pressed', 'hidden'] });

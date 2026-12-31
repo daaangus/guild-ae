@@ -70,3 +70,34 @@
 #tab-ev input.no{color:var(--mute)}
 #tab-ev input.no::-webkit-datetime-edit-year-field,#tab-ev input.no::-webkit-datetime-edit-month-field,#tab-ev input.no::-webkit-datetime-edit-day-field,#tab-ev input.no::-webkit-datetime-edit-hour-field,#tab-ev input.no::-webkit-datetime-edit-minute-field,#tab-ev input.no::-webkit-datetime-edit-second-field,#tab-ev input.no::-webkit-datetime-edit-ampm-field{color:var(--mute)}
 #tab-ev .unset{display:none}#tab-ev label:has(.no) .unset{display:inline;color:var(--pink)}
+/* time zone and color ages on the Account page */
+#mt-set{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start;margin-bottom:24px}
+@media(min-width:900px){#mt-set{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#mt-set .mt-ok{margin:10px 0 0;color:var(--ink)}#mt-set .mt-ok:empty{display:none}#mt-set .bad{color:var(--pink)}
+#mt-set input.bad{border-color:var(--pink);color:var(--ink)}
+.mt-hits{display:grid;gap:6px}.mt-hits:not(:empty){margin-bottom:10px}
+.mt-card .mt-hits button{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;color:var(--ink);background:#071c33}
+.mt-hits button:hover{border-color:var(--sky)}.mt-hits button span{min-width:0;overflow-wrap:anywhere}.mt-hits b{flex:none;color:var(--sky);font-variant-numeric:tabular-nums}
+.mt-hits small,.mt-ages small{color:var(--mute);font-size:14px}
+.mt-ages{min-width:0;margin:0 0 14px;padding:12px 0 0;border:0;border-top:1px solid var(--line)}
+.mt-ages legend{float:left;width:100%;padding:0;font-weight:600;font-size:16px}.mt-ages small{display:block;clear:both}
+.mt-ages>div{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:8px}
+.mt-age{display:inline-flex;align-items:center;gap:8px;font-size:15px}
+.mt-card .mt-age label{display:inline-flex;align-items:center;gap:7px;min-width:100px;margin:0}
+.mt-age input{box-sizing:border-box;width:68px;min-height:44px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:#071c33;color:var(--ink);font:700 16px "Hanken Grotesk",system-ui,sans-serif;text-align:right;font-variant-numeric:tabular-nums}
+.mt-dot{flex:none;width:12px;height:12px;border-radius:50%}.mt-dot.mid{background:#d9b44a}.mt-dot.old{background:#d0505f}
+/* Home: how long ago levels and tech were uploaded. The words say the age, the color only repeats it. */
+#hm-body .up-p{margin:0 0 12px;padding-block:0}
+#hm-body .up-p h2{margin:0 0 4px}
+.up-t{border-collapse:separate;border-spacing:0 4px;width:auto}
+.up-t :is(th,td){padding:0 6px 0 0;border:0;text-align:left;vertical-align:middle;background:none;line-height:1.2}
+.up-t th{padding-right:12px;font-size:14px;font-weight:600;color:var(--ink)}.up-t thead th{font-size:12px;color:var(--mute)}
+.up{display:flex;align-items:center;gap:6px;width:100%;min-height:32px;padding:2px 10px;border:1px solid var(--uc);border-radius:8px;background:var(--band);color:var(--uc);font:600 14px/1.2 "Hanken Grotesk",system-ui,sans-serif;text-align:left;white-space:nowrap;cursor:pointer}
+.up i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--uc)}
+.up-ok{--uc:#5fd394}.up-mid{--uc:#f0cf6a}.up-old{--uc:#ff97a2}.up-no{--uc:var(--mute);border-style:dashed}
+.up-no i{background:none;border:2px solid var(--uc)}
+.up:hover{background:var(--card)}.up:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+#hm-body .up-p .note{margin:2px 0 0;font-size:13px;line-height:1.35;color:var(--mute)}
+@media(max-width:360px){.up-t :is(th,td){padding-right:4px}.up-t th{padding-right:6px}#hm-body .up{padding-inline:6px;gap:5px}}
+.up-help{margin:8px 0 0;padding:8px 12px;border:1px solid var(--sky);border-radius:8px;font-size:14px;line-height:1.4}
+@media(pointer:coarse){.up{min-height:36px}}
