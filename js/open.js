@@ -33,18 +33,17 @@
     // the Target finder's own field changes the same names, so ask it first
     const names = () => window.AETF && AETF.me ? Object.fromEntries(G.servers.map(s => [s, AETF.me(s)])) : G.names();
     const server = () => { const b = bar.querySelector('div:not([hidden])>button' + on) || bar.querySelector('#tf-srv>button' + on); return b ? b.dataset.v || b.dataset.s || '' : ''; };
-    const settings = () => G.settings({ names, save: async v => { await G.setNames(v); await G.leave(); location.reload(); } });
     const o = {
-      who: r.me.name, signin: r.me.signin, role: r.me.role, waiting: r.waiting, names, server, settings,
+      who: r.me.name, signin: r.me.signin, role: r.me.role, waiting: r.waiting, names, server,
       out: async sure => { if (!await G.leave() && !sure) return false; location.href = './#out'; },
-      page: () => AEMODE.go(AEMODE.byId('me')), admin: () => AEMODE.go(AEMODE.byId('members')),
+      page: s => { me.show(s); AEMODE.go(AEMODE.byId('me')); }, admin: () => AEMODE.go(AEMODE.byId('members')),
     }, draw = G.account(host, o);
-    G.techPage.page(names);
+    // new names need a reload, because the open Target finder holds its own copy of them
+    const me = G.accountPage({ names, who: r.me.name, signin: r.me.signin, role: r.me.role, save: async v => { await G.setNames(v); await G.leave(); location.reload(); } });
     if (r.lead) adminPage(n => { o.waiting = n; draw(); });
     if (r.me.role === 'owner') groupsPage();
     new MutationObserver(draw).observe(bar, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-pressed', 'hidden'] });
     document.addEventListener('input', e => { if (e.target.id === 'tf-me') draw(); });
-    if (location.search === '?settings') { history.replaceState(null, '', location.pathname + location.hash); settings(); }
   }
   // approved, but in no group yet: nothing to show, and nothing was sent
   function noGroup(me) {
@@ -81,7 +80,7 @@
     msg.setAttribute('role', 'alert');
     f.append(el('h1', 'What\u2019s your player name?'), el('p', 'Welcome, ' + who + '. Enter the name you play under in Astro Empires.'), el('h2', 'Why we ask'), el('p', 'Most of what you paste here is shared with the guild. Some game pages, like a galaxy page, also list your own fleets. Your player name lets the page spot your fleets, and pages of your own bases, so they stay private to you. It also keeps you off your own target list.'));
     const list = window.GUILD.nameList();
-    f.append(list.node, el('p', 'Type your name exactly as the game shows it. You can leave out your guild tag. Add a line for each server you play on. You can change this later in Settings, in the account menu at the top right.', { id: 'gname-hint' }), msg, go);
+    f.append(list.node, el('p', 'Type your name exactly as the game shows it. You can leave out your guild tag. Add a line for each server you play on. You can change this later: open your account in the menu at the top right.', { id: 'gname-hint' }), msg, go);
     f.onsubmit = async e => {
       e.preventDefault(); let names; try { names = list.read(); } catch (x) { msg.textContent = x.message; return; }
       go.disabled = true; go.textContent = 'Saving…'; msg.textContent = '';

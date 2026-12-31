@@ -17,7 +17,7 @@ const until=async f=>{for(let i=0;i<50;i++){if(f())return;await new Promise(r=>s
 for(const w of [1280,390])for(const i of [1,2,3]){
   const p=await open(i,w);assert(!(await rail(p)).includes('Name changes'));
   assert.equal(await p.locator('#acct-b b').isVisible(),i<3);
-  await p.click('#acct-b');assert.deepEqual((await p.getByRole('menuitem').allTextContents()).map(t=>t.replace(/\d+ waiting/,'')),['Account','Settings','Admin','Sign out']);
+  await p.click('#acct-b');assert.deepEqual((await p.getByRole('menuitem').allTextContents()).map(t=>t.replace(/\d+ waiting/,'')),['Cosmos Player '+i,'Altair Add account','Admin','Sign out']);
   await p.getByRole('menuitem',{name:/Admin/}).click();await p.waitForSelector('#mb-list .row');
   assert.deepEqual(await rail(p),i===1?['Members','Groups','Name changes']:['Members','Name changes']);assert.equal(await p.textContent('#rail [aria-current=page]>span'),'Members');assert.equal(await p.locator('#modes [aria-current]').count(),0);
   assert.deepEqual(await acts(p,'P5'),i<3?['Approve','Turn away']:[]);
@@ -30,7 +30,7 @@ for(const w of [1280,390])for(const i of [1,2,3]){
   assert.deepEqual(p.errs,[]);await p.context().close()}
 console.log('ok  owner, officer and admin each see the Admin page with the right buttons');
 // a member has no way in
-for(const at of ['tools.html#members','tools.html#names','#members']){const p=await open(4,1280,at);assert(await p.isVisible('#tab-home'));assert(!await p.isVisible('#tab-members'));assert(!await p.isVisible('#tab-names'));await p.evaluate(()=>{location.hash='names'});await p.waitForTimeout(100);assert(!await p.isVisible('#tab-names'));await p.click('#acct-b');assert.deepEqual(await p.getByRole('menuitem').allTextContents(),['Account','Settings','Sign out']);await p.context().close()}
+for(const at of ['tools.html#members','tools.html#names','#members']){const p=await open(4,1280,at);assert(await p.isVisible('#tab-home'));assert(!await p.isVisible('#tab-members'));assert(!await p.isVisible('#tab-names'));await p.evaluate(()=>{location.hash='names'});await p.waitForTimeout(100);assert(!await p.isVisible('#tab-names'));await p.click('#acct-b');assert.deepEqual(await p.getByRole('menuitem').allTextContents(),['Cosmos Player 4','Altair Add account','Sign out']);await p.context().close()}
 console.log('ok  members have no Admin link or page');
 // a name change by an admin counts for members too
 const A=await open(3,1280,'tools.html#names');await A.fill('#nm-old','Old Bob');await A.fill('#nm-new','New Bob');await A.click('#nm-add');await until(()=>sql("select count(*) from records where coll='rename'")==='1');

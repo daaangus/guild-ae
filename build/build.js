@@ -78,6 +78,7 @@ ${body.replace(/\n{2,}/g, '\n').trim()}
 <script src="js/store.js"></script>
 <script src="js/names.js"></script>
 <script src="js/tech.js"></script>
+<script src="js/accountpage.js"></script>
 <script src="js/links.js"></script>
 <script src="js/open.js" data-files="${files.join(' ')}"></script>
 </body>

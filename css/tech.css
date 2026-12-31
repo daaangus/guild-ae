@@ -16,9 +16,20 @@
 #tab-me main{padding-top:0}
 #tab-me h1{font-weight:300;font-size:clamp(32px,6vw,52px);line-height:1.05;margin:0}
 #tab-me header p{margin:8px 0 0}
-#mt-msg{min-height:1.5em;margin:0 0 12px}
-#mt-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:16px;align-items:start}
-.mt-card{min-width:0;max-width:620px;padding:18px;background:var(--card);border-radius:12px}
+#mt-msg{margin:0 0 12px}#mt-msg:empty{display:none}
+#mt-list{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+@media(min-width:1000px){#mt-list{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}}
+.mt-side{display:grid;gap:16px}
+@media(max-width:999px){.mt-side{display:contents}.mt-side section{order:1}}
+#tab-me #mt-who{font-size:20px;overflow-wrap:anywhere}
+.mt-card label{display:block;margin-bottom:6px;font-size:15px}
+.mt-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.mt-row input{flex:1 1 180px;min-height:48px;padding:0 12px;border-radius:10px;border:1px solid var(--sky);background:#071c33;color:var(--ink);font:16px "Hanken Grotesk",system-ui,sans-serif}
+.mt-row input::placeholder{color:var(--mute);opacity:1}
+.mt-card .go{background:var(--sky);border-color:var(--sky);color:#06223d}
+.mt-card button:disabled{opacity:.5;cursor:default}
+.mt-card{min-width:0;padding:18px;background:var(--card);border-radius:12px}
+.mt-side .mt-card>:last-child{margin-bottom:0}
 .mt-card h2{margin:0 0 4px;font-size:20px;font-weight:700;overflow-wrap:anywhere}
 .mt-card p{margin:0 0 10px;color:var(--mute);font-size:15px}
 .mt-card table{width:100%;margin:12px 0;border-collapse:collapse;font-size:16px}
@@ -27,6 +38,6 @@
 .mt-card thead th{color:var(--mute);font-size:14px;font-weight:500}
 .mt-card td:nth-child(2){font-weight:700}
 .mt-card button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--sky);font:600 15px "Hanken Grotesk",system-ui,sans-serif;cursor:pointer}
-:is(#gtech,.mt-card) :is(button,textarea):focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+:is(#gtech,.mt-card) :is(button,textarea,input):focus-visible{outline:2px solid var(--sky);outline-offset:2px}
 @media(max-width:480px){#gtech{padding:20px 16px}}
 @media(max-width:700px){#tab-me h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#tab-me header{padding:8px 16px 0}#tab-me main{padding:12px 16px 20px}}

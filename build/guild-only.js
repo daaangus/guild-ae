@@ -18,17 +18,17 @@ module.exports = root => {
   account(edit, find);
   groups(edit, find, root);
 };
-// the Account page with the member's own tech (js/tech.js). The account menu opens it, so it has no button either.
+// the Account page with the member's own names and tech (js/accountpage.js). The account menu opens it, so it has no button either.
 const account = (edit, find) => {
   const MEMBERS = '{id:"members",m:"admin",n:"Members",t:"members"}', KIND = 'function sortOut(t){', DEST = 'const DEST={', JW = 'if(window.AEJW)jwn=AEJW.scan(t).note';
   edit(find(MEMBERS), [['admin:"Admin"};', 'admin:"Admin",me:"Account"};'], [MEMBERS, '{id:"me",m:"me",n:"Account",t:"me"},' + MEMBERS],
     // the paste box at the top knows the Technologies page, and never looks for jump gates in it: it lists the member's own bases
-    [KIND, KIND + 'if(GUILD.techPage.isPage(t))return{k:"me",what:"your Technologies page"};'], [DEST, DEST + 'me:{n:"your Account page",send:t=>GUILD.takeTech(t),msg:["mt-msg"],open:"me"},'], [JW, 'if(window.AEJW&&!(r&&r.k==="me"))jwn=AEJW.scan(t).note']]);
+    [KIND, KIND + 'if(GUILD.techPage.isPage(t))return{k:"me",what:"your Technologies page"};'], [DEST, DEST + 'me:{n:"your Account page",send:t=>GUILD.takeTech(t),msg:["mt-msg"],open:"me"},'], [JW, 'if(window.AEJW&&!(r&&r.k==="me"))jwn=AEJW.scan(t).note'], ['"inv-srv","hm-srv","cert-srv"]', '"inv-srv","hm-srv","cert-srv","me-srv"]']]);
   // a pasted Technologies page also sets the planner's own drive levels
   const PLANS = 'window.AEPLANS={list(){';
   edit(find(PLANS), [[PLANS, 'window.AEPLANS={setDrives(n,d){Object.assign(ensureSrv(n),d);save();$("ev-plEd").innerHTML="";render()},list(){']]);
   edit(find('members:"members",prof:'), [['members:"members",prof:', 'members:"members",me:"account",prof:']]);
-  edit('tools.html', [['<div id="tab-members" class="tool" hidden>', '<div id="tab-me" class="tool" hidden>\n<header><h1>Account</h1><p>Your own technology levels. Other members can\u2019t see them.</p></header>\n<main><p id="mt-msg" role="status"></p><div id="mt-list"></div></main>\n</div>\n<div id="tab-members" class="tool" hidden>']]);
+  edit('tools.html', [['<div id="tab-members" class="tool" hidden>', '<div id="tab-me" class="tool" hidden>\n<header><h1>Account</h1><p><strong id="mt-who"></strong></p><p>Only you can see your tech.</p></header>\n<main><p id="mt-msg" role="status"></p><div id="mt-list"></div></main>\n</div>\n<div id="tab-members" class="tool" hidden>'], ['<div data-for="inv" id="inv-srv" role="group" aria-label="Server" hidden></div>', '<div data-for="inv" id="inv-srv" role="group" aria-label="Server" hidden></div><div data-for="me" id="me-srv" role="group" aria-label="Server" hidden></div>']]);
 };
 // the Groups tab on the Admin page, and only the servers of the member's own groups everywhere in the tools
 const groups = (edit, find, root) => {

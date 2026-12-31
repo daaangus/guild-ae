@@ -8,7 +8,7 @@
   const initial = s => ((s.match(/[\p{L}\p{N}]/u) || [...s])[0] || '?').toUpperCase();
   let stop = null;
 
-  // o: who (the name they signed up with), signin ('username', 'discord', or 'email' for the first password accounts), role, waiting, names() per server, server() in view, settings(), page() and admin() to open the Account and Admin pages without a reload, out() which gives false when changes would be lost
+  // o: who (the name they signed up with), signin ('username', 'discord', or 'email' for the first password accounts), role, waiting, names() per server, server() in view, page(server) and admin() to open the Account page on that server, and the Admin page, without a reload, out() which gives false when changes would be lost
   window.GUILD.account = (host, o) => {
     if (stop) stop.abort(); stop = new AbortController(); const on = { signal: stop.signal };
     const lead = ['owner', 'officer', 'admin'].includes(o.role), inside = lead || o.role === 'member';
@@ -24,11 +24,14 @@
     function open() {
       const n = names(), top = el('div', '', { className: 'who' }), list = el('div'); draw();
       top.append(el('strong', shown(n)));
-      if (inside) { const dl = el('dl'); for (const s of SERVERS.all) dl.append(el('dt', s), el('dd', n[s] || 'No name', { className: n[s] ? '' : 'none' })); top.append(dl); }
       top.append(el('small', ({ username: 'Username: ', email: 'Email account: ' }[o.signin] || 'Discord: ') + o.who + ', ' + LABEL[o.role]));
       list.setAttribute('role', 'menu'); list.setAttribute('aria-label', 'Account');
-      if (inside && o.page) { const e = item('a', 'Account', { href: 'tools.html#account' }); e.onclick = x => { x.preventDefault(); close(); o.page(); }; list.append(e); }
-      if (inside && o.settings) { const e = item('button', 'Settings', { type: 'button' }); e.onclick = () => { close(true); o.settings(); }; list.append(e); }
+      // one line per game account: it opens that account's name and tech
+      if (inside && o.page) {
+        const own = el('div', '', { className: 'own' }), cap = el('small', 'Your accounts', { id: 'acct-own' }); own.setAttribute('role', 'group'); own.setAttribute('aria-labelledby', 'acct-own'); own.append(cap);
+        for (const s of SERVERS.all) { const e = item('a', '', { href: 'tools.html#account' }); e.append(el('span', s), document.createTextNode(' '), el('strong', n[s] || 'Add account', { className: n[s] ? '' : 'none' })); e.onclick = x => { x.preventDefault(); close(); o.page(s); }; own.append(e); }
+        list.append(own);
+      }
       if (lead) { const e = item('a', 'Admin', { href: 'tools.html#members' }); if (o.waiting) e.append(el('b', o.waiting + ' waiting')); e.onclick = x => { close(); if (o.admin) { x.preventDefault(); o.admin(); } }; list.append(e); }
       const out = item('button', 'Sign out', { type: 'button' }); let sure = false;
       out.onclick = async () => { out.disabled = true; const ok = await o.out(sure); out.disabled = false; if (ok === false) { sure = true; out.textContent = 'Sign out and lose unsaved changes'; out.focus(); } };
@@ -43,21 +46,5 @@
     document.addEventListener('pointerdown', e => { if (!host.contains(e.target)) close(); }, on);
     host.replaceChildren(btn, menu); draw();
     return draw;
-  };
-
-  // Settings: your player name on each server. save() stores them and throws if that fails.
-  window.GUILD.settings = ({ names, save }) => {
-    const d = el('dialog', '', { id: 'acct-s' }), f = el('form', '', { noValidate: true }), msg = el('p', '', { className: 'msg' }), go = el('button', 'Save', { type: 'submit', className: 'go' }), no = el('button', 'Cancel', { type: 'button' }), row = el('div', '', { className: 'acts' }), now = names(), list = window.GUILD.nameList(now);
-    d.setAttribute('aria-labelledby', 'acct-h'); msg.setAttribute('role', 'alert'); row.append(no, go);
-    f.append(el('h2', 'Settings', { id: 'acct-h' }), el('h3', 'Your player names'), el('p', 'They keep your own fleets and bases private when you paste a game page, and keep you off your own target list. Type them exactly as the game shows them.'), list.node, msg, row); d.append(f);
-    no.onclick = () => d.close(); d.onclose = () => d.remove();
-    d.oncancel = e => { if (go.disabled) e.preventDefault(); };
-    f.onsubmit = async e => {
-      e.preventDefault(); let v; try { v = list.read(); } catch (x) { msg.textContent = x.message; return; }
-      if (SERVERS.all.every(s => v[s] === clean(now[s]))) return d.close();
-      go.disabled = no.disabled = true; go.textContent = 'Saving…'; msg.textContent = '';
-      try { await save(v); } catch (x) { console.error(x); go.disabled = no.disabled = false; go.textContent = 'Save'; msg.textContent = 'Your names didn\u2019t reach the guild database. Check your connection and try again.'; }
-    };
-    document.body.append(d); d.showModal();
   };
 })();

@@ -30,10 +30,11 @@ for(const [w,i] of [[1280,3],[390,4]]){
   assert.equal(await p.evaluate(()=>AEPP_PAGE.stealth('Altair')),3);assert.equal(await p.evaluate(()=>AEPP_PAGE.stealth('Cosmos')),undefined);
   assert.deepEqual(await drives(p,'Altair'),{warp:'8',stellar:'9'});assert.deepEqual(await drives(p,'Cosmos'),{warp:'',stellar:''});
   // the Account page
-  await p.click('#acct-b');await p.getByRole('menuitem',{name:'Account'}).click();assert.equal(new URL(p.url()).hash,'#account');assert.deepEqual(await p.locator('.mt-card h2').allTextContents(),['Cosmos: Orion','Altair: Vega']);assert(await fits(p));await p.screenshot({path:`/tmp/shots/tech-page-${w}.png`,fullPage:true});
-  await paste(p,'.mt-card textarea',1,make('Cosmos',9));await p.getByText('from Cosmos, and this box is for Altair').waitFor();
+  await p.click('#acct-b');await p.getByRole('menuitem',{name:'Altair'}).click();assert.equal(new URL(p.url()).hash,'#account');assert.equal(await p.textContent('#mt-who'),'Vega on Altair');assert(await fits(p));await p.screenshot({path:`/tmp/shots/tech-page-${w}.png`,fullPage:true});
+  // a page from the other server goes to that account, and the page moves there and says so
+  await paste(p,'.mt-card textarea',0,make('Cosmos',9));await p.getByText('from Cosmos, so it was saved to your Cosmos account').waitFor();assert.equal(await p.textContent('#mt-who'),'Orion on Cosmos');await until(()=>(saved(i,'Cosmos')||{t:{}}).t.Energy);assert.equal(saved(i,'Altair').t.Energy.lv,15);
   // spaces or line breaks in place of tabs, and part of a page
-  await paste(p,'.mt-card textarea',0,make('Cosmos',18,'\n'));await until(()=>(saved(i,'Cosmos')||{t:{}}).t.Energy);assert.equal(Object.keys(saved(i,'Cosmos').t).length,17);assert.equal(saved(i,'Cosmos').t.Laser.lv,11);
+  await paste(p,'.mt-card textarea',0,make('Cosmos',18,'\n'));await until(()=>saved(i,'Cosmos').t.Energy.lv===18);assert.equal(Object.keys(saved(i,'Cosmos').t).length,17);assert.equal(saved(i,'Cosmos').t.Laser.lv,11);
   await paste(p,'.mt-card textarea',0,make('Cosmos',19,'  ',5));await p.getByText('Read 5 of 17').waitFor();await until(()=>saved(i,'Cosmos').t.Energy.lv===19);assert.equal(saved(i,'Cosmos').t.Stealth.lv,3);
   // the boxes themselves show the levels, and one typed by hand lasts until the next paste
   await until(async()=>(await drives(p,'Cosmos')).warp==='8');await plan(p);
@@ -44,10 +45,11 @@ for(const [w,i] of [[1280,3],[390,4]]){
   // the paste box at the top, from another page: it picks the server, and the bases listed under the levels go nowhere
   await p.evaluate(()=>{location.hash='home'});await paste(p,'#gpaste',0,make('Altair',21));await p.getByText('your Technologies page').waitFor();await until(()=>saved(i,'Altair').t.Energy.lv===21);assert.equal(gates(),'0');
   assert.equal(sql(`select count(*) from private_records where user_id='${u(i)}' and data::text like '%A10:2%'`),'0');
-  await p.locator('#gpp [data-open=me]').click();assert(await p.isVisible('#tab-me'));
+  await p.locator('#gpp [data-open=me]').click();assert.equal(await p.textContent('#mt-who'),'Vega on Altair');assert(await p.getByText('Vega on Altair: All 17').isVisible());
+  await paste(p,'#gpaste',0,make('Cosmos',18).replace(/Server.*/,''));await p.waitForTimeout(300);assert(await p.locator('#mt-msg.bad').isVisible());
   // after a reload: not asked again, the levels are back, and an emptied Stealth level is filled in again
-  await p.evaluate(()=>AEPP_PAGE.setStealth('Altair',''));await p.waitForTimeout(5500);await p.reload();await up(p);assert.equal(await p.evaluate(()=>AEPP_PAGE.stealth('Altair')),3);assert.equal(await p.locator('.mt-card').nth(1).locator('tbody tr').first().textContent(),'Energy21+105%');
-  const del=p.locator('.mt-card').nth(1).locator('button');await del.click();assert(saved(i,'Altair').t);await del.click();await until(()=>!saved(i,'Altair').t);assert.equal(await p.locator('.mt-card').nth(1).locator('table').count(),0);
+  await p.evaluate(()=>AEPP_PAGE.setStealth('Altair',''));await p.waitForTimeout(5500);await p.reload();await up(p);assert.equal(await p.evaluate(()=>AEPP_PAGE.stealth('Altair')),3);assert.equal(await p.locator('.mt-card tbody tr').first().textContent(),'Energy21+105%');
+  const del=p.locator('section.mt-card button');await del.click();assert(saved(i,'Altair').t);await del.click();await until(()=>!saved(i,'Altair').t);assert.equal(await p.locator('.mt-card table').count(),0);
   assert.deepEqual(p.errs,[]);await p.context().close();console.log('ok  '+w+' wide')}
 // a member from before this page: asked once, and skipping counts
 sql(`delete from private_records where user_id='${u(3)}' and id<>'targets'`);const p=await open(3,1280);await p.click('#gtech [type=button]');await up(p);await p.reload();await up(p);assert.equal(await p.locator('#gtech').count(),0);await p.context().close();
