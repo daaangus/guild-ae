@@ -7,9 +7,8 @@ begin;
 create schema if not exists backup;
 create table if not exists backup.members_before_release_1_2 as table public.members;
 create table if not exists backup.records_before_release_1_2 as table public.records;
-
--- the first run fills in the groups; a later run must not put people back
-create temp table first_run on commit drop as select to_regclass('public.groups') is null as yes;
+alter table backup.members_before_release_1_2 enable row level security;
+alter table backup.records_before_release_1_2 enable row level security;
 
 -- 5. GROUPS: who sees which server -------------------------------------------
 -- A group opens one or both servers to the people in it. Someone in no group sees no guild data. The owner always sees everything.
@@ -146,12 +145,12 @@ alter table public.records disable trigger stamp;
 update public.records set server = s from (select coll c, id i, replace(public.record_server(coll, id, data), 'Mixed', 'None') s from public.records) x
   where coll = c and id = i and server = 'None' and s <> 'None';
 -- Name corrections never said which server they are for: look for either name in what is saved for each server
-create temp table seen on commit drop as
+with seen as (
   select distinct srv, lower(trim(regexp_replace(n, '\[[^]]*\]', '', 'g'))) name, lower(substring(n from '\[([^]]+)\]')) tag from (
     select data ->> 'srv' srv, data ->> 'name' n from public.records where coll = 'tech' and not deleted
     union all select data ->> 'srv', e.value ->> 0 from public.records, jsonb_each(case when jsonb_typeof(data -> 'm') = 'object' then data -> 'm' else '{}' end) e where coll = 'tflv' and not deleted
     union all select 'Cosmos', e.value ->> 1 from public.records, jsonb_array_elements(case when jsonb_typeof(data -> 'ev') = 'array' then data -> 'ev' else '[]' end) e where coll = 'days' and not deleted) q
-  where n is not null and srv in ('Cosmos','Altair');
+  where n is not null and srv in ('Cosmos','Altair'))
 update public.records r set server = case when x.n > 1 then 'Any' else x.s end from (
   select r.id i, count(distinct s.srv) n, min(s.srv) s from public.records r join seen s
     on (case when r.data ->> 'kind' = 'guild' then s.tag else s.name end) in (lower(r.data ->> 'from'), lower(r.data ->> 'to')) where r.coll = 'rename' group by r.id) x
@@ -159,10 +158,16 @@ update public.records r set server = case when x.n > 1 then 'Any' else x.s end f
 alter table public.records enable trigger stamp;
 update public.record_history h set server = r.server from public.records r where r.coll = h.coll and r.id = h.id and h.server = 'None' and r.server <> 'None';
 
-insert into public.groups(name, servers) select n, array[s] from (values ('Cosmos guild','Cosmos'), ('Altair guild','Altair')) v(n, s) where (select yes from first_run);
-insert into public.group_members(group_id, user_id) select g.id, m.user_id from public.groups g, public.members m
-  where (select yes from first_run) and m.role in ('member','admin','officer') on conflict do nothing;
+-- With no groups yet, everyone already in goes into both. Once there are groups, running this again leaves them alone.
+do $$
+begin
+  if not exists (select 1 from public.groups) then
+    insert into public.groups(name, servers) values ('Cosmos guild', '{Cosmos}'), ('Altair guild', '{Altair}');
+    insert into public.group_members(group_id, user_id) select g.id, m.user_id from public.groups g, public.members m where m.role in ('member','admin','officer');
+  end if;
+end $$;
 commit;
 
--- What you should see: each kind of server label with how many saved items have it. "None" is seen only by people in both servers.
-select server, count(*) as items from public.records where not deleted group by server order by server;
+-- What you should see: each group with its people, then each server label with how many saved items have it. "None" is seen only by people in both servers.
+select 'Group: ' || g.name as what, count(m.user_id) as how_many from public.groups g left join public.group_members m on m.group_id = g.id group by g.name
+union all select 'Saved for: ' || server, count(*) from public.records where not deleted group by server order by 1;

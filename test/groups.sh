@@ -20,10 +20,13 @@ insert into records(coll,id,data) values
 update records set data=data||'{"n":2}' where id='Altair|cedar';
 S
 was=$($P -c "select md5(string_agg(coll||id||data::text||updated_at::text,'' order by coll,id)) from records")
-out=$($P -f db/release-1.2.sql 2>&1); check "Altair|8
-Any|1
-Cosmos|6
-None|1" $? "$out" "release-1.2.sql"
+[ -n "$2" ] && { $P -f "$2" 2>&1 | tail -1; }
+out=$($P -f db/release-1.2.sql 2>&1); check "Group: Altair guild|5
+Group: Cosmos guild|5
+Saved for: Altair|8
+Saved for: Any|1
+Saved for: Cosmos|6
+Saved for: None|1" $? "$out" "release-1.2.sql"
 is "select md5(string_agg(coll||id||data::text||updated_at::text,'' order by coll,id)) from records" "$was"
 is "select string_agg(id||'='||server,' ' order by id collate \"C\") from records where coll='rename'" "guild|oak=Altair player|both=Any player|nobody=None player|old cedar=Altair player|ticker man=Cosmos player|vega=Cosmos"
 is "select server from record_history" Altair
