@@ -10,7 +10,7 @@
   const day = t => { const n = Math.round((noon(t) - noon(Date.now())) / 864e5); return n === 0 ? 'today' : n === 1 ? 'tomorrow' : n === -1 ? 'yesterday' : new Date(t).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }); };
   const time = (t, secs = true) => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', ...(secs ? { second: '2-digit' } : {}) });
   const view = () => { try { return localStorage.getItem(KEY) === 'time' ? 'time' : 'list'; } catch (e) { return 'list'; } };
-  let landedOpen = false, drawn = '', facts = new Map();
+  let drawn = '', facts = new Map();
 
   // what the attack's own page works out: the real landing once the fleets are on their way, and the threats. Kept for a moment, because the list redraws often.
   function look(q) {
@@ -21,6 +21,7 @@
   }
   const stealth = srv => { const v = window.AEPP_PAGE ? AEPP_PAGE.stealth(srv) : ''; return v != null && v !== ''; };
   const word = v => String(v || '').trim().toLowerCase();
+  // 'todo' can't launch yet and shows under Not active. 'done' has landed: it stays saved and leaves the page.
   function stage(q, now) {
     const f = look(q) || {}, inc = q.incoming || [], sent = r => inc.some(i => r.fleet ? word(i.fleet) === word(r.fleet) : r.from && word(i.from) === word(r.from));
     const main = q.rows.filter(r => r.role !== 'rec'), rec = q.rows.filter(r => r.role === 'rec'), land = f.land || q.land || 0, last = rec.some(r => r.launch) ? Math.max(land, q.landRec || 0) : land;
@@ -38,7 +39,7 @@
     const { q } = a, id = esc(q.id), open = a.is === 'todo' ? 'edit' : 'look';
     const first = a.is === 'next' ? [`Launch ${esc(time(a.next.launch))}`, `${esc(day(a.next.launch))}, in ${count(a.next.launch)}`]
       : a.is === 'way' ? [a.sent ? 'On its way' : 'Launch times passed', a.sent ? 'seen on your Fleets page' : 'not seen on your Fleets page yet']
-      : a.is === 'todo' ? [esc(todo(a)), ''] : a.is === 'off' ? ['Left out of Events', ''] : [`Landed ${esc(time(a.land))}`, esc(day(a.land))];
+      : a.is === 'todo' ? [esc(todo(a)), ''] : ['Left out of Events', ''];
     const second = a.is === 'next' || a.is === 'way' ? a.land > Date.now() ? [`Lands ${esc(time(a.land))}`, `${esc(day(a.land))}, in ${count(a.land)}`] : [`Landed ${esc(time(a.land))}`, 'recyclers still to land'] : ['', ''];
     const live = a.is === 'next' || a.is === 'way';
     const third = [esc(fleets(a)), live && a.blank ? `<span class="at-warn">${many(a.blank, 'fleet')} without a travel time</span>` : live ? a.threats == null ? (stealth(q.srv) ? 'threats show once its size is known' : 'threats need your Stealth level') : a.threats ? `<span class="at-bad">${many(a.threats, 'threat')}</span>` : 'no threats seen' : ''];
@@ -73,11 +74,10 @@ ${l.map(a => { const go = a.q.rows.filter(r => r.launch).map(r => r.launch), sta
     const now = Date.now(), all = window.AEPLANS ? AEPLANS.list().filter(q => q.srv === srv) : [], cur = all.find(q => q.id === sel), v = view(), top = $('ev-plBar'), box = $('ev-plAll');
     top.hidden = !cur; box.hidden = !!cur; if (cur) put(top, bar(cur));
     if (cur || $('ev-planv').hidden) return Infinity;
-    const L = all.map(q => stage(q, now)), of = (s, by) => L.filter(a => a.is === s).sort(by), next = of('next', (a, b) => a.next.launch - b.next.launch), way = of('way', (a, b) => a.last - b.last), done = of('done', (a, b) => b.last - a.last), rest = [group('Needs finishing', of('todo'), place), group('Not active', of('off'), place)].join('');
+    const L = all.map(q => stage(q, now)), of = (s, by) => L.filter(a => a.is === s).sort(by), next = of('next', (a, b) => a.next.launch - b.next.launch), way = of('way', (a, b) => a.last - b.last), rest = group('Not active', [...of('todo'), ...of('off')], place);
     $('ev-plH').textContent = 'Attacks on ' + srv;
     for (const b of $('ev-plSw').children) b.setAttribute('aria-pressed', String(b.dataset.av === v));
-    const html = !L.length ? `<p class="note">No attacks yet on ${esc(srv)}.</p>` : (v === 'time' ? chart([...way, ...next].sort((a, b) => (a.next ? a.next.launch : 0) - (b.next ? b.next.launch : 0) || a.last - b.last), now) : group('Launching next', next, place) + group('On the way', way, place)) + rest
-      + (done.length ? `<details class="at-done"${landedOpen ? ' open' : ''}><summary>Landed (${done.length})</summary>${done.map(a => row(a, place)).join('')}</details>` : '');
+    const html = !L.some(a => a.is !== 'done') ? `<p class="note">No attacks ${L.length ? 'coming up' : 'yet'} on ${esc(srv)}.</p>` : (v === 'time' ? chart([...way, ...next].sort((a, b) => (a.next ? a.next.launch : 0) - (b.next ? b.next.launch : 0) || a.last - b.last), now) : group('Launching next', next, place) + group('On the way', way, place)) + rest;
     if (html !== drawn || !$('ev-plList').firstChild) { drawn = html; $('ev-plList').innerHTML = html; }
     for (const e of $('ev-plList').querySelectorAll('[data-end]')) e.textContent = cd(+e.dataset.end - now);
     return Math.min(Infinity, ...L.filter(a => a.is === 'next' || a.is === 'way').flatMap(a => [a.next && a.next.launch, a.next && a.next.launch - HOT, a.land, a.last]).filter(t => t > now));
@@ -90,7 +90,6 @@ ${l.map(a => { const go = a.q.rows.filter(r => r.launch).map(r => r.launch), sta
   }
   document.addEventListener('DOMContentLoaded', () => {
     $('ev-plSw').addEventListener('click', e => { const b = e.target.closest('[data-av]'); if (!b) return; try { localStorage.setItem(KEY, b.dataset.av); } catch (x) { /* storage full */ } AEPLANS.redraw(); });
-    $('ev-plList').addEventListener('toggle', e => { if (e.target.matches('.at-done')) landedOpen = e.target.open; }, true);
   });
   G.attacks = { draw, back };
 })();

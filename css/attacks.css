@@ -14,8 +14,8 @@
 .at-row.hot{border-left-color:var(--pink)}
 .at-row.hot .at-f>div:first-child b,.at-bad{color:var(--pink)}
 .at-row.todo{border-left-color:#f5c84c}.at-warn{color:#f5c84c}
-.at-row:is(.off,.done){border-left-color:var(--line)}
-.at-row:is(.off,.done) .at-f{opacity:.75}
+.at-row.off{border-left-color:var(--line)}
+.at-row.off .at-f{opacity:.75}
 .at-f{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 14px;font-variant-numeric:tabular-nums}
 .at-f b{font-weight:600}
 .at-f>div:empty{visibility:hidden}
@@ -25,13 +25,11 @@
 .at-b{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end}
 #tab-ev .at-b button{min-height:36px;padding:0 12px;font-size:14px}
 #tab-ev :is(.at-b,.at-bar0) label.on{display:flex;gap:6px;align-items:center;min-height:36px;margin:0;font-weight:600;cursor:pointer}
-#ev-plList .at-done{margin-top:14px}
-#tab-ev :is(.at-done,.at-how,#ev-plPlaces)>summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:32px;line-height:32px}
-#tab-ev :is(.at-done,.at-how,#ev-plPlaces)>summary{display:block;list-style:none}
-#tab-ev :is(.at-done,.at-how,#ev-plPlaces)>summary::-webkit-details-marker{display:none}
-#tab-ev :is(.at-done,.at-how,#ev-plPlaces)>summary::before{content:"\25b8";display:inline-block;width:1.1em;color:var(--sky)}
-#tab-ev :is(.at-done,.at-how,#ev-plPlaces)[open]>summary::before{content:"\25be"}
-#tab-ev .at-done>summary{margin-bottom:8px}
+#tab-ev :is(.at-how,#ev-plPlaces)>summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:32px;line-height:32px}
+#tab-ev :is(.at-how,#ev-plPlaces)>summary{display:block;list-style:none}
+#tab-ev :is(.at-how,#ev-plPlaces)>summary::-webkit-details-marker{display:none}
+#tab-ev :is(.at-how,#ev-plPlaces)>summary::before{content:"\25b8";display:inline-block;width:1.1em;color:var(--sky)}
+#tab-ev :is(.at-how,#ev-plPlaces)[open]>summary::before{content:"\25be"}
 #tab-ev .at-how{margin-top:14px}#tab-ev .at-how>summary{color:var(--sky);font-size:15px}
 #tab-ev #ev-plPlaces>summary h2{display:inline;margin:0}
 #tab-ev #ev-plPlaces[open]>summary{margin-bottom:10px}
