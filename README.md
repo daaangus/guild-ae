@@ -5,6 +5,10 @@ Shared Astro Empires tools for one guild. The page is static and runs on GitHub 
 - `db/setup.sql`: tables and access rules. Run it in Supabase's SQL Editor. It is safe to run again.
 - `db/make-owner.sql`: run once, after the owner's first sign-in.
 - `js/config.js`: the Supabase address and publishable key. Both are public values. Never put a secret key in this repository.
+- `index.html`, `js/guild.js`: sign-in, approval and the Members page.
+- `tools.html`, `js/tools/`: the tools. These are built by `build/build.js` from the source page, so change the source and build again instead of editing them.
+- `js/store.js`: where the tools save, and which data is shared or private. `js/open.js` starts the tools once a member is approved.
+- `vendor/`: PDF reading and picture making libraries.
 - `test/`: checks of the access rules and screens against a local Postgres database.
 
 Shared guild intel goes in the `records` table. Attack plans, Execute items and each member's own pages go in `private_records`, which only that member can read.

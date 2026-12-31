@@ -1,0 +1,359 @@
+// Where the tools save. Guild data goes to the shared table one row per item, so two people
+// saving at once can't erase each other. Everything else goes to the member's private table.
+(() => {
+  const PAGE = 1000, POLL = 60000, RETRY = 30000;
+  // browser copies of things the database holds: cleared at the start so the database always wins
+  const COPIES = ['ae-renames-1', 'cosmos-tz-events-1', 'cosmos-tz-sleepnames', 'ae-techlist-1', 'ae-techchecks-1', 'ae-autoscout-settings-2',
+    'ae-autoscout-log', 'ae-autoscout-warps', 'ae-autoscout-killed', 'ae-trade-sliders-1', 'ae-trade-sliders-2', 'ae-events-1', 'ae-events-2',
+    'ae-events-prefs', 'ae-targets-1', 'ae-battlereports-1', 'ae-invasion'];
+  const SKIP = ['ae-tools-tab', 'ae-mode-last'];           // where you were on this device
+  const DROP = ['eventsTimers'];                           // only an outside timer check ever read this
+  const sb = window.supabase.createClient(window.GUILD.url, window.GUILD.key, { auth: { flowType: 'pkce' } });
+  const copy = v => v === undefined ? undefined : JSON.parse(JSON.stringify(v));
+  const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+  const canon = v => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(i => [i, x[i]])) : x);
+  const same = (a, b) => canon(a) === canon(b);
+  const K = (coll, id) => coll + '\n' + id, unK = k => { const i = k.indexOf('\n'); return [k.slice(0, i), k.slice(i + 1)]; };
+  const err = (code, message) => Object.assign(new Error(message || code), { code });
+  let uid = null, me = null, members = [], queueKey = '';
+  const rows = new Map();      // every shared row, as the database last gave it
+  const priv = new Map();      // this member's private documents
+  const given = new Map();     // per document: the items as the page last had them
+  let queue = new Map(), flushing = null, lastPriv = '', ready = false;
+  const officer = () => me && (me.role === 'owner' || me.role === 'officer');
+  const live = coll => [...rows.values()].filter(r => r.coll === coll && !r.deleted);
+
+  // ---- how two versions of the same item combine: the newer reading wins, per tech level where there are several
+  const newer = f => (a, b) => (f(b) || 0) >= (f(a) || 0) ? b : a;
+  const MERGE = {
+    tech(a, b) {
+      const o = { ...b, t: { ...obj(a.t) } };
+      for (const [n, x] of Object.entries(obj(b.t))) if (!o.t[n] || String(x.w) >= String(o.t[n].w)) o.t[n] = x;
+      if (a.p && (!b.p || String(a.p.w) > String(b.p.w))) o.p = a.p;
+      return o;
+    },
+    tfgal: newer(x => x.d && x.d.at), tfbase: newer(x => x.d && x.d.at), tffleet: newer(x => x.d && x.d.at),
+    landings: (a, b) => b, warps: newer(x => x.updated), killed: newer(x => x.at),
+    // one row per member for the two big lists
+    days: (a, b) => ({ ...b, ev: union(a.ev, b.ev) }),
+    tflv: (a, b) => ({ ...b, m: maps(a.m, b.m, lvl) }),
+    tfbe: (a, b) => ({ ...b, m: maps(a.m, b.m, (x, y) => (+y[2] || 0) >= (+x[2] || 0) ? y : x) }),
+  };
+  const union = (a, b) => { const m = new Map(); for (const e of [...(a || []), ...(b || [])]) m.set(JSON.stringify(e), e); return [...m.values()]; };
+  const maps = (a, b, f) => { const o = { ...obj(a) }; for (const [k, v] of Object.entries(obj(b))) o[k] = o[k] ? f(o[k], v) : v; return o; };
+  // [name, level, last change, economy, level read at]
+  const lvl = (a, b) => {
+    const [o, n] = (+b[2] || 0) >= (+a[2] || 0) ? [a, b] : [b, a], r = n.slice();
+    if (o[1] != null && (r[1] == null || (+o[4] || 0) > (+r[4] || 0))) { r[1] = o[1]; r[4] = o[4]; }
+    if (r[3] == null) r[3] = o[3];
+    return r;
+  };
+
+  // ---- the member's own bases and fleets stay private
+  const COORD = /\b[A-Z]\d{2}:\d{2}:\d{2}:\d{2}\b/g;
+  function mine() {
+    const locs = new Set(), names = new Set(), nm = s => String(s || '').replace(/\[[^\]]*\]/g, '').trim().toLowerCase();
+    for (const x of Object.values(obj(obj(priv.get('events')).servers))) for (const m of String(x && x.emp && x.emp.raw || '').matchAll(COORD)) locs.add(m[0]);
+    for (const x of Object.values(obj(obj(priv.get('targets')).servers))) if (nm(x && x.me)) names.add(nm(x.me));
+    if (nm(obj(priv.get('invasion')).me)) names.add(nm(priv.get('invasion').me));
+    return { base: (loc, b) => locs.has(loc) || names.has(nm(b && b.owner)), fleet: (loc, f) => locs.has(loc) || names.has(nm(f && f.player)) };
+  }
+
+  // ---- documents that mix many people's items: take apart when saving, put together when loading
+  // split(doc) gives {items: Map(row key -> data), rest: what stays private}; join() is the reverse
+  const DOCS = {
+    renames: {
+      split(v) { const m = new Map(); for (const r of v.list || []) m.set(K('rename', r.kind + '|' + String(r.from).toLowerCase()), r); return { items: m }; },
+      join() { const l = live('rename').map(r => r.data).sort((a, b) => a.at - b.at); return l.length ? { list: l } : null; },
+    },
+    techList: {
+      split(v) {
+        const m = new Map();
+        for (const [srv, S] of Object.entries(obj(v.servers))) for (const [key, x] of Object.entries(obj(S))) m.set(K('tech', srv + '|' + key), { srv, key, name: x.name, t: x.t, ...(x.p ? { p: x.p } : {}) });
+        return { items: m, rest: { v: v.v, cur: v.cur, sort: v.sort } };
+      },
+      join(rest) {
+        const l = live('tech'); if (!l.length && !rest) return null;
+        const servers = {};
+        for (const { data: d } of l) (servers[d.srv] = servers[d.srv] || {})[d.key] = { name: d.name, t: d.t, ...(d.p ? { p: d.p } : {}) };
+        return { v: 1, ...obj(rest), servers, savedAt: Date.now() };
+      },
+      // a player filed under an old name moves to the new one when the page loads: that isn't a deletion
+      moved: d => !!(window.AEN && AEN.who(d.name) && AEN.who(d.name) !== d.key),
+    },
+    events: {
+      split(v) {
+        const m = new Map(), rest = copy(v);
+        for (const [srv, x] of Object.entries(obj(rest.servers))) {
+          for (const [loc, b] of Object.entries(obj(x.bonus))) if (b && (b.jg || b.wh || b.lc || b.t)) m.set(K('gate', srv + '|' + loc), { srv, loc, b });
+          delete x.bonus;
+        }
+        return { items: m, rest };
+      },
+      join(rest) {
+        const l = live('gate'); if (!l.length && !rest) return null;
+        const v = { servers: {}, cur: '', ...copy(obj(rest)), savedAt: Date.now() };
+        for (const { data: d } of l) { const x = v.servers[d.srv] = v.servers[d.srv] || {}; (x.bonus = x.bonus || {})[d.loc] = d.b; }
+        return v;
+      },
+    },
+    targets: {
+      split(v) {
+        const m = new Map(), rest = copy(v), own = mine();
+        for (const [srv, x] of Object.entries(obj(rest.servers))) {
+          const bi = {}, fi = {};
+          for (const [loc, d] of Object.entries(obj(x.bi))) if (own.base(loc, d)) bi[loc] = d; else m.set(K('tfbase', srv + '|' + loc), { srv, loc, d });
+          for (const [loc, F] of Object.entries(obj(x.fi))) for (const [p, d] of Object.entries(obj(F))) if (own.fleet(loc, d)) (fi[loc] = fi[loc] || {})[p] = d; else m.set(K('tffleet', srv + '|' + loc + '|' + p), { srv, loc, p, d });
+          for (const [k, r] of Object.entries(obj(x.be))) m.set(K('=tfbe', srv + '|' + k), r);
+          x.bi = bi; x.fi = fi; delete x.be; delete x.lv; delete x.gals; delete x.galKeys;
+        }
+        return { items: m, rest };
+      },
+      join(rest) {
+        const v = { servers: {}, cur: '', ...copy(obj(rest)), split: 1, savedAt: Date.now() }; let any = !!rest;
+        const S = n => { any = true; return v.servers[n] = v.servers[n] || {}; };
+        for (const { data: { srv, loc, d } } of live('tfbase')) { const x = S(srv), b = x.bi = x.bi || {}; if (!b[loc] || b[loc].at < d.at) b[loc] = d; }
+        for (const { data: { srv, loc, p, d } } of live('tffleet')) { const x = S(srv), f = x.fi = x.fi || {}, l = f[loc] = f[loc] || {}; if (!l[p] || l[p].at < d.at) l[p] = d; }
+        for (const [srv, m] of Object.entries(perServer('tfbe'))) S(srv).be = m;
+        for (const { data: { srv, gal } } of live('tfgal')) { const x = S(srv); x.galKeys = [...new Set([...(x.galKeys || []), gal])]; }
+        for (const srv of Object.keys(perServer('tflv'))) S(srv);
+        return any ? v : null;
+      },
+    },
+  };
+  // lists made of one row per member: newest entry per name
+  const perServer = coll => { const o = {}; for (const { data: d } of live(coll)) o[d.srv] = MERGE[coll]({ m: o[d.srv] }, { m: d.m }).m; return o; };
+
+  // ---- the queue: every change waits here (and in this browser) until the database has it
+  let keepT = 0;
+  const keepQueue = () => { clearTimeout(keepT); keepT = setTimeout(storeQueue, 30); };
+  const storeQueue = () => { clearTimeout(keepT); try { if (queue.size) localStorage.setItem(queueKey, JSON.stringify([...queue])); else localStorage.removeItem(queueKey); } catch (e) { /* storage full: the change still waits in memory */ } };
+  function want(k, change) { queue.set(k, change); keepQueue(); }
+  const take = r => { rows.set(K(r.coll, r.id), r); cachePut([r]); return r; };
+  const COLS = 'coll,id,data,deleted,added_by,updated_by,updated_at';
+  const ok = ({ data, error, status }) => { if (error) throw Object.assign(err('unavailable', error.message), { refused: status >= 400 && status < 500 && ![401, 408, 429].includes(status) }); return data; };
+  async function flush() {
+    if (flushing) { await flushing.catch(() => {}); if (!queue.size) return; }
+    if (flushing) return flush();
+    flushing = (async () => {
+      const work = [...queue], fresh = [], rest = [], mineToo = [];
+      for (const [k, c] of work) (c.private ? mineToo : !c.del && !rows.has(k) ? fresh : rest).push([k, c]);
+      const done = (k, c) => { if (queue.get(k) === c) queue.delete(k); };
+      let bad = null;
+      const guard = async (list, f) => { try { await f(); } catch (e) { bad = bad || e; if (e.refused) for (const [k, c] of list) done(k, c); } };
+      // private documents: this member is the only writer
+      for (const [k, c] of mineToo) await guard([[k, c]], async () => {
+        const id = unK(k)[1], coll = 'doc';
+        ok(c.del ? await sb.from('private_records').delete().eq('coll', coll).eq('id', id) : await sb.from('private_records').upsert({ user_id: uid, coll, id, data: c.data }, { onConflict: 'user_id,coll,id' }));
+        done(k, c);
+      });
+      // new shared items, many at a time; any that someone else added first go through the careful path below
+      let batch = [], size = 0; const batches = [batch];
+      for (const x of fresh) { const n = JSON.stringify(x[1].data).length; if (batch.length >= 200 || size + n > 1e6) { batches.push(batch = []); size = 0; } batch.push(x); size += n; }
+      for (const b of batches) if (b.length) await guard(b, async () => {
+        const got = ok(await sb.from('records').upsert(b.map(([k, c]) => { const [coll, id] = unK(k); return { coll, id, data: c.data }; }), { onConflict: 'coll,id', ignoreDuplicates: true }).select(COLS));
+        for (const r of got) take(r);
+        for (const [k, c] of b) if (rows.has(k)) done(k, c); else rest.push([k, c]);
+      });
+      // items that already exist: combine with what is there, and only write if nobody changed it meanwhile
+      const one = async ([k, c]) => guard([[k, c]], async () => {
+        const [coll, id] = unK(k);
+        for (let n = 0; n < 8; n++) {
+          let r = rows.get(k);
+          if (!r || n) { const got = ok(await sb.from('records').select(COLS).eq('coll', coll).eq('id', id)); r = got[0] && take(got[0]); }
+          if (!r) { if (c.del) break; const got = ok(await sb.from('records').upsert({ coll, id, data: c.data }, { onConflict: 'coll,id', ignoreDuplicates: true }).select(COLS)); if (got[0]) { take(got[0]); break; } continue; }
+          const next = c.del ? { deleted: true } : { data: r.deleted || !MERGE[coll] ? c.data : MERGE[coll](r.data, c.data), deleted: false };
+          if (c.del ? r.deleted : !r.deleted && same(next.data, r.data)) break;
+          const got = ok(await sb.from('records').update(next).eq('coll', coll).eq('id', id).eq('updated_at', r.updated_at).select(COLS));
+          if (got[0]) { take(got[0]); break; }
+          if (n === 7) throw err('unavailable', 'busy');
+        }
+        done(k, c);
+      });
+      const line = rest.slice(); await Promise.all(Array.from({ length: 6 }, async () => { while (line.length) await one(line.shift()); }));
+      keepQueue();
+      if (bad) throw bad;
+    })();
+    try { await flushing; unsaved(false); } catch (e) { unsaved(!e.refused); throw e; } finally { flushing = null; }
+  }
+
+  // ---- saving a document the page hands over
+  function saveDoc(name, value) {
+    const D = DOCS[name], now = D.split(copy(value)), was = given.get(name) || new Map(), mineRows = {}; let kept = 0;
+    if (now.rest) savePrivate(name, now.rest);
+    for (const [k, d] of now.items) if (!was.has(k) || !same(was.get(k), d)) { if (k[0] === '=') { const [c, i] = unK(k); (mineRows[c.slice(1)] = mineRows[c.slice(1)] || []).push([i, d]); } else want(k, { data: d }); }
+    const gone = [...was.keys()].filter(k => !now.items.has(k)), big = gone.filter(k => k[0] === '=');
+    for (const [coll, l] of Object.entries(mineRows)) addMine(coll, l);
+    if (big.length && big.length === [...was.keys()].filter(k => k[0] === '=').length) clearLists();
+    const some = gone.filter(k => k[0] !== '=' && !(D.moved && D.moved(was.get(k))));
+    // the page never deletes this many at once, so a list this short means something went wrong: keep them all
+    if (some.length > 25) kept = some.length; else for (const k of some) if (!remove(k, name === 'targets')) kept++;
+    given.set(name, now.items);
+    if (kept) tell('Only an officer can delete what someone else added. It comes back when you refresh.');
+  }
+  // this member's own row in a list kept per member
+  function addMine(coll, list) {
+    const by = {}; for (const [i, d] of list) { const n = i.indexOf('|'); (by[i.slice(0, n)] = by[i.slice(0, n)] || {})[i.slice(n + 1)] = d; }
+    for (const [srv, m] of Object.entries(by)) { const k = K(coll, srv + '|' + uid), q = queue.get(k); want(k, { data: MERGE[coll]({ srv, m: q && q.data ? q.data.m : {} }, { srv, m }) }); }
+  }
+  function clearLists() { if (officer()) for (const c of ['tflv', 'tfbe']) for (const r of live(c)) want(K(r.coll, r.id), { del: 1 }); else tell('Only an officer can delete the guild\u2019s saved rankings.'); }
+  function remove(k, quiet) {
+    const r = rows.get(k);
+    if (!r) { queue.delete(k); keepQueue(); return true; }
+    if (r.deleted) return true;
+    if (r.added_by !== uid && !officer()) return !!quiet && mineNow(k);
+    want(k, { del: 1 }); return true;
+  }
+  const mineNow = k => { const r = rows.get(k), o = mine(); return r.coll === 'tfbase' ? o.base(r.data.loc, r.data.d) : r.coll === 'tffleet' && o.fleet(r.data.loc, r.data.d); };
+  function savePrivate(path, value) { if (same(priv.get(path), value)) return; priv.set(path, copy(value)); want('~' + K('doc', path), { private: 1, data: priv.get(path) }); }
+
+  // ---- lists of documents
+  const LISTS = {
+    // one row per member per day, so nobody's paste replaces another's
+    days: {
+      all() { const m = {}; for (const { data: d } of live('days')) m[d.day] = union(m[d.day], d.ev); return Object.entries(m).map(([id, ev]) => [id, { ev }]); },
+      set(id, v) {
+        const had = new Set(live('days').filter(r => r.data.day === id).flatMap(r => r.data.ev.map(e => JSON.stringify(e)))), ev = (v.ev || []).filter(e => !had.has(JSON.stringify(e)));
+        const k = K('days', id + '|' + uid), q = queue.get(k); if (ev.length) want(k, { data: { day: id, ev: union(q && q.data && q.data.ev, ev) } });
+      },
+      del(id) { for (const r of live('days')) if (r.data.day === id && !remove(K('days', r.id))) tell('Only an officer can delete what someone else added.'); },
+    },
+    techchecks: {
+      all() {
+        const m = {};
+        for (const { data: d } of live('techcheck')) { const x = m[d.doc] = m[d.doc] || { v: 1, srv: d.srv, key: d.key, name: d.name, c: {} }; x.c[d.rid] = d.h; }
+        return Object.entries(m);
+      },
+      set(id, v) { for (const [rid, h] of Object.entries(obj(v.c))) this.one(id, v, rid, h); },
+      one(id, v, rid, h) { const k = K('techcheck', id + '|' + rid); if (h) want(k, { data: { doc: id, srv: v.srv, key: v.key, name: v.name, rid, h } }); else if (!remove(k)) tell('Only an officer can delete what someone else added. It comes back when you refresh.'); },
+      update(id, v) { const o = live('techcheck').find(r => r.data.doc === id); if (!o) throw err('invalid_argument', 'no such document'); this.set(id, { srv: o.data.srv, key: o.data.key, name: v.name, c: v.c }); },
+      del(id) { let no = 0; for (const r of live('techcheck')) if (r.data.doc === id && !remove(K('techcheck', r.id))) no++; if (no) tell('Only an officer can delete what someone else added. It comes back when you refresh.'); },
+    },
+    tfgals: {
+      all() { const m = {}; for (const { data: { srv, gal, kind, d } } of live('tfgal')) { const x = m[srv + '-' + gal] = m[srv + '-' + gal] || { v: 1, srv, gal, G: {} }; x.G[kind] = d; } return Object.entries(m); },
+      set(id, v) { for (const kind of ['b', 'f']) { const d = v.G && v.G[kind], k = K('tfgal', id + '-' + kind), r = rows.get(k); if (d && !(r && !r.deleted && same(r.data.d, d))) want(k, { data: { srv: v.srv, gal: v.gal, kind, d } }); } },
+    },
+    tflv: {
+      all() { return Object.entries(perServer('tflv')).map(([srv, m]) => [srv, { v: 1, srv, lv: { at: Math.max(0, ...Object.values(m).map(r => +r[2] || 0)), m } }]); },
+      set(id, v) { const was = given.get('tflv/' + id) || {}, m = obj(v.lv && v.lv.m); addMine('tflv', Object.entries(m).filter(([k, r]) => !same(was[k], r)).map(([k, r]) => [v.srv + '|' + k, r])); if (!Object.keys(m).length && Object.keys(was).length) clearLists(); given.set('tflv/' + id, copy(m)); },
+    },
+  };
+  // plain lists: one row per document
+  const plain = (coll, keep = () => true) => ({
+    all: () => live(coll).filter(r => keep(r.data)).map(r => [r.id, r.data]),
+    set(id, v) { want(K(coll, id), { data: v }); },
+    del(id) { if (!remove(K(coll, id))) tell('Only an officer can delete what someone else added. It comes back when you refresh.'); },
+  });
+  LISTS.battlereports = plain('battlereports');
+  LISTS.landings = plain('landings', d => d.t > Date.now() - 3 * 864e5);
+  LISTS.warps = plain('warps'); LISTS.killed = plain('killed');
+  // galaxies removed on the page show up as missing from the target finder's own list
+  function galaxies(v) {
+    const was = given.get('gals') || new Set(), now = new Set(); for (const [srv, x] of Object.entries(obj(v.servers))) for (const g of x.galKeys || []) now.add(srv + '-' + g);
+    for (const g of was) if (!now.has(g)) for (const s of ['b', 'f']) if (!remove(K('tfgal', g + '-' + s))) tell('Only an officer can delete what someone else added. It comes back when you refresh.');
+    given.set('gals', now);
+  }
+
+  // ---- what the tools call
+  const snap = (id, v) => ({ id, exists: v != null, data: () => copy(v) });
+  const send = () => flush();
+  function doc(path) {
+    const p = String(path).replace(/^data\/users\/[^/]+\//, ''), m = p.match(/^lists\/([^/]+)\/(.+)$/), L = m && LISTS[m[1]], id = m ? m[2] : p;
+    if (L) return {
+      id, get: async () => { const f = L.all().find(x => x[0] === id); return snap(id, f ? f[1] : null); },
+      set: async v => { L.set(id, copy(v)); await send(); },
+      update: async v => { if (!L.update) throw err('unimplemented'); L.update(id, copy(v)); await send(); },
+      delete: async () => { L.del(id); await send(); },
+    };
+    const D = DOCS[p];
+    return {
+      id,
+      async get() {
+        if (!D) return snap(id, priv.get(p));
+        const v = D.join(priv.get(p)); given.set(p, v ? D.split(copy(v)).items : new Map());
+        if (p === 'targets') { given.set('gals', new Set()); if (v) galaxies(v); for (const [k, x] of LISTS.tflv.all()) given.set('tflv/' + k, x.lv.m); }
+        return snap(id, v);
+      },
+      async set(v) { if (DROP.includes(p)) return; if (D) { if (p === 'targets') galaxies(v); saveDoc(p, v); } else savePrivate(p, v); await send(); },
+      async delete() { priv.delete(p); want('~' + K('doc', p), { private: 1, del: 1 }); await send(); },
+    };
+  }
+  const collection = path => { const c = String(path).split('/').pop(), L = LISTS[c]; if (!L) throw err('unimplemented', c); return { doc: id => doc('lists/' + c + '/' + id), get: async () => ({ docs: L.all().map(([i, v]) => snap(i, v)), metadata: { fromCache: false } }) }; };
+  window.claude = { use: async n => n === 'db' ? { doc, collection } : n === 'user' ? { id: async () => uid } : null };
+
+  // ---- a copy of the shared rows in this browser, so each visit only downloads what changed
+  let idb = null;
+  const openCache = () => new Promise(res => { try { const q = indexedDB.open('guild-ae', 1); q.onupgradeneeded = () => q.result.createObjectStore('rows'); q.onsuccess = () => res(q.result); q.onerror = q.onblocked = () => res(null); } catch (e) { res(null); } });
+  const cacheAll = () => new Promise(res => { if (!idb) return res([]); const q = idb.transaction('rows').objectStore('rows').getAll(); q.onsuccess = () => res(q.result); q.onerror = () => res([]); });
+  function cachePut(l) { if (!idb || !l.length) return; try { const s = idb.transaction('rows', 'readwrite').objectStore('rows'); for (const r of l) s.put(r, K(r.coll, r.id)); } catch (e) { /* the cache is only a shortcut */ } }
+  async function pull() {
+    // a minute of overlap catches saves that were still finishing last time
+    let from = ''; for (const r of rows.values()) if (r.updated_at > from) from = r.updated_at;
+    if (from) from = new Date(Date.parse(from) - 60000).toISOString();
+    const news = [];
+    for (;;) {
+      let q = sb.from('records').select(COLS).order('updated_at').order('coll').order('id').limit(PAGE); if (from) q = q.gte('updated_at', from);
+      const got = ok(await q), add = got.filter(r => { const o = rows.get(K(r.coll, r.id)); return !o || Date.parse(o.updated_at) < Date.parse(r.updated_at) || (o.updated_at !== r.updated_at && o.updated_at < r.updated_at); });
+      for (const r of add) rows.set(K(r.coll, r.id), r);
+      cachePut(add); news.push(...add);
+      const last = got.length && got[got.length - 1].updated_at;
+      if (got.length < PAGE || last === from) return news;
+      from = last;
+    }
+  }
+
+  // ---- choices the page keeps only in the browser follow the member through their private table
+  const ours = k => /^(ae-|cosmos-tz-)/.test(k), local = () => { const o = {}; for (const k of Object.keys(localStorage)) if (ours(k) && !COPIES.includes(k) && !SKIP.includes(k)) o[k] = localStorage.getItem(k); return o; };
+  function saveChoices() { const v = local(), j = canon(v); if (j === lastPriv) return; lastPriv = j; savePrivate('browser', v); flush().catch(() => {}); }
+
+  // ---- messages
+  let bar = null;
+  const note = (id, text, label, act) => {
+    bar = bar || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'gnote' })); bar.setAttribute('role', 'status');
+    let e = bar.querySelector('[data-n="' + id + '"]'); if (!text) { if (e) e.remove(); return; }
+    if (!e) { e = document.createElement('p'); e.dataset.n = id; bar.append(e); }
+    e.textContent = text; if (label) { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = act; e.append(b); }
+  };
+  let tellT = 0; const tell = t => { note('tell', t); clearTimeout(tellT); tellT = setTimeout(() => note('tell'), 8000); };
+  let unsavedT = 0; const unsaved = on => { note('unsaved', on ? 'Not saved to the guild yet. It keeps trying, and your changes wait in this browser.' : ''); clearTimeout(unsavedT); if (on) unsavedT = setTimeout(() => flush().catch(() => {}), RETRY); };
+
+  async function poll() {
+    if (document.hidden || !ready) return;
+    try { const l = await pull(); if (l.some(r => r.updated_by !== uid)) note('new', 'A guildmate added new data.', 'Refresh', async () => { try { saveChoices(); await flush(); } catch (e) { /* waits in this browser */ } location.reload(); }); } catch (e) { /* next time */ }
+  }
+
+  const wipe = window.GUILD.wipe = async () => {
+    clearTimeout(keepT); ready = false;
+    for (const k of Object.keys(localStorage)) if (ours(k) || k.startsWith('guild-')) localStorage.removeItem(k);
+    if (idb) { idb.close(); idb = null; }
+    await new Promise(r => { try { const q = indexedDB.deleteDatabase('guild-ae'); q.onsuccess = q.onerror = q.onblocked = r; } catch (e) { r(); } });
+  };
+
+  window.GUILD.start = async () => {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) return { go: 'login' };
+    uid = session.user.id; queueKey = 'guild-queue-' + uid;
+    members = ok(await sb.from('members').select('user_id,name,role,created_at')); me = members.find(m => m.user_id === uid);
+    if (!me || !['member', 'officer', 'owner'].includes(me.role)) { await wipe(); return { go: 'login' }; }
+    if (localStorage.getItem('guild-user') !== uid) { await wipe(); localStorage.setItem('guild-user', uid); }
+    idb = await openCache();
+    for (const r of await cacheAll()) rows.set(K(r.coll, r.id), r);
+    const privately = async () => { for (let n = 0; ; n += PAGE) { const l = ok(await sb.from('private_records').select('coll,id,data').order('coll').order('id').range(n, n + PAGE - 1)); for (const r of l) priv.set(r.id, r.data); if (l.length < PAGE) return; } };
+    await Promise.all([pull(), privately()]);
+    // changes that never reached the database last time
+    try { queue = new Map(JSON.parse(localStorage.getItem(queueKey) || '[]')); } catch (e) { queue = new Map(); }
+    for (const [k, c] of queue) if (c.private && !c.del) priv.set(unK(k)[1], c.data);
+    if (queue.size) await flush().catch(() => {});
+    for (const k of COPIES) localStorage.removeItem(k);
+    for (const [k, v] of Object.entries(obj(priv.get('browser')))) if (ours(k) && !COPIES.includes(k)) localStorage.setItem(k, v);
+    lastPriv = canon(local());
+    // the newest battle reports, which the page looks up without asking
+    const B = {}; let n = 0; for (const r of live('battlereports').sort((a, b) => b.data.at - a.data.at)) { n += (r.data.text || '').length; if (n > 1.5e6) break; const { v, ...x } = r.data; B[r.id] = { ...x, sync: 1 }; }
+    try { localStorage.setItem('ae-battlereports-1', JSON.stringify(B)); } catch (e) { /* opened one by one instead */ }
+    ready = true; addEventListener('pagehide', storeQueue); setInterval(poll, POLL); setInterval(saveChoices, 5000);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) saveChoices(); else poll(); });
+    addEventListener('online', () => flush().catch(() => {}));
+    return { me, waiting: officer() ? members.filter(m => m.role === 'pending').length : 0, officer: officer() };
+  };
+  window.GUILD.leave = async () => { saveChoices(); try { await flush(); } catch (e) { return false; } return true; };
+})();

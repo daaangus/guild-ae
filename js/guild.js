@@ -1,6 +1,6 @@
-// Sign-in, approval and the Members page.
+// Sign-in, approval and the Members page. The tools themselves are in tools.html.
 (() => {
-  const $ = i => document.getElementById(i), views = ['load', 'login', 'pending', 'removed', 'error', 'tools', 'members'];
+  const $ = i => document.getElementById(i), views = ['load', 'login', 'pending', 'removed', 'error', 'members'];
   const show = v => { for (const x of views) $('v-' + x).hidden = x !== v; };
   const say = t => { $('msg').textContent = t || ''; };
   const fail = t => { $('tabs').hidden = true; $('err').textContent = t; show('error'); };
@@ -29,13 +29,11 @@
   }
   function route() {
     if (!me || !['member', 'officer', 'owner'].includes(me.role)) return;
-    const v = location.hash === '#members' ? 'members' : 'tools';
-    for (const a of $('tabs').children) a.toggleAttribute('aria-current', false);
-    $('tabs').querySelector('[href="#' + v + '"]').setAttribute('aria-current', 'page');
+    if (location.hash === '#out') return;
+    if (location.hash !== '#members') return location.replace('tools.html');
     const n = lead() ? all.filter(m => m.role === 'pending').length : 0;
     $('waiting').hidden = !n; $('waiting').textContent = n; $('waiting').setAttribute('aria-label', n + ' waiting');
-    if (v === 'members') draw();
-    show(v);
+    draw(); show('members');
   }
   function draw() {
     const box = $('list'); box.replaceChildren();
@@ -72,9 +70,16 @@
     const { error } = await sb.auth.signInWithOAuth({ provider: 'discord', options: { redirectTo: location.origin + location.pathname } });
     if (error) say('Discord sign-in did not start: ' + error.message);
   };
-  $('out').onclick = async () => { await sb.auth.signOut({ scope: 'local' }); load(); };
+  // signing out also clears the guild data kept in this browser
+  const leave = async () => {
+    await sb.auth.signOut({ scope: 'local' });
+    for (const k of Object.keys(localStorage)) if (/^(ae-|cosmos-tz-|guild-)/.test(k)) localStorage.removeItem(k);
+    await new Promise(r => { try { const q = indexedDB.deleteDatabase('guild-ae'); q.onsuccess = q.onerror = q.onblocked = r; } catch (e) { r(); } });
+    history.replaceState(null, '', location.pathname); await load();
+  };
+  $('out').onclick = leave;
   $('again').onclick = $('retry').onclick = load;
   addEventListener('hashchange', route);
   const problem = new URLSearchParams(location.search).get('error_description');
-  load().then(() => { if (problem) say('Discord sign-in failed: ' + problem); }).catch(() => fail('Something went wrong while loading. Try again.'));
+  (location.hash === '#out' ? leave() : load()).then(() => { if (problem) say('Discord sign-in failed: ' + problem); }).catch(() => fail('Something went wrong while loading. Try again.'));
 })();
