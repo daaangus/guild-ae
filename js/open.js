@@ -36,10 +36,10 @@
     const o = {
       who: r.me.name, signin: r.me.signin, role: r.me.role, waiting: r.waiting, names, server,
       out: async sure => { if (!await G.leave() && !sure) return false; location.href = './#out'; },
-      page: s => { me.show(s); AEMODE.go(AEMODE.byId('me')); }, admin: () => AEMODE.go(AEMODE.byId('members')),
+      page: () => AEMODE.go(AEMODE.byId('me')), admin: () => AEMODE.go(AEMODE.byId('members')),
     }, draw = G.account(host, o);
     // new names need a reload, because the open Target finder holds its own copy of them
-    const me = G.accountPage({ names, who: r.me.name, signin: r.me.signin, role: r.me.role, save: async v => { await G.setNames(v); await G.leave(); location.reload(); } });
+    G.accountPage({ names, who: r.me.name, signin: r.me.signin, role: r.me.role, save: async v => { await G.setNames(v); await G.leave(); location.reload(); } });
     if (r.lead) adminPage(n => { o.waiting = n; draw(); });
     if (r.me.role === 'owner') groupsPage();
     new MutationObserver(draw).observe(bar, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-pressed', 'hidden'] });

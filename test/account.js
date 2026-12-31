@@ -17,25 +17,24 @@ for(const [w,i] of [[1440,2],[390,3],[320,3],[768,2],[1024,2]]){
   await p.screenshot({path:`/tmp/shots/acct-${w}.png`});assert.equal(await letter(p),'O');await corner(p,w);
   for(const h of ['events','player-profiles','scouts','target-finder','tech-reader','trade-routes','home']){await p.evaluate(h=>{location.hash=h},h);await p.waitForTimeout(120);await p.evaluate(()=>scrollTo(0,600));await corner(p,w);
     const hit=await p.evaluate(()=>{const r=document.getElementById('acct-b').getBoundingClientRect();return !!document.elementFromPoint(r.x+r.width/2,r.y+r.height/2).closest('#acct-b')});assert(hit,'covered on '+h)}
-  await p.click('#acct-b');assert.deepEqual((await items(p)).map(t=>t.replace(/\d+ waiting/,'')),['Cosmos orion '+i,'Altair Vega '+i,...(i===2?['Admin']:[]),'Sign out']);
+  await p.click('#acct-b');assert.deepEqual((await items(p)).map(t=>t.replace(/\d+ waiting/,'')),['Account',...(i===2?['Admin']:[]),'Sign out']);
   const m=await p.locator('#acct-m').boundingBox();assert(m.x>=0&&m.x+m.width<=w);await p.screenshot({path:`/tmp/shots/menu-${w}.png`});
   await p.keyboard.press('ArrowUp');assert.equal(await p.evaluate(()=>document.activeElement.textContent),'Sign out');await p.keyboard.press('Escape');assert(!await p.isVisible('#acct-m'));assert.equal(await p.evaluate(()=>document.activeElement.id),'acct-b');
   await p.click('#acct-b');await p.mouse.click(5,400);assert(!await p.isVisible('#acct-m'));
   // the letter follows the server in view
   if(w>=700){await p.evaluate(()=>{location.hash='target-finder'});await p.waitForTimeout(150);await p.locator('#tf-srv button',{hasText:'Altair'}).click();await p.waitForTimeout(150);assert.equal(await letter(p),'V');await p.locator('#tf-srv button',{hasText:'Cosmos'}).click();await p.waitForTimeout(150);assert.equal(await letter(p),'O')}
-  // the Account page: the menu opens it on the account picked there, and the server buttons switch between accounts
-  const at=()=>p.textContent('#mt-who'),go=()=>p.locator('#mt-list form button'),nm=p.locator('#mt-name'),srv=s=>p.locator('#me-srv button',{hasText:s});
-  await p.click('#acct-b');await p.getByRole('menuitem',{name:'Altair'}).click();assert.equal(await at(),'Vega '+i+' on Altair');assert.equal(await nm.inputValue(),'Vega '+i);assert(await go().isDisabled());await corner(p,w);await p.waitForTimeout(100);assert.equal(await letter(p),'V');
-  assert(await p.locator('#mt-list').getByText(/^(Discord|Username|Email account): P\d, /).isVisible());await p.screenshot({path:`/tmp/shots/one-${w}.png`,fullPage:true});
-  // a name being typed is still there after a look at the other account, and the other tools follow the server
-  await nm.fill('Typing');await srv('Cosmos').click();assert.equal(await nm.inputValue(),'orion '+i);await srv('Altair').click();assert.equal(await nm.inputValue(),'Typing');await p.waitForTimeout(100);assert.equal(await p.getAttribute('#tf-srv button[aria-pressed=true]','data-s')||await p.getAttribute('#tf-srv button[aria-pressed=true]','data-v'),'Altair');
-  // removing one account, but never the last
-  await nm.fill(' ');await Promise.all([p.waitForNavigation(),go().click()]);await up(p);await p.getByText('Your Altair account is removed.').waitFor();assert.equal(await at(),'No account on Altair yet');assert.equal(await go().textContent(),'Add account');await p.screenshot({path:`/tmp/shots/one-none-${w}.png`,fullPage:true});
-  await p.click('#acct-b');assert((await items(p)).includes('Altair Add account'));await p.getByRole('menuitem',{name:'Cosmos'}).click();await nm.fill('');await go().click();await p.getByText('Keep a name on at least one').waitFor();
-  if(w===1440){fs.writeFileSync(DOWN,'');await nm.fill('Zed');await go().click();await p.getByText('didn\u2019t reach').waitFor();fs.rmSync(DOWN)}
+  // the Account page: one menu item opens it, and it shows both servers together, side by side when there is room
+  const C=p.locator('.mt-srv[data-s=Cosmos]'),A=p.locator('.mt-srv[data-s=Altair]'),head=x=>x.locator('h2').textContent(),go=x=>x.locator('form:not(.mt-tech) button'),nm=x=>x.locator('form:not(.mt-tech) input');
+  await p.click('#acct-b');await p.getByRole('menuitem',{name:'Account'}).click();assert.deepEqual([await head(C),await head(A)],['Cosmos orion '+i,'Altair Vega '+i]);assert.deepEqual([await nm(C).inputValue(),await nm(A).inputValue()],['orion '+i,'Vega '+i]);assert(await go(C).isDisabled()&&await go(A).isDisabled());await corner(p,w);
+  const [ca,aa]=[await C.boundingBox(),await A.boundingBox()];assert(w>=900?ca.y===aa.y&&aa.x>=ca.x+ca.width:aa.y>=ca.y+ca.height);assert.equal(await p.locator('.mt-in:visible').count(),2);
+  assert(/^(Discord|Username|Email account): P\d, /.test(await p.textContent('#mt-who')));await p.screenshot({path:`/tmp/shots/one-${w}.png`,fullPage:true});
+  // removing one account keeps a name being typed for the other, and the last one can't be removed
+  await nm(C).fill('Typing');await nm(A).fill(' ');await Promise.all([p.waitForNavigation(),go(A).click()]);await up(p);await A.getByText('Your Altair account is removed.').waitFor();assert.equal(await head(A),'Altair No account yet');assert.equal(await go(A).textContent(),'Add account');assert.equal(await nm(C).inputValue(),'Typing');assert.equal(saved(i).Cosmos.me,'orion '+i);await p.screenshot({path:`/tmp/shots/one-none-${w}.png`,fullPage:true});
+  await nm(C).fill('');await go(C).click();await C.getByText('Keep a name on at least one').waitFor();
+  if(w===1440){fs.writeFileSync(DOWN,'');await nm(C).fill('Zed');await go(C).click();await p.getByText('didn\u2019t reach').waitFor();fs.rmSync(DOWN)}
   // the Target finder saves its own copy at the same moment: the names just chosen still win
-  await nm.fill('[XYZ] <b>Élan</b>');await p.evaluate(()=>{const e=document.getElementById('tf-lvl');e.value='31';e.dispatchEvent(new Event('input',{bubbles:true}))});await p.waitForTimeout(700);
-  await Promise.all([p.waitForNavigation(),go().click()]);await up(p);await p.waitForTimeout(1500);
+  await nm(C).fill('[XYZ] <b>Élan</b>');await p.evaluate(()=>{const e=document.getElementById('tf-lvl');e.value='31';e.dispatchEvent(new Event('input',{bubbles:true}))});await p.waitForTimeout(700);
+  await Promise.all([p.waitForNavigation(),go(C).click()]);await up(p);await p.waitForTimeout(1500);
   const s=saved(i);assert.equal(s.Cosmos.me,'<b>Élan</b>');assert.equal(s.Altair.me,'');assert.equal(await letter(p),'B');assert.equal(await p.inputValue('#tf-me'),'<b>Élan</b>');
   await p.evaluate(()=>{const e=document.getElementById('tf-me');e.value='Nova';e.dispatchEvent(new Event('input',{bubbles:true}))});assert.equal(await letter(p),'N');await p.waitForTimeout(1500);assert.equal(saved(i).Cosmos.me,'Nova');
   await p.reload();await up(p);assert.equal(await letter(p),'N');

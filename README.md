@@ -9,15 +9,16 @@ Shared Astro Empires tools for one guild. The page is static and runs on GitHub 
 - `db/admin-role.sql`: adds the Admin level to a database set up before it existed.
 - `db/email-sign-in.sql`: adds email and password accounts to a database set up before them. Supabase also needs Email switched on with "Confirm email" off, because the page has no way to send email. Emails are therefore never proven, so approve people by asking them.
 - `db/release-1.sql`: the two above in one, for the live database. All of it happens or none of it.
+- `db/release-1.2.sql`: groups, and access by server, for the live database. `test/groups.sh` checks it.
 - `db/release-1.1.sql`: usernames in place of emails, for the live database. It also erases the email that Discord sign-in passes along, now and after each sign-in. The page turns a username into an address ending in `@guild-ae.invalid`, which can never exist, and the database refuses any other for a new password account.
-- `js/groups.js`: the Groups tab of the Admin page, where the owner decides who sees which server. Each member's tools show only their own servers (`readGroups` in `js/store.js`). It needs `groups`, `group_members`, `save_group`, `drop_group`, `set_group` and matching access rules in the database, which are NOT written yet: do not merge before they are.
+- `js/groups.js`: the Groups tab of the Admin page, where the owner decides who sees which server. Each member's tools show only their own servers (`readGroups` in `js/store.js`). The database side is `db/release-1.2.sql`, to run before this page goes live. It copies the members and records to the `backup` schema first.
 - `js/members.js`: the member list on the Admin page. `build/guild-only.js` adds that page and the Account page to the tools.
 - `tools.html`, `js/tools/`: the tools. These are built by `build/build.js` from the source page, so change the source and build again instead of editing them.
 - `build/rename.js`: names and tab order that only this page uses. `build/build.js` applies it after building.
 - `js/store.js`: where the tools save, and which data is shared or private. `js/open.js` starts the tools once a member is approved.
-- `js/account.js`: the account button at the top right, and its menu, with a line for each game account. Both pages use it.
-- `js/accountpage.js`: the Account page: a member's player name and tech, one server at a time.
-- `js/tech.js`: a member's own technology levels: reading the game's Technologies page, asking for it after the first visit's names, and filling it in on the tools. Private to that member.
+- `js/account.js`: the account button at the top right, and its menu. Both pages use it.
+- `js/accountpage.js`: the Account page: a member's player name and tech on every server, side by side.
+- `js/tech.js`: a member's own technology levels: reading the game's Technologies page or levels typed by hand, asking for it after the first visit's names, and filling it in on the tools. Private to that member.
 - `js/links.js`: on a computer, opens links to the game in one shared window.
 - `tools.html?add`: lets an officer or admin add the data saved on the earlier page. The data file itself never goes in this repository.
 - `build/preview.js`: makes a private preview with a made-up guild and a banner. It writes outside this repository and must never be published as the real page.

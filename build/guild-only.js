@@ -23,12 +23,15 @@ const account = (edit, find) => {
   const MEMBERS = '{id:"members",m:"admin",n:"Members",t:"members"}', KIND = 'function sortOut(t){', DEST = 'const DEST={', JW = 'if(window.AEJW)jwn=AEJW.scan(t).note';
   edit(find(MEMBERS), [['admin:"Admin"};', 'admin:"Admin",me:"Account"};'], [MEMBERS, '{id:"me",m:"me",n:"Account",t:"me"},' + MEMBERS],
     // the paste box at the top knows the Technologies page, and never looks for jump gates in it: it lists the member's own bases
-    [KIND, KIND + 'if(GUILD.techPage.isPage(t))return{k:"me",what:"your Technologies page"};'], [DEST, DEST + 'me:{n:"your Account page",send:t=>GUILD.takeTech(t),msg:["mt-msg"],open:"me"},'], [JW, 'if(window.AEJW&&!(r&&r.k==="me"))jwn=AEJW.scan(t).note'], ['"inv-srv","hm-srv","cert-srv"]', '"inv-srv","hm-srv","cert-srv","me-srv"]']]);
+    [KIND, KIND + 'if(GUILD.techPage.isPage(t))return{k:"me",what:"your Technologies page"};'], [DEST, DEST + 'me:{n:"your Account page",send:t=>GUILD.takeTech(t),msg:["mt-msg"],open:"me"},'], [JW, 'if(window.AEJW&&!(r&&r.k==="me"))jwn=AEJW.scan(t).note']]);
+  // an attack plan without a Stealth level says so where its threats would be, instead of looking as if there were none
+  const THREATS = '${lead==null?"<p>Threats show once I know when the attack is seen.</p>":', INIT = 'd.id="ev-pp";ev.prepend(d);';
+  edit(find(THREATS), [[THREATS, '${lead==null?st===""?`<p class="pp-ask"><b>Enter your Stealth level to see threats.</b> Until then I can’t tell which enemy fleets could reach you in time. <button type="button" data-ppask="1">Enter it</button></p>`:"<p>Threats show once I know when the attack is seen.</p>":'], [INIT, INIT + 'd.addEventListener("click",e=>{if(e.target.closest("[data-ppask]")){const i=d.querySelector("[data-ppst]");if(i){i.scrollIntoView({block:"center"});i.focus({preventScroll:true})}}});']]);
   // a pasted Technologies page also sets the planner's own drive levels
   const PLANS = 'window.AEPLANS={list(){';
   edit(find(PLANS), [[PLANS, 'window.AEPLANS={setDrives(n,d){Object.assign(ensureSrv(n),d);save();$("ev-plEd").innerHTML="";render()},list(){']]);
   edit(find('members:"members",prof:'), [['members:"members",prof:', 'members:"members",me:"account",prof:']]);
-  edit('tools.html', [['<div id="tab-members" class="tool" hidden>', '<div id="tab-me" class="tool" hidden>\n<header><h1>Account</h1><p><strong id="mt-who"></strong></p><p>Only you can see your tech.</p></header>\n<main><p id="mt-msg" role="status"></p><div id="mt-list"></div></main>\n</div>\n<div id="tab-members" class="tool" hidden>'], ['<div data-for="inv" id="inv-srv" role="group" aria-label="Server" hidden></div>', '<div data-for="inv" id="inv-srv" role="group" aria-label="Server" hidden></div><div data-for="me" id="me-srv" role="group" aria-label="Server" hidden></div>']]);
+  edit('tools.html', [['<div id="tab-members" class="tool" hidden>', '<div id="tab-me" class="tool" hidden>\n<header><h1>Account</h1><p id="mt-who"></p><p>Only you can see your tech.</p></header>\n<main><p id="mt-msg" role="status"></p><div id="mt-list"></div></main>\n</div>\n<div id="tab-members" class="tool" hidden>']]);
 };
 // the Groups tab on the Admin page, and only the servers of the member's own groups everywhere in the tools
 const groups = (edit, find, root) => {

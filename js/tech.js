@@ -41,7 +41,7 @@
     if (!n) throw new Error('That doesn\u2019t look like the Technologies page. ' + HOW);
     if (r.srv && !G.servers.includes(r.srv)) throw new Error('That page is from ' + r.srv + '. This site covers ' + G.servers.join(' and ') + '.');
     if (srv && r.srv && r.srv !== srv) throw new Error('That page is from ' + r.srv + ', and this box is for ' + srv + '. Nothing was saved.');
-    if (!srv && !r.srv) throw new Error('I couldn\u2019t see which server that page is from. Open your account on that server and paste it there.');
+    if (!srv && !r.srv) throw new Error('I couldn\u2019t see which server that page is from. Open Account in the menu at the top right and paste it under that server.');
     return { srv: srv || r.srv, t: r.t, said: n === NAMES.length ? 'All ' + n + ' technologies read.' : 'Read ' + n + ' of ' + NAMES.length + ' technologies. Missing: ' + NAMES.filter(x => !r.t[x]).join(', ') + '. Copy the whole page to get the rest.' };
   };
   // levels missing from a partial paste keep what was there
@@ -49,6 +49,14 @@
     const was = G.tech(r.srv); put(r.srv, r.t);
     await G.setTech(r.srv, { v: 1, srv: r.srv, name: name || '', at: Date.now(), t: { ...(was && was.t), ...r.t } });
   };
+  // levels typed by hand: {name: level, or '' for not known}. Only the ones that changed go to the tools' boxes.
+  const type = async (srv, levels, name) => {
+    const was = G.tech(srv), t = { ...(was && was.t) }, set = {};
+    for (const [k, v] of Object.entries(levels)) if (v === '') delete t[k]; else set[k] = t[k] = { lv: +v, b: bonus(k, v) };
+    put(srv, set); await G.setTech(srv, size(t) ? { v: 1, srv, name: name || '', at: Date.now(), t } : null);
+  };
+  // the game gives 5% a level, except where the level itself is what counts
+  const bonus = (k, lv) => lv === '' ? '\u2013' : k === 'Computer' || k === 'Tachyon Communications' ? String(+lv) : '+' + lv * 5 + '%';
   const onPaste = (box, f) => {
     const go = () => setTimeout(() => { const t = box.value; if (t.trim()) f(t); }, 0);
     box.addEventListener('input', e => { if (e.inputType === 'insertFromPaste' || e.inputType === 'insertFromDrop' || box.value.length > 200) go(); });
@@ -79,9 +87,9 @@
       box.classList.remove('form'); box.replaceChildren(el('p', 'Opening the tools\u2026')); done();
     };
     f.onsubmit = e => { e.preventDefault(); if (got.size) end(true); }; skip.onclick = () => end(false);
-    f.append(el('p', 'You can add or update it later: open your account in the menu at the top right.', { className: 'mt-hint' }), msg, go, skip);
+    f.append(el('p', 'You can add or update it later: open Account in the menu at the top right.', { className: 'mt-hint' }), msg, go, skip);
     box.classList.add('form'); box.replaceChildren(f); box.scrollTop = 0;
   });
 
-  G.techPage = { NAMES, HOW, check, keep, onPaste, pasteBox, filled, isPage: t => size(read(t).t) >= 3, ask, fill };
+  G.techPage = { NAMES, HOW, check, keep, type, bonus, onPaste, pasteBox, filled, isPage: t => size(read(t).t) >= 3, ask, fill };
 })();

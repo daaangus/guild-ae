@@ -13,7 +13,7 @@
     groups: kept.groups || [{ id: 'g1', name: 'Cosmos guild', servers: ['Cosmos'] }, { id: 'g2', name: 'Altair guild', servers: ['Altair'] }],
     group_members: kept.inside || [['g1', 'p1'], ['g2', 'p1'], ['g1', 'p2'], ['g1', 'p3'], ['g2', 'p4']].map(([group_id, user_id]) => ({ group_id, user_id })) };
   // everyone already gave their player names, so the preview opens on the tools
-  if (!kept.mine) for (const [user_id, c, a] of [['me', 'Orion Prime', 'Orion Alt'], ['p1', 'Captain C', 'Captain A'], ['p2', 'Helper C', ''], ['p3', 'Pilot C', ''], ['p4', '', 'Trader A'], ['p6', 'Recruit C', '']]) {
+  if (!kept.mine) for (const [user_id, c, a] of [['me', 'Sample Lyra', 'Sample Altan'], ['p1', 'Sample Rigel', 'Sample Birch'], ['p2', 'Sample Nova', ''], ['p3', 'Sample Kite', ''], ['p4', '', 'Sample Altan'], ['p6', 'Recruit C', '']]) {
     const names = { ...(c ? { Cosmos: { me: c } } : {}), ...(a ? { Altair: { me: a } } : {}) };
     T.private_records.push({ user_id, coll: 'doc', id: 'targets', data: { servers: names } }, { user_id, coll: 'doc', id: 'techasked', data: {} });
   }

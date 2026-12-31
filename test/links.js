@@ -3,7 +3,7 @@
 const {chromium}=require('playwright-core'),assert=require('assert'),at=process.argv[3]||'http://localhost:8200/';
 (async()=>{const br=await chromium.launch({executablePath:process.argv[2],args:['--no-sandbox']});
 const start=async o=>{const c=await br.newContext(o);await c.route(/astroempires\.com|aebits\.win/,r=>r.fulfill({contentType:'text/html',body:'<title>game</title>game'}));const p=await c.newPage();p.on('pageerror',e=>{throw e});await p.goto(at);
-  await p.locator('.names-row input').fill('Sample Lyra');await p.click('#gname [type=submit]');await p.click('#gtech [type=button]');await p.waitForSelector('#acct-b');
+  await p.waitForSelector('#acct-b');
   await p.evaluate(()=>{location.hash='target-finder'});await p.waitForTimeout(300);
   await p.evaluate(()=>{const d=document.createElement('div');d.id='t-l';d.style.cssText='position:fixed;left:0;bottom:0;z-index:9999;background:#fff';d.innerHTML=['A10:10:10:10','C20:20:20:20'].map((l,i)=>`<a id="t${i}" target="_blank" rel="noopener" href="https://${i?'cosmos':'altair'}.astroempires.com/map.aspx?loc=${l}">${l}</a> `).join('')+'<svg width="20" height="20"><a id="t2" target="_blank" href="https://cosmos.astroempires.com/map.aspx?loc=C30"><rect width="20" height="20"/></a></svg><a id="t3" target="_blank" rel="noopener" href="https://aebits.win/en/x">other site</a>';document.body.append(d)});
   return {c,p,urls:()=>c.pages().slice(1).map(x=>decodeURIComponent(x.url().split('/').pop()).replace('map.aspx?loc=','')),wait:()=>p.waitForTimeout(400)}};
