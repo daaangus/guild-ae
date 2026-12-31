@@ -63,6 +63,41 @@ drop trigger if exists guild_guard on auth.users;
 create trigger guild_guard before update of email, raw_app_meta_data on auth.users
   for each row execute function public.guard_account();
 
+-- Discord always passes the person's email along, and nobody here needs it. It is never written to the account, and the copies
+-- Supabase makes beside it are erased in the same step. Discord sign-in finds people by their Discord id, so it keeps working.
+create or replace function public.drop_email() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if new.raw_app_meta_data ->> 'provider' = 'discord' then
+    new.email := null; new.raw_user_meta_data := new.raw_user_meta_data - 'email';
+  end if;
+  return new;
+end $$;
+create or replace function public.drop_email_copies() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  update auth.identities set identity_data = identity_data - 'email' where user_id = new.id and provider = 'discord' and identity_data ? 'email';
+  if new.raw_app_meta_data ->> 'provider' = 'discord' then
+    update auth.audit_log_entries set payload = (payload::jsonb - 'actor_username')::json
+      where payload ->> 'actor_id' = new.id::text and payload ->> 'actor_username' like '%@%';
+  end if;
+  return null;
+exception when others then
+  raise warning 'drop_email_copies: %', sqlerrm; return null; -- never keep someone from signing in
+end $$;
+revoke execute on function public.drop_email(), public.drop_email_copies() from public, anon, authenticated;
+drop trigger if exists guild_no_email on auth.users;
+create trigger guild_no_email before insert or update on auth.users
+  for each row execute function public.drop_email();
+drop trigger if exists guild_no_email_copies on auth.users;
+create trigger guild_no_email_copies after insert or update on auth.users
+  for each row execute function public.drop_email_copies();
+-- and the ones saved before this
+update auth.identities set identity_data = identity_data - 'email' where provider = 'discord' and identity_data ? 'email';
+update auth.audit_log_entries a set payload = (a.payload::jsonb - 'actor_username')::json from auth.users u
+  where a.payload ->> 'actor_id' = u.id::text and u.raw_app_meta_data ->> 'provider' = 'discord' and a.payload ->> 'actor_username' like '%@%';
+update auth.users set email = null where raw_app_meta_data ->> 'provider' = 'discord' and (email is not null or raw_user_meta_data ? 'email');
+
 -- Anyone who signed in before this file was run
 insert into public.members(user_id, name)
   select id, left(coalesce(nullif(raw_user_meta_data ->> 'full_name', ''), 'New member'), 60) from auth.users

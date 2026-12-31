@@ -61,7 +61,7 @@ t 6 no "select count(*) from backup.members_before_email;"; t 6 no "select count
 make(){ echo "insert into auth.users(id,email,encrypted_password,raw_user_meta_data,raw_app_meta_data) values('$(u $1)','$2','x','{\"username\":\"$3\"}','{\"provider\":\"$4\"}');"; }
 sup(){ $S -c "$2" >/dev/null 2>&1; rc=$?; [ $1 = $([ $rc = 0 ] && echo ok || echo no) ] && pass=$((pass+1)) || { bad=$((bad+1)); echo "FAIL want=$1 $2"; }; }
 for m in real@example.com x@guild-ae.invalid 'a b c@guild-ae.invalid' kite@guild-ae.invalid.com kite@guild-aexinvalid twentyonecharacters99@guild-ae.invalid; do sup no "$(make 8 "$m" Kite email)"; done
-sup no "$(make 8 kite@guild-ae.invalid Kite discord)"
+sup ok "$(make 8 kite@guild-ae.invalid Kite discord)"; is "select count(*) from auth.users where email like '%@guild-ae.invalid'" 0; $S -c "delete from auth.users where id='$(u 8)'"
 sup ok "$(make 8 kite@guild-ae.invalid KiTe email)"; sup ok "$(make 9 nova@guild-ae.invalid 'The Owner' email)"; sup no "insert into auth.users(email,raw_app_meta_data) values('kite@guild-ae.invalid','{\"provider\":\"email\"}')"
 is "select string_agg(name||' '||role||' '||signin,',' order by name) from members where signin='username'" "KiTe pending username,nova pending username"
 $S -c "insert into auth.identities(user_id,provider) values('$(u 8)','email')"; sup ok "update auth.users set raw_app_meta_data=raw_app_meta_data where id='$(u 8)'"
@@ -71,5 +71,17 @@ $S -c "insert into auth.identities(user_id,provider,created_at) values('$(u 3)',
 is "select count(*) from auth.identities where user_id in ('$(u 8)','$(u 3)')" 2
 sup ok "update auth.users set raw_app_meta_data=raw_app_meta_data where id in ('$(u 3)','$(u 6)','$(u 7)')"
 sup no "update auth.users set email='me@example.com' where id='$(u 8)'"; sup no "update auth.users set email='orion@guild-ae.invalid' where id='$(u 6)'"; sup ok "update auth.users set email='new@example.com' where id='$(u 6)'"
+# Discord emails: gone at the first sign-in and at every later one, in each place Supabase keeps them
+left(){ is "select count(*) from auth.users u where raw_app_meta_data->>'provider'='discord' and (email is not null or raw_user_meta_data ? 'email' or exists(select 1 from auth.identities i where i.user_id=u.id and i.email is not null) or exists(select 1 from auth.audit_log_entries a where a.payload->>'actor_id'=u.id::text and a.payload->>'actor_username' like '%@%'))" 0; }
+D=00000000-0000-0000-0000-0000000000a1; M='{"email":"d1@example.com","full_name":"D1","sub":"77"}'
+LOG="insert into auth.audit_log_entries(payload) values('{\"actor_id\":\"$D\",\"actor_username\":\"d1@example.com\",\"action\":\"login\"}')"
+sup ok "begin; insert into auth.users(id,email,raw_user_meta_data) values('$D','d1@example.com','$M'); insert into auth.identities(user_id,provider,identity_data) values('$D','discord','$M'); $LOG; update auth.users set raw_user_meta_data='$M' where id='$D'; commit"
+left; is "select name||' '||role||' '||signin from members where user_id='$D'" "D1 pending discord"
+sup ok "begin; update auth.identities set identity_data='$M' where user_id='$D'; $LOG; update auth.users set raw_user_meta_data='$M', raw_app_meta_data=raw_app_meta_data where id='$D'; commit"; left
+is "select identity_data->>'sub' from auth.identities where user_id='$D'" 77; is "select count(*) from auth.audit_log_entries where payload->>'action'='login'" 2
+is "select email from auth.users where id='$(u 8)'" kite@guild-ae.invalid; is "select email from auth.users where id='$(u 6)'" new@example.com
+sup ok "alter table auth.users disable trigger guild_no_email_copies; update auth.identities set identity_data='$M' where user_id='$D'; insert into auth.identities(user_id,provider,identity_data) values('$D','broken','$M')"
+$S -c "alter table auth.users enable trigger guild_no_email_copies; delete from auth.identities where provider='broken'; alter table auth.audit_log_entries rename to gone"
+sup ok "update auth.users set raw_user_meta_data='$M' where id='$D'"; $S -c "alter table auth.gone rename to audit_log_entries; update auth.users set raw_user_meta_data='$M' where id='$D'"; left
 t 1 ok "select reset_password('$(u 8)');"; t 2 no "select reset_password('$(u 8)');"
 echo "passed $pass, failed $bad"; [ $bad = 0 ]

@@ -1,5 +1,5 @@
--- Release 1.1: usernames in place of emails. Paste the whole file into Supabase > SQL Editor and press Run, before the new page goes live.
--- Run db/release-1.sql before it. No account, level or guild data is changed. If any part fails, nothing is changed. It is safe to run again.
+-- Release 1.1: usernames in place of emails, and no Discord emails kept. Paste the whole file into Supabase > SQL Editor and press Run.
+-- Run db/release-1.sql before it. It erases the emails saved from Discord sign-ins, for good and with no copy. Nothing else about anyone's account, level or guild data is changed. If any part fails, nothing is changed. It is safe to run again.
 begin;
 
 -- A copy of the member list as it is now, where the page can't reach it
@@ -46,6 +46,41 @@ drop trigger if exists guild_guard on auth.users;
 create trigger guild_guard before update of email, raw_app_meta_data on auth.users
   for each row execute function public.guard_account();
 
+-- Discord always passes the person's email along, and nobody here needs it. It is never written to the account, and the copies
+-- Supabase makes beside it are erased in the same step. Discord sign-in finds people by their Discord id, so it keeps working.
+create or replace function public.drop_email() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if new.raw_app_meta_data ->> 'provider' = 'discord' then
+    new.email := null; new.raw_user_meta_data := new.raw_user_meta_data - 'email';
+  end if;
+  return new;
+end $$;
+create or replace function public.drop_email_copies() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  update auth.identities set identity_data = identity_data - 'email' where user_id = new.id and provider = 'discord' and identity_data ? 'email';
+  if new.raw_app_meta_data ->> 'provider' = 'discord' then
+    update auth.audit_log_entries set payload = (payload::jsonb - 'actor_username')::json
+      where payload ->> 'actor_id' = new.id::text and payload ->> 'actor_username' like '%@%';
+  end if;
+  return null;
+exception when others then
+  raise warning 'drop_email_copies: %', sqlerrm; return null; -- never keep someone from signing in
+end $$;
+revoke execute on function public.drop_email(), public.drop_email_copies() from public, anon, authenticated;
+drop trigger if exists guild_no_email on auth.users;
+create trigger guild_no_email before insert or update on auth.users
+  for each row execute function public.drop_email();
+drop trigger if exists guild_no_email_copies on auth.users;
+create trigger guild_no_email_copies after insert or update on auth.users
+  for each row execute function public.drop_email_copies();
+-- and the ones saved before this
+update auth.identities set identity_data = identity_data - 'email' where provider = 'discord' and identity_data ? 'email';
+update auth.audit_log_entries a set payload = (a.payload::jsonb - 'actor_username')::json from auth.users u
+  where a.payload ->> 'actor_id' = u.id::text and u.raw_app_meta_data ->> 'provider' = 'discord' and a.payload ->> 'actor_username' like '%@%';
+update auth.users set email = null where raw_app_meta_data ->> 'provider' = 'discord' and (email is not null or raw_user_meta_data ? 'email');
+
 -- For someone with a password account who forgot their password. Only the owner can, and the page then asks them to choose a new one.
 create or replace function public.reset_password(target uuid) returns text
 language plpgsql security definer set search_path = '' as $$
@@ -61,5 +96,9 @@ begin
 end $$;
 
 commit;
--- "email" in the last column marks an account made with an email before this change. It keeps working.
-select name, role, signin from public.members order by signin, name;
+-- "email" under signin marks an account made with an email before this change. It keeps working.
+select m.name, m.role, m.signin,
+  case when u.email is null and not coalesce(u.raw_user_meta_data ? 'email', false)
+    and not exists (select 1 from auth.identities i where i.user_id = u.id and i.provider = 'discord' and i.identity_data ? 'email') then 'no email saved'
+  when u.email like '%@guild-ae.invalid' then 'username only' else 'email saved' end as email
+from public.members m join auth.users u on u.id = m.user_id order by m.signin, m.name;
