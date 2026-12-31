@@ -10,7 +10,7 @@ S
 ); rc=$?; case $want in ok) [ $rc = 0 ];; no) [ $rc != 0 ];; *) [ "$out" = "$want" ];; esac && pass=$((pass+1)) || { bad=$((bad+1)); echo "FAIL [$who] want=$want got=$out :: $sql"; }; }
 R="insert into records(coll,id,data) values"
 UP="on conflict(coll,id) do update set data=excluded.data,deleted=excluded.deleted;"
-# 1 owner, 2 officer, 3 and 4 members, 5 pending
+# 1 owner, 2 officer, 3 and 4 members, 5 pending; 4 is an admin for a while
 t 5 pending "select my_role();"
 t 3 no "select set_role('$(u 5)','member');"
 t 1 ok "select set_role('$(u 2)','officer');"; t 2 ok "select set_role('$(u 3)','member');"; t 2 ok "select set_role('$(u 4)','member');"
@@ -34,5 +34,14 @@ t 4 ok "update private_records set data='{}'; delete from private_records;"; t 3
 t 5 1 "select count(*) from members;"; t 4 5 "select count(*) from members;"; t anon no "select count(*) from members;"
 t 1 ok "select set_role('$(u 4)','removed');"; t 4 0 "select count(*) from records;"; t 4 1 "select count(*) from members;"; t 4 no "$R ('tech','z','{}');"
 t 2 ok "select set_role('$(u 4)','member');"
+# the admin level: sees members, deletes what others added, changes nobody
+t 2 no "select set_role('$(u 4)','admin');"; t 1 ok "select set_role('$(u 4)','admin');"
+t 4 5 "select count(*) from members;"; t 4 ok "select 1 from record_history limit 1;"
+t 3 ok "$R ('tech','adm','{}');"; t 4 ok "update records set deleted=true where id='adm';"
+t 3 no "$R ('rename','x','{}');"; t 4 ok "$R ('rename','x','{\"a\":1}');"; t 3 no "$R ('rename','x','{}') $UP"; t 3 no "update records set deleted=true where id='x';"; t 3 1 "select count(*) from records where coll='rename';"
+for r in member admin officer removed; do t 4 no "select set_role('$(u 5)','$r');"; t 4 no "select set_role('$(u 3)','$r');"; t 4 no "select set_role('$(u 2)','$r');"; t 4 no "select set_role('$(u 4)','$r');"; done
+for r in member officer removed; do t 2 no "select set_role('$(u 4)','$r');"; done
+t 2 no "select set_role('$(u 3)','admin');"; t 1 no "select set_role('$(u 3)','boss');"; t 4 no "select count(*) from backup.members_before_admin;"
+t 1 ok "select set_role('$(u 4)','officer');"; t 1 ok "select set_role('$(u 4)','admin');"; t 1 ok "select set_role('$(u 4)','member');"
 t 3 no "select on_signup();"
 echo "passed $pass, failed $bad"; [ $bad = 0 ]

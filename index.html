@@ -12,7 +12,6 @@
 <body>
 <header class="bar"><div class="in">
 <span class="brand">Guild AE</span>
-<nav id="tabs" aria-label="Pages" hidden><a href="tools.html">Back to the tools</a></nav>
 <div id="acct" hidden></div>
 </div></header>
 <main>
@@ -21,7 +20,6 @@
 <section id="v-pending" class="gate" hidden><h1>Waiting for approval</h1><p>You're signed in as <b id="p-name"></b>. Ask an officer to approve you, then press Check again.</p><button id="again" class="go" type="button">Check again</button></section>
 <section id="v-removed" class="gate" hidden><h1>You don't have access</h1><p>An officer removed this account. If that's a mistake, ask them to add you back.</p></section>
 <section id="v-error" class="gate" hidden><h1>The page couldn't load</h1><p id="err"></p><button id="retry" class="go" type="button">Try again</button></section>
-<section id="v-members" hidden><h1>Members</h1><div id="list"></div></section>
 <p id="msg" role="status"></p>
 </main>
 <script src="js/supabase.js"></script>

@@ -17,7 +17,7 @@ for(const [w,i] of [[1440,2],[390,3],[320,3],[768,2],[1024,2]]){
   await p.screenshot({path:`/tmp/shots/acct-${w}.png`});assert.equal(await letter(p),'O');await corner(p,w);
   for(const h of ['events','player-profiles','scouts','target-finder','tech-reader','trade-routes','home']){await p.evaluate(h=>{location.hash=h},h);await p.waitForTimeout(120);await p.evaluate(()=>scrollTo(0,600));await corner(p,w);
     const hit=await p.evaluate(()=>{const r=document.getElementById('acct-b').getBoundingClientRect();return !!document.elementFromPoint(r.x+r.width/2,r.y+r.height/2).closest('#acct-b')});assert(hit,'covered on '+h)}
-  await p.click('#acct-b');assert.deepEqual((await items(p)).map(t=>t.replace(/\d+ waiting/,'')),i===2?['Settings','Members','Sign out']:['Settings','Sign out']);
+  await p.click('#acct-b');assert.deepEqual((await items(p)).map(t=>t.replace(/\d+ waiting/,'')),i===2?['Settings','Admin','Sign out']:['Settings','Sign out']);
   const m=await p.locator('#acct-m').boundingBox();assert(m.x>=0&&m.x+m.width<=w);await p.screenshot({path:`/tmp/shots/menu-${w}.png`});
   await p.keyboard.press('ArrowUp');assert.equal(await p.evaluate(()=>document.activeElement.textContent),'Sign out');await p.keyboard.press('Escape');assert(!await p.isVisible('#acct-m'));assert.equal(await p.evaluate(()=>document.activeElement.id),'acct-b');
   await p.click('#acct-b');await p.mouse.click(5,400);assert(!await p.isVisible('#acct-m'));
@@ -33,7 +33,6 @@ for(const [w,i] of [[1440,2],[390,3],[320,3],[768,2],[1024,2]]){
   const s=saved(i);assert.equal(s.Cosmos.me,'<b>Élan</b>');assert.equal(s.Altair.me,'');assert.equal(await letter(p),'B');assert.equal(await p.inputValue('#tf-me'),'<b>Élan</b>');
   await p.evaluate(()=>{const e=document.getElementById('tf-me');e.value='Nova';e.dispatchEvent(new Event('input',{bubbles:true}))});assert.equal(await letter(p),'N');await p.waitForTimeout(1500);assert.equal(saved(i).Cosmos.me,'Nova');
   await p.reload();await up(p);assert.equal(await letter(p),'N');
-  if(i===2){await p.click('#acct-b');await Promise.all([p.waitForNavigation(),p.getByRole('menuitem',{name:/Members/}).click()]);await p.waitForSelector('#v-members:not([hidden])');await p.waitForFunction(()=>document.querySelector('#acct-b span').textContent==='N');await corner(p,w);await p.click('#acct-b');await p.screenshot({path:`/tmp/shots/members-menu-${w}.png`});
-    await p.getByRole('menuitem',{name:'Settings'}).click();await p.waitForURL(/tools/);await up(p);await p.waitForSelector('#acct-s[open]');assert(!p.url().includes('?'))}
+  if(i===2){await p.click('#acct-b');await p.getByRole('menuitem',{name:/Admin/}).click();await p.waitForSelector('#mb-list .row');await corner(p,w);assert.equal(new URL(p.url()).hash,'#members')}
   assert.deepEqual(p.errs,[]);await p.context().close();console.log('ok  '+w+' wide')}
 console.log('account passed');await br.close()})().catch(e=>{fs.rmSync(DOWN,{force:true});console.error('FAILED',e.message.slice(0,900),(e.stack.match(/account.js:\d+/)||[])[0]);process.exit(1)});

@@ -11,8 +11,8 @@ let h = read('tools.html').replace(/<meta http-equiv="Content-Security-Policy"[^
 if (!h.includes('js/sample.js') || !h.includes('id="pvw"')) throw new Error('the page changed: check build/preview.js');
 put('index.html', h); put('js/sample.js', fs.readFileSync(path.join(__dirname, 'preview/sample.js'), 'utf8'));
 put('js/store.js', own(read('js/store.js'))); put('js/names.js', read('js/names.js'));
-put('js/account.js', read('js/account.js'));
-// Settings reloads the page, so the made-up guild has to live through that; signing out and the Members page have nothing to open here
+put('js/account.js', read('js/account.js')); put('js/members.js', read('js/members.js'));
+// Settings reloads the page, so the made-up guild has to live through that; signing out has nothing to open here
 const swap = (t, a, b) => { if (!t.includes(a)) throw new Error('the page changed: check build/preview.js for ' + a); return t.replace(a, b); };
 put('js/open.js', swap(swap(read('js/open.js'), 'await G.leave(); location.reload();', 'await G.leave(); window.previewKeep(); location.reload();'), "location.href = './#out';", "window.previewSay('Sign out works on the real page. There is no sign-in here.');"));
 for (const f of fs.readdirSync(path.join(root, 'js/tools'))) put('js/tools/' + f, own(read('js/tools/' + f)));

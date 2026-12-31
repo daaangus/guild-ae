@@ -1,0 +1,38 @@
+// The member list with its approve, change and remove buttons. It is the Members tab of the Admin page.
+(() => {
+  const RANK = { pending: 0, owner: 1, officer: 2, admin: 3, member: 4, removed: 5 };
+  const LABEL = { owner: 'Owner', admin: 'Admin', officer: 'Officer', member: 'Member', pending: 'Waiting', removed: 'Removed' };
+  const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
+  // the levels each role may give and take away; officers and the owner also approve and remove. The database checks the same rules in set_role.
+  const GIVES = { owner: ['officer', 'admin', 'member'], officer: ['member'] };
+  window.GUILD.gives = role => GIVES[role] || [];
+
+  // all: every member, me: the one looking, change(member, role): saves it
+  window.GUILD.memberList = (box, { all, me, change }) => {
+    const gives = window.GUILD.gives(me.role), lead = gives.length > 0; box.classList.add('members'); box.replaceChildren();
+    const groups = [['Waiting for approval', m => m.role === 'pending'], ['In the guild', m => RANK[m.role] > 0 && RANK[m.role] < 5], ['Removed', m => m.role === 'removed']];
+    for (const [title, test] of groups) {
+      const ms = all.filter(test).sort((a, b) => RANK[a.role] - RANK[b.role] || a.name.localeCompare(b.name));
+      if (!ms.length || (!lead && title !== 'In the guild')) continue;
+      box.append(el('h2', title + ' (' + ms.length + ')'));
+      for (const m of ms) {
+        const row = el('div', '', 'row'), who = el('div', m.name + (m.user_id === me.user_id ? ' (you)' : ''), 'who'), acts = el('div', '', 'acts');
+        who.append(el('small', LABEL[m.role] + ', first signed in ' + new Date(m.created_at).toLocaleDateString()));
+        const add = (label, role, cls, confirm) => {
+          const b = el('button', label, cls); b.type = 'button';
+          b.onclick = () => {
+            if (confirm && !b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Press again to remove'; return; }
+            for (const x of box.querySelectorAll('button')) x.disabled = true;
+            change(m, role);
+          };
+          acts.append(b); };
+        if (m.user_id !== me.user_id) {
+          if (m.role === 'pending' && lead) { add('Approve', 'member', 'go'); add('Turn away', 'removed'); }
+          if (m.role === 'removed' && lead) add('Add back', 'member');
+          if (gives.includes(m.role)) { for (const r of gives) if (r !== m.role) add('Make ' + r, r); add('Remove', 'removed', '', true); }
+        }
+        row.append(who); if (acts.children.length) row.append(acts); box.append(row);
+      }
+    }
+  };
+})();

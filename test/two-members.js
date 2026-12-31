@@ -59,7 +59,7 @@ console.log('ok  first visit asks for a name, and own fleets in a galaxy page ar
 console.log('ok  rankings and ticker days from two members are combined');
 // deleting: your own yes, someone else's only for an officer
 const del=(p,n)=>p.evaluate(async n=>{location.hash='tech-reader';await new Promise(r=>setTimeout(r,200));const f=()=>[...document.querySelectorAll('#tab-tech [data-del]')].find(x=>x.dataset.del===n.toLowerCase());f().click();f().click()},n);
-await del(B,'Only From A');await settle(B);assert.equal(sql("select deleted from records where coll='tech' and id like '%only from a'"),'f');assert(await B.getByText('Only an officer can delete').count());
+await del(B,'Only From A');await settle(B);assert.equal(sql("select deleted from records where coll='tech' and id like '%only from a'"),'f');assert(await B.getByText('Only an officer or admin can delete').count());
 await del(B,'Only From B');await settle(B);assert.equal(sql("select deleted from records where coll='tech' and id like '%only from b'"),'t');
 const O=await open(2);await del(O,'Only From A');await settle(O);assert.equal(sql("select deleted from records where coll='tech' and id like '%only from a'"),'t');
 console.log('ok  members delete their own, officers delete anything');

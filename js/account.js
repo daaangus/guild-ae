@@ -1,22 +1,22 @@
-// The account button: a circle with the first letter of your player name, and its menu. Used by the tools and the Members page.
+// The account button: a circle with the first letter of your player name, and its menu. Used by the tools and the sign-in page.
 (() => {
   const SERVERS = ['Cosmos', 'Altair'];
-  const LABEL = { owner: 'Owner', officer: 'Officer', member: 'Member', pending: 'Waiting for approval', removed: 'No access' };
+  const LABEL = { owner: 'Owner', admin: 'Admin', officer: 'Officer', member: 'Member', pending: 'Waiting for approval', removed: 'No access' };
   const el = (tag, text, props) => { const e = Object.assign(document.createElement(tag), props); if (text) e.textContent = text; return e; };
   const clean = s => String(s || '').replace(/\[[^\]]*\]/g, '').replace(/\s+/g, ' ').trim();
   const initial = s => ((s.match(/[\p{L}\p{N}]/u) || [...s])[0] || '?').toUpperCase();
   let stop = null;
 
-  // o: who (Discord name), role, waiting, names() per server, server() in view, settings(), out() which gives false when changes would be lost
+  // o: who (Discord name), role, waiting, names() per server, server() in view, settings(), admin() to open the Admin page without a reload, out() which gives false when changes would be lost
   window.GUILD.account = (host, o) => {
     if (stop) stop.abort(); stop = new AbortController(); const on = { signal: stop.signal };
-    const lead = o.role === 'owner' || o.role === 'officer', inside = lead || o.role === 'member';
+    const lead = ['owner', 'officer', 'admin'].includes(o.role), inside = lead || o.role === 'member';
     const btn = el('button', '', { type: 'button', id: 'acct-b' }), face = el('span'), menu = el('div', '', { id: 'acct-m', hidden: true });
     btn.setAttribute('aria-haspopup', 'menu'); btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-controls', 'acct-m'); face.setAttribute('aria-hidden', 'true'); btn.append(face);
-    if (lead && o.waiting) btn.append(el('b', o.waiting, { title: o.waiting + ' waiting for approval' }));
+    const badge = el('b'); btn.append(badge);
     const names = () => { const n = o.names ? o.names() : {}; return Object.fromEntries(SERVERS.map(s => [s, clean(n[s])])); };
     const shown = n => n[o.server ? o.server() : ''] || SERVERS.map(s => n[s]).find(Boolean) || o.who;
-    const draw = () => { const n = shown(names()), t = initial(n), l = 'Account, ' + n + (lead && o.waiting ? ', ' + o.waiting + ' waiting for approval' : ''); if (face.textContent !== t) face.textContent = t; if (btn.getAttribute('aria-label') !== l) btn.setAttribute('aria-label', l); };
+    const draw = () => { const n = shown(names()), t = initial(n), l = 'Account, ' + n + (lead && o.waiting ? ', ' + o.waiting + ' waiting for approval' : ''); if (face.textContent !== t) face.textContent = t; if (btn.getAttribute('aria-label') !== l) btn.setAttribute('aria-label', l); const w = lead && o.waiting ? String(o.waiting) : ''; badge.hidden = !w; if (badge.textContent !== w) { badge.textContent = w; badge.title = w ? w + ' waiting for approval' : ''; } };
     const items = () => [...menu.querySelectorAll('[role=menuitem]')];
     const close = back => { if (menu.hidden) return; menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); if (back) btn.focus(); };
     const item = (tag, text, props) => { const e = el(tag, text, props); e.setAttribute('role', 'menuitem'); e.tabIndex = -1; return e; };
@@ -27,7 +27,7 @@
       top.append(el('small', 'Discord: ' + o.who + ', ' + LABEL[o.role]));
       list.setAttribute('role', 'menu'); list.setAttribute('aria-label', 'Account');
       if (inside && o.settings) { const e = item('button', 'Settings', { type: 'button' }); e.onclick = () => { close(true); o.settings(); }; list.append(e); }
-      if (lead) { const e = item('a', 'Members', { href: './#members' }); if (o.waiting) e.append(el('b', o.waiting + ' waiting')); e.onclick = () => close(); list.append(e); }
+      if (lead) { const e = item('a', 'Admin', { href: 'tools.html#members' }); if (o.waiting) e.append(el('b', o.waiting + ' waiting')); e.onclick = x => { close(); if (o.admin) { x.preventDefault(); o.admin(); } }; list.append(e); }
       const out = item('button', 'Sign out', { type: 'button' }); let sure = false;
       out.onclick = async () => { out.disabled = true; const ok = await o.out(sure); out.disabled = false; if (ok === false) { sure = true; out.textContent = 'Sign out and lose unsaved changes'; out.focus(); } };
       list.append(out); menu.replaceChildren(top, list); menu.hidden = false; btn.setAttribute('aria-expanded', 'true'); items()[0].focus({ preventScroll: true });

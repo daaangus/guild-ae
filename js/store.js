@@ -20,7 +20,8 @@
   const priv = new Map();      // this member's private documents
   const given = new Map();     // per document: the items as the page last had them
   let queue = new Map(), flushing = null, lastPriv = '', ready = false;
-  const officer = () => me && (me.role === 'owner' || me.role === 'officer');
+  // who can delete what others added and open the Admin page
+  const lead = () => me && (['owner', 'admin', 'officer'].includes(me.role));
   const live = coll => [...rows.values()].filter(r => r.coll === coll && !r.deleted);
 
   // ---- how two versions of the same item combine: the newer reading wins, per tech level where there are several
@@ -190,19 +191,19 @@
     // the page never deletes this many at once, so a list this short means something went wrong: keep them all
     if (some.length > 25) kept = some.length; else for (const k of some) if (!remove(k, name === 'targets')) kept++;
     given.set(name, now.items);
-    if (kept) tell('Only an officer can delete what someone else added. It comes back when you refresh.');
+    if (kept) tell('Only an officer or admin can delete what someone else added. It comes back when you refresh.');
   }
   // this member's own row in a list kept per member
   function addMine(coll, list) {
     const by = {}; for (const [i, d] of list) { const n = i.indexOf('|'); (by[i.slice(0, n)] = by[i.slice(0, n)] || {})[i.slice(n + 1)] = d; }
     for (const [srv, m] of Object.entries(by)) { const k = K(coll, srv + '|' + uid), q = queue.get(k); want(k, { data: MERGE[coll]({ srv, m: q && q.data ? q.data.m : {} }, { srv, m }) }); }
   }
-  function clearLists() { if (officer()) for (const c of ['tflv', 'tfbe']) for (const r of live(c)) want(K(r.coll, r.id), { del: 1 }); else tell('Only an officer can delete the guild\u2019s saved rankings.'); }
+  function clearLists() { if (lead()) for (const c of ['tflv', 'tfbe']) for (const r of live(c)) want(K(r.coll, r.id), { del: 1 }); else tell('Only an officer or admin can delete the guild\u2019s saved rankings.'); }
   function remove(k, quiet) {
     const r = rows.get(k);
     if (!r) { queue.delete(k); keepQueue(); return true; }
     if (r.deleted) return true;
-    if (r.added_by !== uid && !officer()) return !!quiet && mineNow(k);
+    if (r.added_by !== uid && !lead()) return !!quiet && mineNow(k);
     want(k, { del: 1 }); return true;
   }
   const mineNow = k => { const r = rows.get(k), o = mine(); return r.coll === 'tfbase' ? o.base(r.data.loc, r.data.d) : r.coll === 'tffleet' && o.fleet(r.data.loc, r.data.d); };
@@ -242,7 +243,7 @@
         const had = new Set(live('days').filter(r => r.data.day === id).flatMap(r => r.data.ev.map(e => JSON.stringify(e)))), ev = (v.ev || []).filter(e => !had.has(JSON.stringify(e)));
         const k = K('days', id + '|' + uid), q = queue.get(k); if (ev.length) want(k, { data: { day: id, ev: union(q && q.data && q.data.ev, ev) } });
       },
-      del(id) { for (const r of live('days')) if (r.data.day === id && !remove(K('days', r.id))) tell('Only an officer can delete what someone else added.'); },
+      del(id) { for (const r of live('days')) if (r.data.day === id && !remove(K('days', r.id))) tell('Only an officer or admin can delete what someone else added.'); },
     },
     techchecks: {
       all() {
@@ -251,9 +252,9 @@
         return Object.entries(m);
       },
       set(id, v) { for (const [rid, h] of Object.entries(obj(v.c))) this.one(id, v, rid, h); },
-      one(id, v, rid, h) { const k = K('techcheck', id + '|' + rid); if (h) want(k, { data: { doc: id, srv: v.srv, key: v.key, name: v.name, rid, h } }); else if (!remove(k)) tell('Only an officer can delete what someone else added. It comes back when you refresh.'); },
+      one(id, v, rid, h) { const k = K('techcheck', id + '|' + rid); if (h) want(k, { data: { doc: id, srv: v.srv, key: v.key, name: v.name, rid, h } }); else if (!remove(k)) tell('Only an officer or admin can delete what someone else added. It comes back when you refresh.'); },
       update(id, v) { const o = live('techcheck').find(r => r.data.doc === id); if (!o) throw err('invalid_argument', 'no such document'); this.set(id, { srv: o.data.srv, key: o.data.key, name: v.name, c: v.c }); },
-      del(id) { let no = 0; for (const r of live('techcheck')) if (r.data.doc === id && !remove(K('techcheck', r.id))) no++; if (no) tell('Only an officer can delete what someone else added. It comes back when you refresh.'); },
+      del(id) { let no = 0; for (const r of live('techcheck')) if (r.data.doc === id && !remove(K('techcheck', r.id))) no++; if (no) tell('Only an officer or admin can delete what someone else added. It comes back when you refresh.'); },
     },
     tfgals: {
       all() { const m = {}; for (const { data: { srv, gal, kind, d } } of live('tfgal')) { const x = m[srv + '-' + gal] = m[srv + '-' + gal] || { v: 1, srv, gal, G: {} }, o = obj(priv.get('ownfleets'))[srv + '-' + gal]; x.G[kind] = kind === 'f' && o && o.at === d.at ? { ...d, l: [...d.l, ...o.l] } : d; } return Object.entries(m); },
@@ -269,7 +270,7 @@
   const plain = (coll, keep = () => true) => ({
     all: () => live(coll).filter(r => keep(r.data)).map(r => [r.id, r.data]),
     set(id, v) { want(K(coll, id), { data: v }); },
-    del(id) { if (!remove(K(coll, id))) tell('Only an officer can delete what someone else added. It comes back when you refresh.'); },
+    del(id) { if (!remove(K(coll, id))) tell('Only an officer or admin can delete what someone else added. It comes back when you refresh.'); },
   });
   LISTS.battlereports = plain('battlereports');
   LISTS.landings = plain('landings', d => d.t > Date.now() - 3 * 864e5);
@@ -277,7 +278,7 @@
   // galaxies removed on the page show up as missing from the target finder's own list
   function galaxies(v) {
     const was = given.get('gals') || new Set(), now = new Set(); for (const [srv, x] of Object.entries(obj(v.servers))) for (const g of x.galKeys || []) now.add(srv + '-' + g);
-    for (const g of was) if (!now.has(g)) for (const s of ['b', 'f']) if (!remove(K('tfgal', g + '-' + s))) tell('Only an officer can delete what someone else added. It comes back when you refresh.');
+    for (const g of was) if (!now.has(g)) for (const s of ['b', 'f']) if (!remove(K('tfgal', g + '-' + s))) tell('Only an officer or admin can delete what someone else added. It comes back when you refresh.');
     given.set('gals', now);
   }
 
@@ -364,7 +365,7 @@
   const count = () => ({ players: live('tech').length, reports: live('battlereports').length, checks: live('techcheck').length, battles: LISTS.days.all().reduce((n, x) => n + x[1].ev.length, 0), galaxies: new Set(live('tfgal').map(r => r.data.srv + r.data.gal)).size, bases: live('tfbase').length, levels: Object.values(perServer('tflv')).reduce((n, m) => n + Object.keys(m).length, 0) });
   window.GUILD.add = async file => {
     if (!file || file.format !== 'guild-ae-import-1' || !file.docs) throw err('format', 'That isn\u2019t the saved data file.');
-    if (!officer()) throw err('role', 'Only an officer can add saved data.');
+    if (!lead()) throw err('role', 'Only an officer or admin can add saved data.');
     const docs = copy(file.docs), again = !!priv.get('imported'), addShared = (k, data) => { if (!rows.has(k) || (!rows.get(k).deleted && MERGE[unK(k)[0]])) want(k, { data }); };
     // private documents first, so your own bases and fleets are known before anything is shared
     const shared = [];
@@ -423,7 +424,7 @@
     if (!session) return { go: 'login' };
     uid = session.user.id; queueKey = 'guild-queue-' + uid;
     members = ok(await sb.from('members').select('user_id,name,role,created_at')); me = members.find(m => m.user_id === uid);
-    if (!me || !['member', 'officer', 'owner'].includes(me.role)) { await wipe(); return { go: 'login' }; }
+    if (!me || !['member', 'officer', 'admin', 'owner'].includes(me.role)) { await wipe(); return { go: 'login' }; }
     if (localStorage.getItem('guild-user') !== uid) { await wipe(); localStorage.setItem('guild-user', uid); }
     idb = await openCache();
     for (const r of await cacheAll()) rows.set(K(r.coll, r.id), r);
@@ -443,7 +444,10 @@
     ready = true; addEventListener('pagehide', storeQueue); setInterval(poll, POLL); setInterval(saveChoices, 5000);
     document.addEventListener('visibilitychange', () => { if (document.hidden) saveChoices(); else poll(); });
     addEventListener('online', () => flush().catch(() => {}));
-    return { me, waiting: officer() ? members.filter(m => m.role === 'pending').length : 0, officer: officer() };
+    return { me, waiting: window.GUILD.gives(me.role).length ? members.filter(m => m.role === 'pending').length : 0, lead: lead() };
   };
+  // the Admin page: the member list as it is now, and changing someone's role
+  window.GUILD.members = async () => { members = ok(await sb.from('members').select('user_id,name,role,created_at')); me = members.find(m => m.user_id === uid) || me; return { all: members, me }; };
+  window.GUILD.setRole = async (id, role) => { ok(await sb.rpc('set_role', { target: id, new_role: role })); };
   window.GUILD.leave = async () => { saveChoices(); try { await flush(); } catch (e) { return false; } return true; };
 })();

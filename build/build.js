@@ -65,6 +65,7 @@ ${fonts}
 ${styles}
 <link rel="stylesheet" href="css/tools.css">
 <link rel="stylesheet" href="css/account.css">
+<link rel="stylesheet" href="css/members.css">
 </head>
 <body class="starting">
 <div id="gload" role="status"><p>Loading guild data…</p></div>
@@ -72,6 +73,7 @@ ${body.replace(/\n{2,}/g, '\n').trim()}
 <script src="js/supabase.js"></script>
 <script src="js/config.js"></script>
 <script src="js/account.js"></script>
+<script src="js/members.js"></script>
 <script src="js/store.js"></script>
 <script src="js/names.js"></script>
 <script src="js/open.js" data-files="${files.join(' ')}"></script>
@@ -79,4 +81,5 @@ ${body.replace(/\n{2,}/g, '\n').trim()}
 </html>
 `);
 require('./rename.js')();
+require('./guild-only.js')(root);
 console.log(files.length + ' scripts, ' + Math.round(fs.statSync(path.join(root, 'tools.html')).size / 1024) + ' KB page');

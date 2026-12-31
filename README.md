@@ -5,12 +5,14 @@ Shared Astro Empires tools for one guild. The page is static and runs on GitHub 
 - `db/setup.sql`: tables and access rules. Run it in Supabase's SQL Editor. It is safe to run again.
 - `db/make-owner.sql`: run once, after the owner's first sign-in.
 - `js/config.js`: the Supabase address and publishable key. Both are public values. Never put a secret key in this repository.
-- `index.html`, `js/guild.js`: sign-in, approval and the Members page.
+- `index.html`, `js/guild.js`: sign-in and waiting for approval.
+- `db/admin-role.sql`: adds the Admin level to a database set up before it existed.
+- `js/members.js`: the member list on the Admin page. `build/guild-only.js` adds that page to the tools.
 - `tools.html`, `js/tools/`: the tools. These are built by `build/build.js` from the source page, so change the source and build again instead of editing them.
 - `build/rename.js`: names and tab order that only this page uses. `build/build.js` applies it after building.
 - `js/store.js`: where the tools save, and which data is shared or private. `js/open.js` starts the tools once a member is approved.
 - `js/account.js`: the account button at the top right, its menu, and Settings with a member's player names. Both pages use it.
-- `tools.html?add`: lets an officer add the data saved on the earlier page. The data file itself never goes in this repository.
+- `tools.html?add`: lets an officer or admin add the data saved on the earlier page. The data file itself never goes in this repository.
 - `build/preview.js`: makes a private preview with a made-up guild and a banner. It writes outside this repository and must never be published as the real page.
 - `vendor/`: PDF reading and picture making libraries.
 - `test/`: checks of the access rules and screens against a local Postgres database.

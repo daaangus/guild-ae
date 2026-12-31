@@ -9,8 +9,8 @@
       console.error(e); box.replaceChildren(el('p', 'The guild database did not answer. Check your connection and try again.'), el('button', 'Try again', { type: 'button', onclick: () => location.reload() })); return;
     }
     if (r.go) return location.replace('./');
-    document.documentElement.classList.toggle('officer', r.officer);
-    if (location.search === '?add' && r.officer) return add();
+    document.documentElement.classList.toggle('lead', r.lead);
+    if (location.search === '?add' && r.lead) return add();
     if (!window.GUILD.named()) await askName(r.me.name);
     // the tools expect to start while the page is still being read
     Object.defineProperty(document, 'readyState', { configurable: true, get: () => 'loading' });
@@ -28,13 +28,28 @@
     const names = () => window.AETF && AETF.me ? { Cosmos: AETF.me('Cosmos'), Altair: AETF.me('Altair') } : G.names();
     const server = () => { const b = bar.querySelector('div:not([hidden])>button' + on) || bar.querySelector('#tf-srv>button' + on); return b ? b.dataset.v || b.dataset.s || '' : ''; };
     const settings = () => G.settings({ names, save: async v => { await G.setNames(v); await G.leave(); location.reload(); } });
-    const draw = G.account(host, {
+    const o = {
       who: r.me.name, role: r.me.role, waiting: r.waiting, names, server, settings,
       out: async sure => { if (!await G.leave() && !sure) return false; location.href = './#out'; },
-    });
+      admin: () => AEMODE.go(AEMODE.byId('members')),
+    }, draw = G.account(host, o);
+    if (r.lead) adminPage(n => { o.waiting = n; draw(); });
     new MutationObserver(draw).observe(bar, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-pressed', 'hidden'] });
     document.addEventListener('input', e => { if (e.target.id === 'tf-me') draw(); });
     if (location.search === '?settings') { history.replaceState(null, '', location.pathname + location.hash); settings(); }
+  }
+  // the Members tab of the Admin page. The list is read again each time the tab opens.
+  function adminPage(waiting) {
+    const G = window.GUILD, tab = document.getElementById('tab-members'), box = document.getElementById('mb-list'), msg = document.getElementById('mb-msg'); let run = 0;
+    const load = async (said = '') => {
+      const mine = ++run; let r; try { r = await G.members(); } catch (e) { console.error(e); if (mine === run) { msg.textContent = said || 'The guild database did not answer. Check your connection, then open this tab again.'; for (const b of box.querySelectorAll('button')) b.disabled = false; } return; }
+      if (mine !== run) return;
+      if (!['owner', 'officer', 'admin'].includes(r.me.role)) return location.reload();
+      msg.textContent = said; waiting(G.gives(r.me.role).length ? r.all.filter(m => m.role === 'pending').length : 0);
+      G.memberList(box, { ...r, change: async (m, role) => { let no = ''; try { await G.setRole(m.user_id, role); } catch (e) { no = 'That change was not saved: ' + e.message; } await load(no); } });
+    };
+    new MutationObserver(() => { if (!tab.hidden) load(); }).observe(tab, { attributes: true, attributeFilter: ['hidden'] });
+    if (!tab.hidden) load();
   }
   // the first visit: your player name, before anything can be pasted
   const askName = who => new Promise(done => {

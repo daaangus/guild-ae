@@ -6,13 +6,14 @@
   Object.defineProperty(window, 'indexedDB', { configurable: true, value: undefined });
   const ME = 'me', now = Date.now(), day = n => new Date(now - n * 864e5).toISOString().slice(0, 10), since = new Date(now).toISOString();
   let kept = {}; try { kept = JSON.parse(sessionStorage.getItem('pvw') || '{}'); sessionStorage.removeItem('pvw'); } catch (e) { /* starts over */ }
-  const role = kept.role || 'officer', T = { members: [{ user_id: ME, name: 'Preview tester', role, created_at: since }, { user_id: 'new', name: 'Sample newcomer', role: 'pending', created_at: since }], records: [], private_records: kept.mine || [] };
-  window.previewKeep = r => { try { sessionStorage.setItem('pvw', JSON.stringify({ role: r || role, mine: T.private_records })); } catch (e) { /* starts over */ } };
-  const words = document.querySelector('#pvw span'), was = words.textContent; let t = 0;
-  window.previewSay = s => { words.textContent = s; clearTimeout(t); t = setTimeout(() => { words.textContent = was; }, 6000); };
-  const swapRole = document.getElementById('pvw-r'); swapRole.textContent = role === 'member' ? 'View as officer' : 'View as member';
-  swapRole.onclick = () => { window.previewKeep(role === 'member' ? 'officer' : 'member'); location.reload(); };
-  addEventListener('click', e => { if (e.target.closest && e.target.closest('a[href="./#members"]')) { e.preventDefault(); window.previewSay('Members opens the same member list as today.'); } });
+  const VIEWS = ['owner', 'officer', 'admin', 'member'], role = kept.role || 'owner', person = (user_id, name, role) => ({ user_id, name, role, created_at: since });
+  const T = { members: kept.members || [person(ME, 'Preview tester', role), person('p1', 'Sample captain', role === 'owner' ? 'officer' : 'owner'), person('p2', 'Sample helper', 'admin'), person('p3', 'Sample pilot', 'member'), person('p4', 'Sample trader', 'member'), person('new', 'Sample newcomer', 'pending'), person('p5', 'Sample leaver', 'removed')], records: [], private_records: kept.mine || [] };
+  window.previewKeep = r => { try { sessionStorage.setItem('pvw', JSON.stringify({ role: r || role, mine: T.private_records, members: r ? null : T.members })); } catch (e) { /* starts over */ } };
+  const words = document.querySelector('#pvw span'), was = () => 'PREVIEW, sample data. You are: ' + role; let t = 0;
+  window.previewSay = s => { words.textContent = s; clearTimeout(t); t = setTimeout(() => { words.textContent = was(); }, 6000); };
+  const swapRole = document.getElementById('pvw-r'), next = VIEWS[(VIEWS.indexOf(role) + 1) % VIEWS.length];
+  words.textContent = 'PREVIEW, sample data. You are: ' + role; swapRole.textContent = 'View as ' + next;
+  swapRole.onclick = () => { window.previewKeep(next); location.reload(); };
   let tick = now - 1e6; const stamp = () => new Date(tick += 1000).toISOString();
   const add = (coll, id, data) => T.records.push({ coll, id, data, deleted: false, added_by: 'other', updated_by: 'other', updated_at: stamp() });
   const names = ['[SMP] Sample Orion', '[SMP] Sample Vega', '[DEMO] Sample Lyra', '[DEMO] Sample Rigel', '[TEST] Sample Nova', '[TEST] Sample Kite'], bare = n => n.replace(/\[[^\]]*\]\s*/, '').toLowerCase();
@@ -40,6 +41,6 @@
     }
     then(a, b) { return new Promise(r => setTimeout(r, 40)).then(() => ({ data: copy(this.run()), error: null, status: 200 })).then(a, b); }
   }
-  window.supabase = { createClient: () => ({ auth: { getSession: async () => ({ data: { session: { user: { id: ME } } } }) }, from: t => new Q(t) }) };
+  window.supabase = { createClient: () => ({ auth: { getSession: async () => ({ data: { session: { user: { id: ME } } } }) }, from: t => new Q(t), rpc: async (f, { target, new_role }) => { await new Promise(r => setTimeout(r, 40)); T.members.find(m => m.user_id === target).role = new_role; return { data: null, error: null, status: 204 }; } }) };
   window.GUILD = { url: '', key: '' };
 })();
