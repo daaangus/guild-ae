@@ -19,6 +19,30 @@ const tabs = f => {
   rest.splice(first, 0, ...scout.slice().sort((x, y) => rank(x) - rank(y)));
   fs.writeFileSync(p, t.slice(0, a) + rest.join(',') + t.slice(z));
 };
+// takes out everything from the text a up to the text b, which stays
+const cut = (f, a, b) => {
+  const p = path.join(root, f), t = fs.readFileSync(p, 'utf8'), i = t.indexOf(a), z = t.indexOf(b, i);
+  if (i < 0 || z < 0 || t.indexOf(a, i + 1) >= 0) throw new Error('cannot cut in ' + f + ' from: ' + a);
+  fs.writeFileSync(p, t.slice(0, i) + t.slice(z));
+  return t.slice(i, z);
+};
+// The Events page: no list of parked fleets and no list of pasted pages (what was pasted stays saved),
+// and the timer form always open above the recyclers
+const events = () => {
+  const html = 'tools.html', js = 'js/tools/09.js';
+  cut(html, '<details class="panel" id="ev-parkBox">', '<details class="panel" id="ev-recP">');
+  const recyclers = cut(html, '<details class="panel" id="ev-recP">', '<details class="panel" id="ev-pasteP">');
+  cut(html, '<details class="panel" id="ev-pasteP">', '<details class="panel" id="ev-shotP">');
+  edit(html, [
+    ['<details class="panel" id="ev-shotP">\n<summary>Add your own timer</summary>', '<section class="panel" id="ev-shotP">\n<h2>Add your own timer</h2>'],
+    ['<ul class="watch" id="ev-watch"></ul>\n</details>\n', '<ul class="watch" id="ev-watch"></ul>\n</section>\n' + recyclers],
+    ['Empire &gt; Fleets pages in the game with Ctrl+A and Ctrl+C, and paste each one below. The boxes empty once a paste is read, and everything', 'Empire &gt; Fleets pages in the game with Ctrl+A and Ctrl+C, and paste each one here. Everything'],
+  ])();
+  cut(js, 'function status(){', 'function needs(D,now){');
+  cut(js, 'const P=D.parked.slice()', '}let LASTD=null;');
+  cut(js, 'for(const k of["emp","flt","comp"]){$("ev-"+k+"-clr")', '$("ev-srv").addEventListener("click"');
+  edit(js, [['nextFlip=Infinity;status();', 'nextFlip=Infinity;'], ['boxes(true);status();return}', 'boxes(true);return}'], ['$("ev-pasteP").hidden=view==="plan";', '']])();
+};
 module.exports = () => {
   const save = [
     edit('tools.html', [
@@ -43,11 +67,19 @@ module.exports = () => {
       ['n:"Tech reader",t:"tech"', 'n:"Battle History",t:"tech"'],
       ['to.push("Tech reader")', 'to.push("Battle History")'],
       ['n:"Tech reader and Invasion report"', 'n:"Battle History and Invasion report"'],
-      // no Recyclers tab under Execute: it only opened the recycler section on Today, which stays there
+      // no Recyclers tab under Execute: it only opened the recycler section on Events, which stays there
       [`,{id:"recs",m:"act",n:"Recyclers",t:"ev",sub:'#ev-view [data-v="ev"]',jump:"ev-recs",kid:1}`, ''],
+      ['{id:"today",m:"act",n:"Today",', '{id:"today",m:"act",n:"Events",'],
+      ['to.push("Today")', 'to.push("Events")'],
     ]),
   ];
   for (const s of save) s();
+  { // the cards on Home that open it, one with pages pasted and one without
+    const p = path.join(root, 'js/tools/16.js'), t = fs.readFileSync(p, 'utf8'), a = 'title="Open Today for ${n}" aria-label="${n}: open Today"';
+    if (t.split(a).length !== 3) throw new Error('the Home cards changed');
+    fs.writeFileSync(p, t.split(a).join('title="Open Events for ${n}" aria-label="${n}: open Events"'));
+  }
+  events();
   tabs('js/tools/16.js');
 };
 if (require.main === module) module.exports();

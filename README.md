@@ -12,7 +12,7 @@ Shared Astro Empires tools for one guild. The page is static and runs on GitHub 
 - `db/release-1.1.sql`: usernames in place of emails, for the live database. It also erases the email that Discord sign-in passes along, now and after each sign-in. The page turns a username into an address ending in `@guild-ae.invalid`, which can never exist, and the database refuses any other for a new password account.
 - `js/members.js`: the member list on the Admin page. `build/guild-only.js` adds that page and the Account page to the tools.
 - `tools.html`, `js/tools/`: the tools. These are built by `build/build.js` from the source page, so change the source and build again instead of editing them.
-- `build/rename.js`: names and tab order that only this page uses. `build/build.js` applies it after building.
+- `build/rename.js`: names, tab order and left-out panels that only this page uses. `build/build.js` applies it after building.
 - `js/store.js`: where the tools save, and which data is shared or private. `js/open.js` starts the tools once a member is approved.
 - `js/account.js`: the account button at the top right, and its menu. Both pages use it.
 - `js/accountpage.js`: the Account page: a member's player name and tech on every server, side by side.

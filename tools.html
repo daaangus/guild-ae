@@ -401,25 +401,8 @@
 <div class="disbar" id="ev-disbar" hidden></div>
 </section>
 </div>
-<details class="panel" id="ev-parkBox">
-<summary id="ev-parkSum">Fleets not moving</summary>
-<div id="ev-park" style="overflow-x:auto;margin-top:10px"></div>
-</details>
-<details class="panel" id="ev-recP">
-<summary id="ev-recSum">Fleets with recyclers that aren’t moving</summary>
-<p class="note">Enter the debris where each fleet sits, and I’ll add a timer for the tick that collects the last of it. Each recycler collects 10 debris at every tick (half past the hour on the server’s clock), starting with the next tick after you enter it.</p>
-<div id="ev-recs"></div>
-</details>
-<details class="panel" id="ev-pasteP">
-<summary>Pasted pages</summary>
-<div class="saved">
-<div class="st"><span><b>Empire &gt; Events</b><br><span id="ev-emp-st"></span></span><button type="button" id="ev-emp-clr">Delete for server shown</button></div>
-<div class="st"><span><b>Fleets</b><br><span id="ev-flt-st"></span></span><button type="button" id="ev-flt-clr">Delete for server shown</button></div>
-<div class="st"><span><b>Empire &gt; Fleets</b><br><span id="ev-comp-st"></span></span><button type="button" id="ev-comp-clr">Delete for server shown</button></div>
-</div>
-</details>
-<details class="panel" id="ev-shotP">
-<summary>Add your own timer</summary>
+<section class="panel" id="ev-shotP">
+<h2>Add your own timer</h2>
 <p class="note">Set a timer for anything in the game with a countdown or a finish time, like an incoming fleet or a battle. Each one goes on your list, marked as one you care about. These always show, whatever your bedtime and wake times, and turn pink an hour before.</p>
 <div class="shotz" id="ev-shotZ" tabindex="0">Drop or paste a screenshot here, or <label for="ev-shotF" class="lnk">choose a file</label><input type="file" id="ev-shotF" accept="image/*" multiple hidden></div>
 <div class="msg" id="ev-shotMsg" aria-live="polite"></div>
@@ -431,6 +414,11 @@
 </form>
 <p class="note" style="margin-top:4px">For Time, type how long is left, like 1:30:00 or 2d 4:00:00, or the time it ends on your clock, like 7:30 pm, 19:30 or Tomorrow @ 07:00:00.</p>
 <ul class="watch" id="ev-watch"></ul>
+</section>
+<details class="panel" id="ev-recP">
+<summary id="ev-recSum">Fleets with recyclers that aren’t moving</summary>
+<p class="note">Enter the debris where each fleet sits, and I’ll add a timer for the tick that collects the last of it. Each recycler collects 10 debris at every tick (half past the hour on the server’s clock), starting with the next tick after you enter it.</p>
+<div id="ev-recs"></div>
 </details>
 <details class="panel" id="ev-setP">
 <summary>Bedtime and wake time</summary>
@@ -439,7 +427,7 @@
 </details>
 <details class="panel" id="ev-aboutP">
 <summary>How this page works</summary>
-<p>Copy your Empire &gt; Events, Fleets and Empire &gt; Fleets pages in the game with Ctrl+A and Ctrl+C, and paste each one below. The boxes empty once a paste is read, and everything counts down from when you copied it until you paste again.</p>
+<p>Copy your Empire &gt; Events, Fleets and Empire &gt; Fleets pages in the game with Ctrl+A and Ctrl+C, and paste each one here. Everything counts down from when you copied it until you paste again.</p>
 <p>You can paste a game page into the box at the top right, or anywhere on this tab when you aren’t typing in a box.</p>
 <p class="note">Highlighted in pink: fleets that matter landing within an hour (outpost ships, capital ships, or size 5,000 and up; with the Empire &gt; Fleets page I can see what each fleet carries), queues that run out within 2 hours with nothing queued after, and queues that are empty or show no timer. These pages only list your own fleets, so enemy fleets heading your way don't show here.</p>
 <p class="note" id="ev-foot" style="margin-top:12px"></p>
