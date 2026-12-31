@@ -21,6 +21,7 @@ module.exports = root => {
   times(edit, find);
   display(edit, find);
   threats(edit, find);
+  uploads(edit, find);
 };
 // the Account page with the member's own names and tech (js/accountpage.js). The account menu opens it, so it has no button either.
 const account = (edit, find) => {
@@ -123,6 +124,15 @@ const threats = (edit, find) => {
   edit(find(SHOW), [[SHOW, SHOW + '{const h=$("tab-tf").querySelector("header h1"),p=$("tab-tf").querySelector("header p");if(!h.dataset.own){h.dataset.own=h.textContent;p.dataset.own=p.textContent}h.textContent=isThr?"Threats":h.dataset.own;p.textContent=isThr?"See which enemy fleets could reach a location you want to attack.":p.dataset.own}']]);
 };
 module.exports.threats = root => threats(...tools(root));
+// Home says how long ago the levels and the member's own tech were uploaded (js/uploads.js)
+const uploads = (edit, find) => {
+  const GAL = '<section class="panel"><h2>How old your galaxy data is</h2>';
+  edit(find(GAL), [[GAL, '${GUILD.uploads()}\n    ' + GAL],
+    // a redraw keeps the keyboard on the same button
+    ['f.dataset.gal||f.dataset.pp||f.dataset.today:""', 'f.dataset.gal||f.dataset.pp||f.dataset.today||f.dataset.up:""'], ['#hm-body [data-today="${k}"]`', '#hm-body [data-today="${k}"],#hm-body [data-up="${k}"]`']]);
+  edit('tools.html', [['<script src="js/accountpage.js"></script>', '<script src="js/accountpage.js"></script>\n<script src="js/uploads.js"></script>']]);
+};
+module.exports.uploads = root => uploads(...tools(root));
 module.exports.times = root => times(...tools(root));
 module.exports.groups = root => groups(...tools(root), root);
 module.exports.account = root => account(...tools(root));
