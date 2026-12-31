@@ -1,70 +1,79 @@
-// The Account page: one game account at a time, picked with the server buttons in the top bar. Each has its player name and its tech.
+// The Account page: a member's player name and tech on every server, side by side (one below the other on a phone).
 // o: names() as they are now, who, signin and role of the sign-in, save(names) which stores every name and reloads the page.
 window.GUILD.accountPage = o => {
   const G = window.GUILD, T = G.techPage, $ = i => document.getElementById(i), el = (tag, text, props) => Object.assign(document.createElement(tag), { textContent: text }, props);
-  const tab = $('tab-me'), box = $('mt-list'), msg = $('mt-msg'), bar = $('me-srv'), clean = s => String(s || '').replace(/\[[^\]]*\]/g, '').replace(/\s+/g, ' ').trim();
+  const tab = $('tab-me'), msg = $('mt-msg'), clean = s => String(s || '').replace(/\[[^\]]*\]/g, '').replace(/\s+/g, ' ').trim();
   const HOW = { username: 'Username', email: 'Email account', discord: 'Discord' }, ROLE = { owner: 'Owner', admin: 'Admin', officer: 'Officer', member: 'Member' };
-  const draft = {}, name = s => clean(o.names()[s]); let cur = '', next = '', keepSaid = false;
-  const say = (text, bad) => { msg.className = bad ? 'bad' : ''; msg.textContent = text; };
-  const btn = s => [...bar.children].find(b => b.dataset.s === s);
-  for (const s of G.servers) { const b = el('button', s, { type: 'button' }); b.dataset.s = s; b.setAttribute('aria-pressed', 'false'); b.onclick = () => { if (cur !== s) { if (!keepSaid) say(''); pick(s); } }; bar.append(b); }
-  const pick = s => { cur = s; for (const b of bar.children) b.setAttribute('aria-pressed', String(b.dataset.s === s)); if (!tab.hidden) draw(); };
-  // pressing the button also moves the other tools to that server, as it does everywhere else
-  const go = s => { if (cur !== s) btn(s).click(); else draw(); };
+  const draft = {}, levels = {}, name = s => clean(o.names()[s]), part = {}; let kept = false;
+  const put = (e, text, bad) => { e.classList.toggle('bad', !!bad); e.textContent = text; };
+  // messages about one server show under its heading; those from the paste box at the top show above both
+  const tell = (s, text, bad) => put(part[s].msg, text, bad);
+  const hush = () => { put(msg, ''); for (const s of G.servers) tell(s, ''); };
+  // levels: tech typed by hand and not saved yet, per server.
+  // names typed for the other servers and not saved yet, so that saving one doesn't lose them in the reload
+  const others = s => Object.fromEntries(Object.entries(draft).filter(([k]) => k !== s));
+  for (const s of G.servers) { const box = el('section', '', { className: 'mt-srv' }), h = el('h2', ''), m = el('p', ''); h.id = 'mt-h-' + s; box.dataset.s = s; box.setAttribute('aria-labelledby', h.id); m.setAttribute('role', 'status'); box.append(h, m); part[s] = { box, h, msg: m }; $('mt-list').append(box); }
 
+  // srv: the server whose box it was pasted in, or '' for the paste box at the top
   async function take(text, srv) {
+    const say = (t, bad) => { hush(); if (srv) tell(srv, t, bad); else put(msg, t, bad); };
     let r; try { r = T.check(text, ''); } catch (e) { try { if (!srv) throw e; r = T.check(text, srv); } catch (x) { return say(x.message, true); } }
     const who = name(r.srv);
     say((srv && r.srv !== srv ? 'That page is from ' + r.srv + ', so it was saved to your ' + r.srv + ' account. ' : (who ? who + ' on ' : '') + r.srv + ': ') + r.said + T.filled(r.t));
-    const w = T.keep(r, who); keepSaid = true;
-    if (tab.hidden) next = r.srv; else { go(r.srv); keepSaid = false; }
+    const w = T.keep(r, who); delete levels[r.srv]; if (tab.hidden) kept = true; else draw(r.srv);
     try { await w; } catch (e) { console.error(e); if (e.refused) say('The guild database didn\u2019t accept that. Refresh the page and paste it again.', true); }
   }
   // the paste box at the top of every page sends a Technologies page here
   G.takeTech = text => take(text, '');
 
   function nameCard(s) {
-    const was = name(s), f = el('form', '', { className: 'mt-card', noValidate: true }), i = el('input', '', { id: 'mt-name', type: 'text', maxLength: 60, autocomplete: 'off', spellcheck: false, placeholder: 'Player name on ' + s, value: s in draft ? draft[s] : was }), b = el('button', was ? 'Save name' : 'Add account', { type: 'submit', className: 'go' }), row = el('div', '', { className: 'mt-row' });
+    const was = name(s), f = el('form', '', { className: 'mt-card', noValidate: true }), i = el('input', '', { id: 'mt-name-' + s, type: 'text', maxLength: 60, autocomplete: 'off', spellcheck: false, placeholder: 'Player name on ' + s, value: s in draft ? draft[s] : was }), b = el('button', was ? 'Save name' : 'Add account', { type: 'submit', className: 'go' }), row = el('div', '', { className: 'mt-row' });
     i.setAttribute('autocapitalize', 'off'); row.append(i, b);
     const sync = () => { b.disabled = clean(i.value) === was; }; i.oninput = () => { draft[s] = i.value; sync(); }; sync();
-    f.append(el('h2', 'Player name'), el('label', 'Your name on ' + s + ', exactly as the game shows it', { htmlFor: 'mt-name' }), row, el('p', 'It keeps your own fleets and bases private when you paste a game page, and keeps you off your own target list.' + (was ? ' Leave it empty and save to remove this account.' : '')));
+    f.append(el('h3', 'Player name'), el('label', 'Your name on ' + s + ', exactly as the game shows it', { htmlFor: 'mt-name-' + s }), row, el('p', 'It keeps your own fleets and bases private when you paste a game page, and keeps you off your own target list.' + (was ? ' Leave it empty and save to remove this account.' : '')));
     f.onsubmit = async e => {
       e.preventDefault(); const v = clean(i.value); if (b.disabled) return;
       const all = Object.fromEntries(G.servers.map(x => [x, name(x)])); all[s] = v;
-      if (!Object.values(all).some(Boolean)) { say('Keep a name on at least one server, so the page can tell which fleets and bases are yours.', true); i.focus(); return; }
-      b.disabled = i.disabled = true; b.textContent = 'Saving\u2026'; say('');
+      if (!Object.values(all).some(Boolean)) { tell(s, 'Keep a name on at least one server, so the page can tell which fleets and bases are yours.', true); i.focus(); return; }
+      b.disabled = i.disabled = true; b.textContent = 'Saving\u2026'; tell(s, '');
       try {
-        try { sessionStorage.setItem('guild-said', JSON.stringify([s, v ? 'Your name on ' + s + ' is now ' + v + '.' : 'Your ' + s + ' account is removed.'])); } catch (x) { /* no message after the reload */ }
+        try { sessionStorage.setItem('guild-said', JSON.stringify([s, v ? 'Your name on ' + s + ' is now ' + v + '.' : 'Your ' + s + ' account is removed.', others(s), levels])); } catch (x) { /* no message after the reload */ }
         await o.save(all);
-      } catch (x) { console.error(x); try { sessionStorage.removeItem('guild-said'); } catch (y) { /* nothing kept */ } i.disabled = false; b.textContent = was ? 'Save name' : 'Add account'; sync(); say('Your name didn\u2019t reach the guild database. Check your connection and try again.', true); }
+      } catch (x) { console.error(x); try { sessionStorage.removeItem('guild-said'); } catch (y) { /* nothing kept */ } i.disabled = false; b.textContent = was ? 'Save name' : 'Add account'; sync(); tell(s, 'Your name didn\u2019t reach the guild database. Check your connection and try again.', true); }
     };
     return f;
   }
   function techCard(s) {
-    const x = G.tech(s), c = el('section', '', { className: 'mt-card' }), b = T.pasteBox('Technologies page for ' + (name(s) || 'your account') + ' on ' + s);
+    const x = G.tech(s), c = el('form', '', { className: 'mt-card mt-tech', noValidate: true }), b = T.pasteBox('Technologies page for ' + (name(s) || 'your account') + ' on ' + s);
     T.onPaste(b, t => { b.value = ''; take(t, s); });
-    c.append(el('h2', 'Technology'), el('p', x ? 'Read ' + new Date(x.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) + '. Paste the page again to update it.' : 'No tech yet. ' + T.HOW), b);
-    if (!x) return c;
-    const t = el('table'), h = el('tr'), body = el('tbody'), head = el('thead'); for (const k of ['Technology', 'Level', 'Bonus']) h.append(el('th', k, { scope: 'col' })); head.append(h);
-    for (const k of T.NAMES) { const v = x.t[k], r = el('tr'); r.append(el('th', k, { scope: 'row' }), el('td', v ? String(v.lv) : '\u2013'), el('td', v ? v.b : '\u2013')); body.append(r); }
-    t.append(head, body); t.setAttribute('aria-label', 'Technologies on ' + s);
+    c.append(el('h3', 'Technology'), el('p', (x ? 'Updated ' + new Date(x.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) + '. Paste the page again to update it' : 'No tech yet. ' + T.HOW.replace(/\.$/, '')) + ', or type your levels below.'), b);
+    const t = el('table'), h = el('tr'), body = el('tbody'), head = el('thead'), typed = levels[s] || (levels[s] = {}); for (const k of ['Technology', 'Level', 'Bonus']) h.append(el('th', k, { scope: 'col' })); head.append(h);
+    const go = el('button', 'Save levels', { type: 'submit', className: 'go' }), sync = () => { go.disabled = !Object.keys(typed).length; };
+    for (const k of T.NAMES) {
+      const v = x && x.t[k], was = v ? String(v.lv) : '', r = el('tr'), td = el('td'), out = el('td'), i = el('input', '', { type: 'text', inputMode: 'numeric', maxLength: 2, autocomplete: 'off', placeholder: '\u2013', ariaLabel: k + ' level on ' + s, value: k in typed ? typed[k] : was });
+      const show = () => { out.textContent = i.value === was && v ? v.b : T.bonus(k, i.value); };
+      i.oninput = () => { const n = i.value.replace(/\D/g, ''); if (i.value !== n) i.value = n; if (n === was) delete typed[k]; else typed[k] = n; show(); sync(); };
+      i.onfocus = () => i.select(); show(); td.append(i); r.append(el('th', k, { scope: 'row' }), td, out); body.append(r);
+    }
+    t.append(head, body); t.setAttribute('aria-label', 'Technologies on ' + s); sync();
+    c.onsubmit = async e => {
+      e.preventDefault(); if (go.disabled) return;
+      const set = { ...typed }, now = Object.fromEntries(Object.entries(set).filter(([, v]) => v !== '').map(([k, v]) => [k, { lv: +v }]));
+      hush(); tell(s, 'Your ' + s + ' levels are saved.' + T.filled(now)); const w = T.type(s, set, name(s)); delete levels[s]; draw(s); part[s].msg.scrollIntoView({ block: 'nearest' });
+      try { await w; } catch (x) { console.error(x); if (x.refused) tell(s, 'The guild database didn\u2019t accept that. Refresh the page and try again.', true); }
+    };
+    const row = el('div', '', { className: 'mt-row' }); row.append(go); c.append(t, row); if (!x) return c;
     const d = el('button', 'Delete this tech', { type: 'button' }); let sure = false;
-    d.onclick = async () => { if (!sure) { sure = true; d.textContent = 'Press again to delete it'; return; } say(s + ' tech deleted. The levels on the Attack planner stay as they are.'); const w = G.setTech(s, null); draw(); try { await w; } catch (e) { console.error(e); } };
-    c.append(t, d); return c;
+    d.onclick = async () => { if (!sure) { sure = true; d.textContent = 'Press again to delete it'; return; } delete levels[s]; hush(); tell(s, s + ' tech deleted. The levels on the Attack planner stay as they are.'); const w = G.setTech(s, null); draw(s); part[s].msg.scrollIntoView({ block: 'nearest' }); try { await w; } catch (e) { console.error(e); } };
+    row.append(d); return c;
   }
-  function draw() {
-    const n = name(cur), side = el('div', '', { className: 'mt-side' }), sign = el('section', '', { className: 'mt-card' });
-    $('mt-who').textContent = n ? n + ' on ' + cur : 'No account on ' + cur + ' yet';
-    sign.append(el('h2', 'Sign-in'), el('p', (HOW[o.signin] || 'Discord') + ': ' + o.who + ', ' + ROLE[o.role] + '. It\u2019s the same for all your accounts.'));
-    side.append(nameCard(cur), sign);
-    box.replaceChildren(side, ...(n || G.tech(cur) ? [techCard(cur)] : []));
+  function draw(s) {
+    const n = name(s), p = part[s]; p.h.replaceChildren(s, el('span', n ? ' ' + n : ' No account yet'));
+    p.box.replaceChildren(p.h, p.msg, nameCard(s), ...(n || G.tech(s) ? [techCard(s)] : []));
   }
-  // it opens on the server the other tools are on, unless something asked for another
-  const inView = () => { const b = document.querySelector('#tf-srv>button[aria-pressed="true"]'); return b && (b.dataset.v || b.dataset.s); };
-  const shown = () => { if (!keepSaid) say(''); const s = next || cur || inView() || G.servers.find(name) || G.servers[0]; next = ''; go(s); keepSaid = false; };
+  const shown = () => { if (!kept) hush(); kept = false; G.servers.forEach(draw); };
+  $('mt-who').textContent = (HOW[o.signin] || 'Discord') + ': ' + o.who + ', ' + ROLE[o.role];
   new MutationObserver(() => { if (!tab.hidden) shown(); }).observe(tab, { attributes: true, attributeFilter: ['hidden'] });
-  try { const v = JSON.parse(sessionStorage.getItem('guild-said') || 'null'); sessionStorage.removeItem('guild-said'); if (v) { say(v[1]); keepSaid = true; next = v[0]; } } catch (e) { /* no message */ }
-  if (!cur && inView()) pick(inView());
+  try { const v = JSON.parse(sessionStorage.getItem('guild-said') || 'null'); sessionStorage.removeItem('guild-said'); if (v) { Object.assign(draft, v[2]); Object.assign(levels, v[3]); tell(v[0], v[1]); kept = true; } } catch (e) { /* no message */ }
   if (!tab.hidden) shown();
-  return { show: s => { if (tab.hidden) next = s; else go(s); } };
 };

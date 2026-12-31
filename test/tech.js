@@ -19,6 +19,7 @@ const gates=()=>sql("select count(*) from records where data::text like '%A10:2%
 for(const [w,i] of [[1280,3],[390,4]]){
   sql(`delete from private_records where user_id='${u(i)}'`);const p=await open(i,w);
   const N=n=>p.locator('#gname .names-row input').nth(n);await N(0).fill('Orion');await p.click('.names-add');await N(1).fill('Vega');await p.click('#gname [type=submit]');
+  const L=(s,k)=>p.getByLabel(k+' level on '+s,{exact:true});
   // asked once per account; the wrong server and other pages are refused
   await p.waitForSelector('#gtech');assert.deepEqual(await p.locator('#gtech h2').allTextContents(),['Cosmos: Orion','Altair: Vega']);assert(await p.locator('#gtech [type=submit]').isDisabled());assert(await fits(p));
   await paste(p,'#gtech textarea',0,make('Altair',15));await p.getByText('from Altair, and this box is for Cosmos').waitFor();assert(await p.locator('#gtech [type=submit]').isDisabled());
@@ -30,26 +31,36 @@ for(const [w,i] of [[1280,3],[390,4]]){
   assert.equal(await p.evaluate(()=>AEPP_PAGE.stealth('Altair')),3);assert.equal(await p.evaluate(()=>AEPP_PAGE.stealth('Cosmos')),undefined);
   assert.deepEqual(await drives(p,'Altair'),{warp:'8',stellar:'9'});assert.deepEqual(await drives(p,'Cosmos'),{warp:'',stellar:''});
   // the Account page
-  await p.click('#acct-b');await p.getByRole('menuitem',{name:'Altair'}).click();assert.equal(new URL(p.url()).hash,'#account');assert.equal(await p.textContent('#mt-who'),'Vega on Altair');assert(await fits(p));await p.screenshot({path:`/tmp/shots/tech-page-${w}.png`,fullPage:true});
-  // a page from the other server goes to that account, and the page moves there and says so
-  await paste(p,'.mt-card textarea',0,make('Cosmos',9));await p.getByText('from Cosmos, so it was saved to your Cosmos account').waitFor();assert.equal(await p.textContent('#mt-who'),'Orion on Cosmos');await until(()=>(saved(i,'Cosmos')||{t:{}}).t.Energy);assert.equal(saved(i,'Altair').t.Energy.lv,15);
+  await p.click('#acct-b');await p.getByRole('menuitem',{name:'Account'}).click();assert.equal(new URL(p.url()).hash,'#account');assert.deepEqual(await p.locator('.mt-srv>h2').allTextContents(),['Cosmos Orion','Altair Vega']);assert.equal(await L('Altair','Energy').inputValue(),'15');assert.equal(await L('Cosmos','Energy').inputValue(),'');assert(await fits(p));await p.screenshot({path:`/tmp/shots/tech-page-${w}.png`,fullPage:true});
+  // a page from the other server goes to that account, and the box says so
+  await paste(p,'.mt-card textarea',1,make('Cosmos',9));await p.locator('.mt-srv[data-s=Altair]').getByText('from Cosmos, so it was saved to your Cosmos account').waitFor();assert.equal(await L('Cosmos','Energy').inputValue(),'9');await p.screenshot({path:`/tmp/shots/both-${w}.png`,fullPage:true});await until(()=>(saved(i,'Cosmos')||{t:{}}).t.Energy);assert.equal(saved(i,'Altair').t.Energy.lv,15);
   // spaces or line breaks in place of tabs, and part of a page
   await paste(p,'.mt-card textarea',0,make('Cosmos',18,'\n'));await until(()=>saved(i,'Cosmos').t.Energy.lv===18);assert.equal(Object.keys(saved(i,'Cosmos').t).length,17);assert.equal(saved(i,'Cosmos').t.Laser.lv,11);
   await paste(p,'.mt-card textarea',0,make('Cosmos',19,'  ',5));await p.getByText('Read 5 of 17').waitFor();await until(()=>saved(i,'Cosmos').t.Energy.lv===19);assert.equal(saved(i,'Cosmos').t.Stealth.lv,3);
+  // levels typed by hand: only digits, the bonus follows, the planner's boxes too, and a look elsewhere doesn't lose them
+  const save=s=>p.locator(`.mt-srv[data-s=${s}] .mt-tech [type=submit]`);assert(await save('Cosmos').isDisabled());
+  await L('Cosmos','Energy').fill('7x');assert.equal(await L('Cosmos','Energy').inputValue(),'7');await L('Cosmos','Energy').fill('24');assert.equal(await p.locator('.mt-srv[data-s=Cosmos] tbody tr').first().textContent(),'Energy+120%');await L('Cosmos','Warp Drive').fill('12');await L('Cosmos','Ion').fill('');await L('Altair','Laser').fill('13');
+  await p.evaluate(()=>{location.hash='home'});await p.waitForTimeout(100);await p.evaluate(()=>{location.hash='account'});assert.equal(await L('Cosmos','Energy').inputValue(),'24');await p.screenshot({path:`/tmp/shots/typed-${w}.png`,fullPage:true});
+  await L('Cosmos','Energy').press('Enter');await p.getByText('Your Cosmos levels are saved. Filled in on the Attack planner: Warp Drive 12.').waitFor();await until(()=>saved(i,'Cosmos').t.Energy.lv===24);
+  {const t=saved(i,'Cosmos').t;assert.deepEqual([t.Energy.b,t['Warp Drive'].lv,t.Ion,t.Laser.lv],['+120%',12,undefined,11])}await until(async()=>(await drives(p,'Cosmos')).warp==='12');assert.equal(saved(i,'Altair').t.Laser.lv,11);assert.equal(await L('Altair','Laser').inputValue(),'13');assert(await save('Cosmos').isDisabled());
+  await L('Altair','Laser').fill('11');assert(await save('Altair').isDisabled());await paste(p,'.mt-card textarea',0,make('Cosmos',19));await until(()=>saved(i,'Cosmos').t.Ion);
   // the boxes themselves show the levels, and one typed by hand lasts until the next paste
   await until(async()=>(await drives(p,'Cosmos')).warp==='8');await plan(p);
   assert.equal(await p.locator('[data-f=warp]').inputValue(),'8');assert.equal(await p.locator('[data-f=stellar]').inputValue(),'9');await p.screenshot({path:`/tmp/shots/tech-plan-${w}.png`});
   await p.locator('[data-f=warp]').fill('30');await p.waitForTimeout(1500);await p.reload();await up(p);await plan(p);assert.equal(await p.locator('[data-f=warp]').inputValue(),'30');
   await paste(p,'#gpaste',0,make('Cosmos',19));await until(async()=>await p.locator('[data-f=warp]').inputValue()==='8');
+  // an attack plan with no Stealth level asks for it where the threats would be
+  await p.evaluate(()=>{AEPP_PAGE.setStealth('Cosmos','');const q=AEPLANS.list().find(x=>x.srv==='Cosmos');AEMODE.go({id:'pp:t',m:'plan',t:'ev',pp:{srv:q.srv,id:q.id}})});await p.getByText('Enter your Stealth level to see threats.').waitFor();await p.screenshot({path:`/tmp/shots/ask-${w}.png`,fullPage:true});
+  await p.locator('[data-ppask]').click();assert(await p.evaluate(()=>document.activeElement.matches('[data-ppst]')));await p.keyboard.type('3');await p.keyboard.press('Tab');await p.waitForTimeout(200);assert.equal(await p.getByText('Enter your Stealth level').count(),0);assert.equal(await p.evaluate(()=>AEPP_PAGE.stealth('Cosmos')),3);
   await p.evaluate(()=>{location.hash='target-finder'});await p.locator('#tf-srv button',{hasText:'Cosmos'}).click();
   // the paste box at the top, from another page: it picks the server, and the bases listed under the levels go nowhere
   await p.evaluate(()=>{location.hash='home'});await paste(p,'#gpaste',0,make('Altair',21));await p.getByText('your Technologies page').waitFor();await until(()=>saved(i,'Altair').t.Energy.lv===21);assert.equal(gates(),'0');
   assert.equal(sql(`select count(*) from private_records where user_id='${u(i)}' and data::text like '%A10:2%'`),'0');
-  await p.locator('#gpp [data-open=me]').click();assert.equal(await p.textContent('#mt-who'),'Vega on Altair');assert(await p.getByText('Vega on Altair: All 17').isVisible());
+  await p.locator('#gpp [data-open=me]').click();assert(await p.getByText('Vega on Altair: All 17').isVisible());
   await paste(p,'#gpaste',0,make('Cosmos',18).replace(/Server.*/,''));await p.waitForTimeout(300);assert(await p.locator('#mt-msg.bad').isVisible());
   // after a reload: not asked again, the levels are back, and an emptied Stealth level is filled in again
-  await p.evaluate(()=>AEPP_PAGE.setStealth('Altair',''));await p.waitForTimeout(5500);await p.reload();await up(p);assert.equal(await p.evaluate(()=>AEPP_PAGE.stealth('Altair')),3);assert.equal(await p.locator('.mt-card tbody tr').first().textContent(),'Energy21+105%');
-  const del=p.locator('section.mt-card button');await del.click();assert(saved(i,'Altair').t);await del.click();await until(()=>!saved(i,'Altair').t);assert.equal(await p.locator('.mt-card table').count(),0);
+  await p.evaluate(()=>AEPP_PAGE.setStealth('Altair',''));await p.waitForTimeout(5500);await p.reload();await up(p);assert.equal(await p.evaluate(()=>AEPP_PAGE.stealth('Altair')),3);assert.equal(await L('Altair','Energy').inputValue(),'21');assert.equal(await p.locator('.mt-srv[data-s=Altair] tbody tr').first().textContent(),'Energy+105%');
+  const del=p.locator('.mt-srv[data-s=Altair] .mt-tech button[type=button]');await del.click();assert(saved(i,'Altair').t);await del.click();await until(()=>!saved(i,'Altair').t);assert.equal(await del.count(),0);assert.equal(await L('Altair','Energy').inputValue(),'');assert.equal(await L('Cosmos','Energy').inputValue(),'19');
   assert.deepEqual(p.errs,[]);await p.context().close();console.log('ok  '+w+' wide')}
 // a member from before this page: asked once, and skipping counts
 sql(`delete from private_records where user_id='${u(3)}' and id<>'targets'`);const p=await open(3,1280);await p.click('#gtech [type=button]');await up(p);await p.reload();await up(p);assert.equal(await p.locator('#gtech').count(),0);await p.context().close();

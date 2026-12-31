@@ -14,9 +14,9 @@ Shared Astro Empires tools for one guild. The page is static and runs on GitHub 
 - `tools.html`, `js/tools/`: the tools. These are built by `build/build.js` from the source page, so change the source and build again instead of editing them.
 - `build/rename.js`: names and tab order that only this page uses. `build/build.js` applies it after building.
 - `js/store.js`: where the tools save, and which data is shared or private. `js/open.js` starts the tools once a member is approved.
-- `js/account.js`: the account button at the top right, and its menu, with a line for each game account. Both pages use it.
-- `js/accountpage.js`: the Account page: a member's player name and tech, one server at a time.
-- `js/tech.js`: a member's own technology levels: reading the game's Technologies page, asking for it after the first visit's names, and filling it in on the tools. Private to that member.
+- `js/account.js`: the account button at the top right, and its menu. Both pages use it.
+- `js/accountpage.js`: the Account page: a member's player name and tech on every server, side by side.
+- `js/tech.js`: a member's own technology levels: reading the game's Technologies page or levels typed by hand, asking for it after the first visit's names, and filling it in on the tools. Private to that member.
 - `js/links.js`: on a computer, opens links to the game in one shared window.
 - `tools.html?add`: lets an officer or admin add the data saved on the earlier page. The data file itself never goes in this repository.
 - `build/preview.js`: makes a private preview with a made-up guild and a banner. It writes outside this repository and must never be published as the real page.

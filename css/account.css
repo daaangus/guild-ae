@@ -7,13 +7,7 @@
 #acct-m{position:absolute;right:0;top:calc(100% + 8px);z-index:70;width:min(280px,calc(100vw - 24px));padding:6px;border:1px solid var(--line);border-radius:14px;background:#061a2f;color:var(--ink);box-shadow:0 14px 40px rgba(0,0,0,.5);font:16px/1.4 "Hanken Grotesk",system-ui,sans-serif}
 #acct-m .who{padding:10px 12px 12px;margin-bottom:6px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 #acct-m .who strong{display:block;font-size:18px}
-#acct-m small,#acct-m .none,#acct-m .own span{color:var(--mute)}
-#acct-m small{font-size:14px}
-#acct-m .own{padding-bottom:6px;margin-bottom:6px;border-bottom:1px solid var(--line)}
-#acct-m .own small{display:block;padding:4px 12px}
-#acct-m .own [role=menuitem]{justify-content:flex-start;overflow-wrap:anywhere}
-#acct-m .own span{flex:0 0 62px;font-weight:500}
-#acct-m .own strong{font-size:16px}
+#acct-m small,#acct-m .none,#acct-m small{font-size:14px}
 #acct-m [role=menuitem]{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:44px;padding:6px 12px;border-radius:9px;color:var(--ink);font-weight:600;cursor:pointer}
 #acct-m [role=menuitem]:is(:hover,:focus){background:var(--card)}
 #acct-m [role=menuitem] b{padding:0 9px;border-radius:99px;background:#ff8fae;color:#2b0010;font-size:13px;white-space:nowrap}
@@ -37,6 +31,8 @@ body #srvbar>div>button{min-width:0;padding:0 9px}
 body #srvbar button>b.soon{flex-basis:auto;width:0;min-width:100%;white-space:nowrap}
 body #gtools,body #gbox{flex:1 1 0;min-width:0}
 body #gpaste{width:100%;min-width:0}
+/* what the paste box says reaches under the account button, so its left edge stays on the screen */
+body #gpp{right:-52px}
 }
 /* a narrow window on a computer keeps Home, Scout, Plan and Execute in the top bar, on a second row. Phones keep them along the bottom, by the thumb */
 @media(max-width:700px) and (hover:hover) and (pointer:fine){

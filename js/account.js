@@ -7,7 +7,7 @@
   const initial = s => ((s.match(/[\p{L}\p{N}]/u) || [...s])[0] || '?').toUpperCase();
   let stop = null;
 
-  // o: who (the name they signed up with), signin ('username', 'discord', or 'email' for the first password accounts), role, waiting, names() per server, server() in view, page(server) and admin() to open the Account page on that server, and the Admin page, without a reload, out() which gives false when changes would be lost
+  // o: who (the name they signed up with), signin ('username', 'discord', or 'email' for the first password accounts), role, waiting, names() per server, server() in view, page() and admin() to open the Account and Admin pages without a reload, out() which gives false when changes would be lost
   window.GUILD.account = (host, o) => {
     if (stop) stop.abort(); stop = new AbortController(); const on = { signal: stop.signal };
     const lead = ['owner', 'officer', 'admin'].includes(o.role), inside = lead || o.role === 'member';
@@ -25,12 +25,7 @@
       top.append(el('strong', shown(n)));
       top.append(el('small', ({ username: 'Username: ', email: 'Email account: ' }[o.signin] || 'Discord: ') + o.who + ', ' + LABEL[o.role]));
       list.setAttribute('role', 'menu'); list.setAttribute('aria-label', 'Account');
-      // one line per game account: it opens that account's name and tech
-      if (inside && o.page) {
-        const own = el('div', '', { className: 'own' }), cap = el('small', 'Your accounts', { id: 'acct-own' }); own.setAttribute('role', 'group'); own.setAttribute('aria-labelledby', 'acct-own'); own.append(cap);
-        for (const s of SERVERS) { const e = item('a', '', { href: 'tools.html#account' }); e.append(el('span', s), document.createTextNode(' '), el('strong', n[s] || 'Add account', { className: n[s] ? '' : 'none' })); e.onclick = x => { x.preventDefault(); close(); o.page(s); }; own.append(e); }
-        list.append(own);
-      }
+      if (inside && o.page) { const e = item('a', 'Account', { href: 'tools.html#account' }); e.onclick = x => { x.preventDefault(); close(); o.page(); }; list.append(e); }
       if (lead) { const e = item('a', 'Admin', { href: 'tools.html#members' }); if (o.waiting) e.append(el('b', o.waiting + ' waiting')); e.onclick = x => { close(); if (o.admin) { x.preventDefault(); o.admin(); } }; list.append(e); }
       const out = item('button', 'Sign out', { type: 'button' }); let sure = false;
       out.onclick = async () => { out.disabled = true; const ok = await o.out(sure); out.disabled = false; if (ok === false) { sure = true; out.textContent = 'Sign out and lose unsaved changes'; out.focus(); } };
