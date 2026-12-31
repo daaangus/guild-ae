@@ -1,7 +1,7 @@
 // A made-up guild and sign-in service kept in memory, for the sign-in preview. Nothing typed here is sent anywhere.
 (() => {
   const since = new Date().toISOString(), $ = i => document.getElementById(i), pause = () => new Promise(r => setTimeout(r, 150));
-  const members = [['own', 'Sample captain', 'owner', 'discord'], ['p2', 'Sample helper', 'officer', 'discord'], ['p3', 'Sample pilot', 'member', 'discord'], ['p4', 'Sample trader', 'member', 'email']].map(([user_id, name, role, signin]) => ({ user_id, name, role, signin, created_at: since }));
+  const members = [['own', 'Sample captain', 'owner', 'discord'], ['p2', 'Sample helper', 'officer', 'discord'], ['p3', 'Sample pilot', 'member', 'discord'], ['p4', 'sample-trader', 'member', 'username']].map(([user_id, name, role, signin]) => ({ user_id, name, role, signin, created_at: since }));
   const users = []; let now = null, n = 0;
   const no = (code, message) => ({ data: { session: null }, error: { code, status: 400, message: message || code } });
   const into = u => { now = u; return { data: { session: { user: u } }, error: null }; };
@@ -12,7 +12,7 @@
       signUp: async ({ email, password, options }) => {
         await pause(); email = email.toLowerCase(); if (users.some(u => u.email === email)) return no('user_already_exists');
         const u = { id: 'new' + ++n, email, password, user_metadata: {} }; users.push(u);
-        members.push({ user_id: u.id, name: options.data.full_name, role: 'pending', signin: 'email', created_at: since }); return into(u);
+        members.push({ user_id: u.id, name: options.data.full_name, role: 'pending', signin: 'username', created_at: since }); return into(u);
       },
       signInWithPassword: async ({ email, password }) => { await pause(); const u = users.find(x => x.email === email.toLowerCase() && x.password === password); return u ? into(u) : no('invalid_credentials'); },
       updateUser: async ({ password, data }) => { await pause(); if (password === now.password) return no('same_password'); now.password = password; Object.assign(now.user_metadata, data); return { error: null }; },

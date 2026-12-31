@@ -2,7 +2,7 @@
 (() => {
   const RANK = { pending: 0, owner: 1, officer: 2, admin: 3, member: 4, removed: 5 };
   const LABEL = { owner: 'Owner', admin: 'Admin', officer: 'Officer', member: 'Member', pending: 'Waiting', removed: 'Removed' };
-  const HOW = { email: 'email account', discord: 'Discord' };
+  const HOW = { username: 'username', email: 'email account', discord: 'Discord' };
   const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
   // the levels each role may give and take away; officers and the owner also approve and remove. The database checks the same rules in set_role.
   const GIVES = { owner: ['officer', 'admin', 'member'], officer: ['member'] };
@@ -26,7 +26,7 @@
       for (const m of ms) {
         const row = el('div', '', 'row'), who = el('div', m.name + (m.user_id === me.user_id ? ' (you)' : ''), 'who'), acts = el('div', '', 'acts');
         who.append(el('small', LABEL[m.role] + (HOW[m.signin] ? ', ' + HOW[m.signin] : '') + ', first signed in ' + new Date(m.created_at).toLocaleDateString()));
-        if (m.signin === 'email' && m.role === 'pending') who.append(el('small', 'They typed this name themselves. Check it\u2019s really them before you approve.', 'care'));
+        if (m.signin !== 'discord' && m.signin && m.role === 'pending') who.append(el('small', 'This is a name they made up. Approve it only if a guildmate told you it\u2019s theirs.', 'care'));
         const send = role => { for (const x of box.querySelectorAll('button,select')) x.disabled = true; change(m, role); };
         const add = (label, role, cls, confirm) => {
           const b = el('button', label, cls); b.type = 'button';
@@ -40,7 +40,7 @@
           if (m.role === 'removed' && lead) add('Add back', 'member');
           if (gives.includes(m.role)) { if (gives.length > 1) pick(m, gives, send, acts, box); add('Remove', 'removed', '', true); }
         }
-        if (me.role === 'owner' && reset && m.signin === 'email' && m.role !== 'removed' && m.user_id !== me.user_id) {
+        if (me.role === 'owner' && reset && ['username', 'email'].includes(m.signin) && m.role !== 'removed' && m.user_id !== me.user_id) {
           const b = el('button', 'Reset password'); b.type = 'button'; acts.append(b);
           b.onclick = async () => {
             if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Press again to reset'; return; }

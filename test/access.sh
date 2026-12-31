@@ -44,9 +44,9 @@ for r in member officer removed; do t 2 no "select set_role('$(u 4)','$r');"; do
 t 2 no "select set_role('$(u 3)','admin');"; t 1 no "select set_role('$(u 3)','boss');"; t 4 no "select count(*) from backup.members_before_admin;"
 t 1 ok "select set_role('$(u 4)','officer');"; t 1 ok "select set_role('$(u 4)','admin');"; t 1 ok "select set_role('$(u 4)','member');"
 t 3 no "select on_signup();"
-# email accounts: 6 is one, 7 is one that a Discord sign-in later joined
+# accounts made with an email before usernames: 6 is one, 7 is one that a Discord sign-in later joined
 S="$P -v ON_ERROR_STOP=1"
-$S -c "insert into auth.users(id,email,encrypted_password,raw_user_meta_data,raw_app_meta_data) select ('00000000-0000-0000-0000-00000000000'||n)::uuid, n||'@test.invalid', extensions.crypt('old password',extensions.gen_salt('bf')), json_build_object('full_name','E'||n)::jsonb, '{\"provider\":\"email\"}' from generate_series(6,7) n; insert into auth.identities select id,'email' from auth.users where email like '%test.invalid'; insert into auth.identities values('$(u 7)','discord'); insert into auth.sessions(user_id) select id from auth.users where email is not null;"
+$S -c "alter table auth.users disable trigger guild_on_signup; insert into auth.users(id,email,encrypted_password,raw_user_meta_data,raw_app_meta_data) select ('00000000-0000-0000-0000-00000000000'||n)::uuid, n||'@test.invalid', extensions.crypt('old password',extensions.gen_salt('bf')), json_build_object('full_name','E'||n)::jsonb, '{\"provider\":\"email\"}' from generate_series(6,7) n; insert into members(user_id,name,signin) select id,'E'||left(email,1),'email' from auth.users where email like '%test.invalid'; alter table auth.users enable trigger guild_on_signup; insert into auth.identities(user_id,provider,created_at) select id,'email',now()-interval '1 day' from auth.users where email like '%test.invalid'; insert into auth.identities(user_id,provider,created_at) values('$(u 7)','discord',now()-interval '1 hour'); insert into auth.sessions(user_id) select id from auth.users where email is not null;"
 t 6 "E6|pending|email" "select name,role,signin from members where user_id='$(u 6)';"; t 6 0 "select count(*) from records;"; t 6 no "select set_role('$(u 6)','member');"
 t 6 no "$R ('tech','q','{}');"; t 6 1 "select count(*) from members;"; t 6 no "update members set signin='discord';"; t 6 no "select email from auth.users;"
 for w in 2 3 5 6; do t $w no "select reset_password('$(u 6)');"; done; t anon no "select reset_password('$(u 6)');"
@@ -56,5 +56,20 @@ is(){ [ "$($P -c "$1")" = "$2" ] && pass=$((pass+1)) || { bad=$((bad+1)); echo "
 is "select encrypted_password=extensions.crypt('old password',encrypted_password) from auth.users where id='$(u 6)'" t; is "select count(*) from auth.sessions where user_id='$(u 6)'" 1
 is "select encrypted_password='' from auth.users where id='$(u 7)'" t; is "select count(*) from auth.sessions where user_id='$(u 7)'" 0; is "select signin from members where user_id='$(u 7)'" discord
 t 1 ok "select reset_password('$(u 6)');"; is "select encrypted_password=extensions.crypt('old password',encrypted_password) from auth.users where id='$(u 6)'" f; is "select count(*) from auth.sessions where user_id='$(u 6)'" 0
-t 6 no "select count(*) from backup.members_before_email;"
+t 6 no "select count(*) from backup.members_before_email;"; t 6 no "select count(*) from backup.members_before_release_1_1;"
+# usernames: only the made-up address is accepted, the name follows it, and nothing can join or move the account
+make(){ echo "insert into auth.users(id,email,encrypted_password,raw_user_meta_data,raw_app_meta_data) values('$(u $1)','$2','x','{\"username\":\"$3\"}','{\"provider\":\"$4\"}');"; }
+sup(){ $S -c "$2" >/dev/null 2>&1; rc=$?; [ $1 = $([ $rc = 0 ] && echo ok || echo no) ] && pass=$((pass+1)) || { bad=$((bad+1)); echo "FAIL want=$1 $2"; }; }
+for m in real@example.com x@guild-ae.invalid 'a b c@guild-ae.invalid' kite@guild-ae.invalid.com kite@guild-aexinvalid twentyonecharacters99@guild-ae.invalid; do sup no "$(make 8 "$m" Kite email)"; done
+sup no "$(make 8 kite@guild-ae.invalid Kite discord)"
+sup ok "$(make 8 kite@guild-ae.invalid KiTe email)"; sup ok "$(make 9 nova@guild-ae.invalid 'The Owner' email)"; sup no "insert into auth.users(email,raw_app_meta_data) values('kite@guild-ae.invalid','{\"provider\":\"email\"}')"
+is "select string_agg(name||' '||role||' '||signin,',' order by name) from members where signin='username'" "KiTe pending username,nova pending username"
+$S -c "insert into auth.identities(user_id,provider) values('$(u 8)','email')"; sup ok "update auth.users set raw_app_meta_data=raw_app_meta_data where id='$(u 8)'"
+JOIN="update auth.users set raw_app_meta_data='{}' where id="
+sup no "begin; insert into auth.identities(user_id,provider) values('$(u 8)','discord'); $JOIN'$(u 8)'; commit"
+$S -c "insert into auth.identities(user_id,provider,created_at) values('$(u 3)','discord',now()-interval '1 day')"; sup no "begin; insert into auth.identities(user_id,provider) values('$(u 3)','discord'); $JOIN'$(u 3)'; commit"
+is "select count(*) from auth.identities where user_id in ('$(u 8)','$(u 3)')" 2
+sup ok "update auth.users set raw_app_meta_data=raw_app_meta_data where id in ('$(u 3)','$(u 6)','$(u 7)')"
+sup no "update auth.users set email='me@example.com' where id='$(u 8)'"; sup no "update auth.users set email='orion@guild-ae.invalid' where id='$(u 6)'"; sup ok "update auth.users set email='new@example.com' where id='$(u 6)'"
+t 1 ok "select reset_password('$(u 8)');"; t 2 no "select reset_password('$(u 8)');"
 echo "passed $pass, failed $bad"; [ $bad = 0 ]

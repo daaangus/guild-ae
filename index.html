@@ -18,10 +18,9 @@
 <section id="v-load"><p class="mute" role="status">Loading…</p></section>
 <section id="v-login" class="gate" hidden><h1>Guild members only</h1><p>The first time, an officer has to approve you before you can see anything.</p>
 <button id="in" class="go" type="button">Sign in with Discord</button>
-<p class="or"><span>or use an email and password</span></p>
+<p class="or"><span>or use a username and password</span></p>
 <form id="mail" novalidate>
-<div id="f-name" hidden><label for="m-name">Your player name</label><input id="m-name" autocomplete="nickname" maxlength="60" aria-describedby="h-name"><small id="h-name">The officer who approves you sees this name.</small></div>
-<label for="m-email">Email</label><input id="m-email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="h-email"><small id="h-email" hidden>Only used to sign in. This page never sends you email.</small>
+<label for="m-user">Username</label><input id="m-user" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="255" aria-describedby="h-user"><small id="h-user" hidden>Make one up, 3 to 20 letters, numbers, - or _. Don't use your real name or your email. Tell an officer your username so they know who to approve.</small>
 <label for="m-pass">Password</label><input id="m-pass" type="password" autocomplete="current-password" aria-describedby="h-pass"><small id="h-pass" hidden>At least 8 characters. Use one you don't use in the game.</small>
 <label class="tick"><input id="m-show" type="checkbox"> Show password</label>
 <p id="m-msg" class="msg" role="alert"></p>

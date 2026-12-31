@@ -10,7 +10,7 @@ function auth(p,req,body,uid,send){
   const session=id=>{root1(`insert into auth.sessions(user_id) values(${E(id)})`);const exp=Math.floor(Date.now()/1e3)+3600;return send(200,J,JSON.stringify({access_token:[b64({alg:'HS256',typ:'JWT'}),b64({sub:id,exp}),'x'].join('.'),refresh_token:'r',expires_in:3600,expires_at:exp,token_type:'bearer',user:user(id)}))};
   if(p==='signup'){
     if(root1(`select 1 from auth.users where email=lower(${E(b.email)})`))return no(422,'user_already_exists');
-    const id=root1(`with u as (insert into auth.users(email,encrypted_password,raw_user_meta_data,raw_app_meta_data) values(lower(${E(b.email)}),extensions.crypt(${E(b.password)},extensions.gen_salt('bf')),${E(JSON.stringify(b.data||{}))},'{"provider":"email"}') returning id), i as (insert into auth.identities select id,'email' from u) select id from u`);
+    let id;try{id=root1(`with u as (insert into auth.users(email,encrypted_password,raw_user_meta_data,raw_app_meta_data) values(lower(${E(b.email)}),extensions.crypt(${E(b.password)},extensions.gen_salt('bf')),${E(JSON.stringify(b.data||{}))},'{"provider":"email"}') returning id), i as (insert into auth.identities(user_id,provider) select id,'email' from u) select id from u`)}catch(e){return send(500,J,JSON.stringify({code:'unexpected_failure',error_code:'unexpected_failure',message:'Database error saving new user'}))}
     return fs.existsSync('/tmp/guild-confirm')?send(200,J,JSON.stringify(user(id))):session(id)}
   if(p==='token'){const id=root1(`select id from auth.users where email=lower(${E(b.email)}) and encrypted_password<>'' and encrypted_password=extensions.crypt(${E(b.password)},encrypted_password)`);return id?session(id):no(400,'invalid_credentials')}
   if(p==='user'&&req.method==='PUT'){
