@@ -69,6 +69,7 @@
       return o;
     },
     tfgal: newer(x => x.d && x.d.at), tfbase: newer(x => x.d && x.d.at), tffleet: newer(x => x.d && x.d.at),
+    gateguild: newer(x => x.at),
     // the later tag change wins; for the same one, whoever marked it last
     nameflag: (a, b) => (b.at - a.at || (b.s || 0) - (a.s || 0)) >= 0 ? b : a,
     landings: (a, b) => b, warps: newer(x => x.updated), killed: newer(x => x.at),
@@ -233,6 +234,13 @@
     const m = new Map(live('nameflag').map(r => [r.id, r.data])); for (const [k, c] of queue) if (k.startsWith('nameflag\n') && c.data) m.set(unK(k)[1], c.data);
     return [...m].map(([id, d]) => ({ id, ...copy(d) }));
   };
+  // ---- the guild each jump gate belongs to (js/gates.js): one shared item per gate, apart from the gate itself, so a paste or an edit of the gate can't lose it
+  const gateRow = (srv, loc) => { const k = K('gateguild', srv + '|' + loc), q = queue.get(k), r = rows.get(k); return obj(q ? q.data : r && !r.deleted && r.data); };
+  window.GUILD.gateTag = (srv, loc) => String(gateRow(srv, loc).g || '');
+  window.GUILD.gateTags = srv => live('gate').filter(r => r.data.srv === srv).map(r => window.GUILD.gateTag(srv, r.data.loc)).filter(Boolean);
+  window.GUILD.setGateTag = async (srv, loc, g) => { want(K('gateguild', srv + '|' + loc), { data: { srv, loc, g, at: Date.now() } }); await flush(); };
+  // every guild tag known on a server
+  window.GUILD.tags = srv => { const m = new Map(); for (const [k, x] of tagIndex()) if (x[0] && k.startsWith(srv + '|')) m.set(x[0].toLowerCase(), x[0]); return [...m.values()]; };
   // the players last seen with a tag on a server, and when
   window.GUILD.tagged = (srv, t) => { const o = []; for (const [k, x] of tagIndex()) if (k.startsWith(srv + '|') && x[0].toLowerCase() === t.toLowerCase()) o.push(x[1]); return o; };
   window.GUILD.markFlags = async (ids, no) => { const s = Date.now(), all = new Map(window.GUILD.tagFlags().map(f => [f.id, f])); for (const i of ids) { const { id, ...d } = all.get(i) || {}; if (id) want(K('nameflag', id), { data: { ...d, no: no ? 1 : 0, s } }); } await flush(); };

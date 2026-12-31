@@ -57,6 +57,11 @@
   });
   add('tflv', 'Cosmos|other', { srv: 'Cosmos', m: lv });
   add('tfgal', 'Cosmos-C01-b', { srv: 'Cosmos', gal: 'C01', kind: 'b', d: { at: now - 36e5, l: bases } }); add('tfgal', 'Cosmos-C01-f', { srv: 'Cosmos', gal: 'C01', kind: 'f', d: { at: now - 36e5, l: fleets } });
+  // jump gates, some with their guild picked, and a wormhole
+  [['Cosmos', 'C01:23:40:21', '7', 'SMP'], ['Cosmos', 'C01:32:47:21', '5', 'SMP'], ['Cosmos', 'C01:41:40:21', '9', 'DEMO'], ['Cosmos', 'C01:59:54:21', '4', ''], ['Altair', 'A40:31:52:11', '6', 'ALT'], ['Altair', 'A40:47:52:11', '3', '']].forEach(([srv, loc, jg, g]) => {
+    add('gate', srv + '|' + loc, { srv, loc, b: { jg, wh: '', lc: '', t: 'jg' } }); if (g) add('gateguild', srv + '|' + loc, { srv, loc, g, at: now - 864e5 });
+  });
+  add('gate', 'Cosmos|C01:77:15:30', { srv: 'Cosmos', loc: 'C01:77:15:30', b: { jg: '', wh: '300', lc: '', t: 'wh' } });
   // your own fleets on the way, so that Events has something before and after a night
   const own = [['Sample haulers', 3], ['Sample raiders', 9], ['Sample freighters', 20], ['Sample wing', 31]].map(([n, h], i) => [n, 'Sample port (C01:20:3' + i + ':10)', 'Sample harbor (C01:21:4' + i + ':20)', h + ':12:00', '6,' + i + '00'].join('\t'));
   // two recycler fleets parked, one with its debris entered, and the haulers above carry recyclers too
