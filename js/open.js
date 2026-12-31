@@ -40,6 +40,7 @@
     }, draw = G.account(host, o);
     // new names need a reload, because the open Target finder holds its own copy of them
     G.accountPage({ names, who: r.me.name, signin: r.me.signin, role: r.me.role, save: async v => { await G.setNames(v); await G.leave(); location.reload(); } });
+    G.alertsReady();
     if (r.lead) adminPage(n => { o.waiting = n; draw(); });
     if (r.me.role === 'owner') groupsPage();
     new MutationObserver(draw).observe(bar, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-pressed', 'hidden'] });

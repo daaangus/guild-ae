@@ -1,6 +1,6 @@
 // Stands in for Supabase: runs each request in the local test database as the signed-in person.
 const http=require('http'),fs=require('fs'),path=require('path'),{execFileSync}=require('child_process');
-const root=path.join(__dirname,'..'),types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.jpg':'image/jpeg'};
+const root=path.join(__dirname,'..'),types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.jpg':'image/jpeg','.png':'image/png','.webmanifest':'application/manifest+json'};
 const q=(uid,sql)=>execFileSync('psql',['-qAtX','-d','guild','-v','ON_ERROR_STOP=1'],{input:`set role authenticated; set request.uid='${uid}'; ${sql};`,stdio:'pipe',maxBuffer:1e9}).toString().trim();
 // the sign-in service, as it answers with "Confirm email" off (or on, while /tmp/guild-confirm exists)
 const E=v=>"'"+String(v).replace(/'/g,"''")+"'",root1=sql=>execFileSync('psql',['-qAtX','-d','guild','-v','ON_ERROR_STOP=1'],{input:sql,stdio:'pipe'}).toString().trim(),b64=o=>Buffer.from(JSON.stringify(o)).toString('base64url');
@@ -26,9 +26,10 @@ http.createServer((req,res)=>{let body='';req.on('data',d=>body+=d).on('end',()=
     if(p==='/rest/v1/members')return send(200,J,q(uid,"select coalesce(json_agg(m),'[]') from (select * from members) m"));
     if(p==='/rest/v1/rpc/reset_password'){const b=JSON.parse(body);if(!/^[0-9a-f-]+$/.test(b.target))return send(400,J,'{}');return send(200,J,JSON.stringify(q(uid,`select reset_password('${b.target}')`)))}
     if(/^\/rest\/v1\/rpc\/(save_group|drop_group|set_group)$/.test(p)){const b=JSON.parse(body),l=v=>v===null?'null':Array.isArray(v)?'array['+v.map(E)+']::text[]':typeof v==='boolean'?v:E(v);if(!Object.keys(b).every(k=>/^[a-z_]+$/.test(k)))return send(400,J,'{}');return send(200,J,JSON.stringify(q(uid,`select ${p.slice(13)}(${Object.entries(b).map(([k,v])=>k+'=>'+l(v))})`)))}
+    if(/^\/rest\/v1\/rpc\/(alert_key|save_device|save_alerts|test_alert)$/.test(p)){const b=body?JSON.parse(body):{};if(fs.existsSync('/tmp/guild-offline'))return send(503,J,'{"message":"down"}');return send(200,J,JSON.stringify(q(uid,`select public.${p.slice(13)}(${Object.entries(b).map(([k,v])=>k+'=>'+E(typeof v==='object'?JSON.stringify(v):v))})`)))}
     if(p.startsWith('/auth/v1/'))return auth(p.slice(9),req,body,uid,send);
     if(p==='/rest/v1/rpc/set_role'){const b=JSON.parse(body);if(!/^[0-9a-f-]+$/.test(b.target)||!/^\w+$/.test(b.new_role))return send(400,J,'{}');q(uid,`select set_role('${b.target}','${b.new_role}')`);return send(204,J)}
-    const t=(p.match(/^\/rest\/v1\/(records|private_records|groups|group_members)$/)||[])[1];
+    const t=(p.match(/^\/rest\/v1\/(records|private_records|groups|group_members|alert_devices|alerts)$/)||[])[1];
     if(t){
       if(fs.existsSync('/tmp/guild-offline'))return send(503,J,'{"message":"down"}');
       const P=new URL(req.url,'http://x').searchParams,s=v=>"'"+String(v).replace(/'/g,"''")+"'",W=[],n=/^[a-z_]+$/;let tail='';

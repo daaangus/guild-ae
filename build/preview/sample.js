@@ -9,7 +9,7 @@
   const person = (user_id, name, role, signin = 'discord') => ({ user_id, name, role, signin, created_at: since });
   // look at the page as any of these people. Group changes and what each person saved live through the switch.
   const ME = kept.me || 'me';
-  const T = { members: kept.members || [person('me', 'Preview tester', 'owner'), person('p1', 'Sample captain', 'officer'), person('p2', 'Sample helper', 'admin'), person('p3', 'Sample pilot', 'member'), person('p4', 'sample-trader', 'member', 'username'), person('p6', 'Sample recruit', 'member'), person('new', 'sample-kite', 'pending', 'username'), person('p5', 'Sample leaver', 'removed')], records: [], private_records: kept.mine || [],
+  const T = { members: kept.members || [person('me', 'Preview tester', 'owner'), person('p1', 'Sample captain', 'officer'), person('p2', 'Sample helper', 'admin'), person('p3', 'Sample pilot', 'member'), person('p4', 'sample-trader', 'member', 'username'), person('p6', 'Sample recruit', 'member'), person('new', 'sample-kite', 'pending', 'username'), person('p5', 'Sample leaver', 'removed')], records: [], private_records: kept.mine || [], alert_devices: [], alerts: [],
     groups: kept.groups || [{ id: 'g1', name: 'Cosmos guild', servers: ['Cosmos'] }, { id: 'g2', name: 'Altair guild', servers: ['Altair'] }],
     group_members: kept.inside || [['g1', 'p1'], ['g2', 'p1'], ['g1', 'p2'], ['g1', 'p3'], ['g2', 'p4']].map(([group_id, user_id]) => ({ group_id, user_id })) };
   // everyone already gave their player names, so the preview opens on the tools
@@ -62,7 +62,7 @@
     eq(k, v) { this.f.push(x => x[k] === v); return this; } gte(k, v) { this.f.push(x => x[k] >= v); return this; }
     upsert(v, o) { this.op = 'add'; this.v = [].concat(v); this.keep = o.ignoreDuplicates; this.keys = o.onConflict.split(','); return this; } update(v) { this.op = 'edit'; this.v = v; return this; } delete() { this.op = 'drop'; return this; }
     run() {
-      const mine = sees(ME), rows = T[this.t], hit = rows.filter(x => this.t === 'records' ? !x.data.srv || mine.includes(x.data.srv) : this.t === 'private_records' ? x.user_id === ME : true).filter(x => this.f.every(f => f(x)));
+      const mine = sees(ME), rows = T[this.t], hit = rows.filter(x => this.t === 'records' ? !x.data.srv || mine.includes(x.data.srv) : ['private_records', 'alert_devices', 'alerts'].includes(this.t) ? x.user_id === ME : true).filter(x => this.f.every(f => f(x)));
       if (this.op === 'drop') { T[this.t] = rows.filter(x => !hit.includes(x)); return []; }
       if (this.op === 'edit') { for (const x of hit) Object.assign(x, copy(this.v), { updated_by: ME, updated_at: stamp() }); return hit; }
       if (this.op === 'add') return this.v.flatMap(v => { const o = rows.find(x => this.keys.every(k => x[k] === v[k])); if (o) { if (this.keep) return []; Object.assign(o, copy(v), { updated_at: stamp() }); return [o]; } const n = { deleted: false, added_by: ME, updated_by: ME, ...copy(v), updated_at: stamp() }; rows.push(n); return [n]; });
@@ -72,6 +72,12 @@
   }
   window.supabase = { createClient: () => ({ auth: { getSession: async () => ({ data: { session: { user: { id: ME } } } }) }, from: t => new Q(t), rpc: async (f, a) => {
       await new Promise(r => setTimeout(r, 40)); const no = { data: null, error: null, status: 204 };
+      // alerts: a made-up device, and the test shows how one looks. No notification is really sent from a preview.
+      const mine = x => x.user_id === ME;
+      if (f === 'alert_key') return { data: 'sample', error: null };
+      if (f === 'save_device') { T.alert_devices.push({ id: 'd' + Date.now(), user_id: ME, endpoint: a.endpoint, label: a.label, updated_at: stamp() }); return no; }
+      if (f === 'save_alerts') { T.alerts = a.list; return no; }
+      if (f === 'test_alert') { T.alerts = [{ user_id: ME, id: 'test', sent_at: since, updated_at: stamp() }]; setTimeout(window.previewAlert, 1200); return no; }
       if (f === 'reset_password') return { data: 'sample-4f9c21', error: null };
       if (f === 'set_role') T.members.find(m => m.user_id === a.target).role = a.new_role;
       if (f !== 'set_role' && role !== 'owner') return { data: null, status: 403, error: { message: 'Only the owner can do that' } };
@@ -79,5 +85,11 @@
       if (f === 'drop_group') { T.groups = T.groups.filter(g => g.id !== a.gid); T.group_members = T.group_members.filter(x => x.group_id !== a.gid); }
       if (f === 'set_group') { T.group_members = T.group_members.filter(x => !(x.group_id === a.gid && x.user_id === a.target)); if (a.inside) T.group_members.push({ group_id: a.gid, user_id: a.target }); }
       return no; } }) };
-  window.GUILD = { url: '', key: '' };
+  let sub = null;
+  window.GUILD = { url: '', key: '', phone: { no: () => '', sub: async () => sub, on: async () => sub = { endpoint: 'sample', toJSON: () => ({ endpoint: 'sample', keys: {} }), unsubscribe: async () => { sub = null; } } } };
+  window.previewAlert = () => {
+    const at = new Date(Date.now() + 5 * 6e4).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), n = document.createElement('div'), t = (tag, s) => Object.assign(document.createElement(tag), { textContent: s });
+    n.id = 'pvw-n'; n.setAttribute('role', 'status'); n.style.cssText = 'position:fixed;top:46px;left:50%;transform:translateX(-50%);z-index:1001;width:min(380px,calc(100% - 24px));box-sizing:border-box;display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:18px;background:#f2f4f7;color:#101418;font:15px/1.35 system-ui,sans-serif;box-shadow:0 8px 30px #0008';
+    const i = Object.assign(document.createElement('img'), { src: 'img/icon-192.png', alt: '', width: 40, height: 40 }), d = document.createElement('div'); i.style.borderRadius = '9px'; d.append(t('strong', 'Cosmos: Launch Sample fleet to Sample base 4'), t('div', 'In 5 minutes, at ' + at), t('small', 'Example of an alert. This preview can\u2019t send real ones.')); n.append(i, d); document.body.append(n); setTimeout(() => n.remove(), 9000);
+  };
 })();

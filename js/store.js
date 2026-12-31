@@ -271,6 +271,18 @@
   // the member's own bedtime and wake time, in the record the Events page has always used, so times set there carry over
   window.GUILD.sleep = () => { const v = obj(priv.get('eventsPrefs')); return { bed: v.bed || '', wake: v.wake || '' }; };
   window.GUILD.setSleep = async v => { const p = { bed: v.bed, wake: v.wake, at: Date.now() }; savePrivate('eventsPrefs', p); if (window.AESLEEP) window.AESLEEP(p); await flush(); };
+  // alerts (js/alerts.js): the member's choices, their devices, and the list of coming timers the database sends from
+  window.GUILD.alertPrefs = () => copy(obj(priv.get('alerts')));
+  window.GUILD.setAlertPrefs = async v => { savePrivate('alerts', v); await flush(); };
+  window.GUILD.push = {
+    key: async () => ok(await sb.rpc('alert_key')),
+    add: async d => { ok(await sb.rpc('save_device', d)); },
+    devices: async () => ok(await sb.from('alert_devices').select('id,endpoint,label').order('created_at')),
+    drop: async id => { ok(await sb.from('alert_devices').delete().eq('id', id)); },
+    save: async list => { ok(await sb.rpc('save_alerts', { list })); },
+    test: async () => { ok(await sb.rpc('test_alert')); },
+    tested: async () => ok(await sb.from('alerts').select('sent_at,problem').eq('id', 'test'))[0],
+  };
   // the member's own drive levels in the Attack planner's record, for use before the planner is open
   window.GUILD.drives = srv => { const x = obj(obj(obj(priv.get('events')).servers)[srv]); return { warp: x.warp || '', stellar: x.stellar || '' }; };
   window.GUILD.setDrives = (srv, d) => { const v = { ...copy(obj(priv.get('events'))) }; v.servers = obj(v.servers); v.servers[srv] = { ...obj(v.servers[srv]), ...d }; savePrivate('events', v); };
