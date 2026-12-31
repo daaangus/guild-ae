@@ -1,4 +1,4 @@
-// Your own technology levels: reading the game's Technologies page, the page that asks for them after the first visit's names, and the Account page.
+// Your own technology levels: reading the game's Technologies page, the page that asks for them after the first visit's names, and filling them in on the tools. js/accountpage.js shows them.
 // One record per server, as there is one player name per server. js/store.js keeps them where only that member can read them.
 (() => {
   const NAMES = ['Energy', 'Computer', 'Armour', 'Laser', 'Missiles', 'Stellar Drive', 'Plasma', 'Warp Drive', 'Shielding', 'Ion', 'Stealth', 'Photon', 'Artificial Intelligence', 'Disruptor', 'Cybernetics', 'Tachyon Communications', 'Anti-Gravity'];
@@ -41,7 +41,7 @@
     if (!n) throw new Error('That doesn\u2019t look like the Technologies page. ' + HOW);
     if (r.srv && !G.servers.includes(r.srv)) throw new Error('That page is from ' + r.srv + '. This site covers ' + G.servers.join(' and ') + '.');
     if (srv && r.srv && r.srv !== srv) throw new Error('That page is from ' + r.srv + ', and this box is for ' + srv + '. Nothing was saved.');
-    if (!srv && !r.srv) throw new Error('I couldn\u2019t see which server that page is from. Paste it in the right box on your Account page.');
+    if (!srv && !r.srv) throw new Error('I couldn\u2019t see which server that page is from. Open your account on that server and paste it there.');
     return { srv: srv || r.srv, t: r.t, said: n === NAMES.length ? 'All ' + n + ' technologies read.' : 'Read ' + n + ' of ' + NAMES.length + ' technologies. Missing: ' + NAMES.filter(x => !r.t[x]).join(', ') + '. Copy the whole page to get the rest.' };
   };
   // levels missing from a partial paste keep what was there
@@ -79,43 +79,9 @@
       box.classList.remove('form'); box.replaceChildren(el('p', 'Opening the tools\u2026')); done();
     };
     f.onsubmit = e => { e.preventDefault(); if (got.size) end(true); }; skip.onclick = () => end(false);
-    f.append(el('p', 'You can add or update it later: open Account in the menu at the top right.', { className: 'mt-hint' }), msg, go, skip);
+    f.append(el('p', 'You can add or update it later: open your account in the menu at the top right.', { className: 'mt-hint' }), msg, go, skip);
     box.classList.add('form'); box.replaceChildren(f); box.scrollTop = 0;
   });
 
-  // ---- the Account page. names() gives the player names as they are now.
-  const page = names => {
-    const tab = document.getElementById('tab-me'), box = document.getElementById('mt-list'), msg = document.getElementById('mt-msg');
-    const save = async (r, who) => {
-      msg.className = '';
-      msg.textContent = (who ? who + ' on ' : '') + r.srv + ': ' + r.said + filled(r.t);
-      const w = keep(r, who); draw();
-      try { await w; } catch (e) { console.error(e); if (e.refused) { msg.className = 'bad'; msg.textContent = 'The guild database didn\u2019t accept that. Refresh the page and paste it again.'; } }
-    };
-    const bad = x => { msg.className = 'bad'; msg.textContent = x.message; };
-    function draw() {
-      const n = names(), list = G.servers.filter(s => n[s] || G.tech(s)).map(s => ({ srv: s, name: String(n[s] || '').replace(/\[[^\]]*\]/g, '').trim() }));
-      box.replaceChildren(...list.map(a => {
-        const x = G.tech(a.srv), c = el('section', '', { className: 'mt-card' }), b = pasteBox('Technologies page for ' + (a.name || 'your account') + ' on ' + a.srv);
-        onPaste(b, t => { b.value = ''; let r; try { r = check(t, a.srv); } catch (e) { return bad(e); } save(r, a.name); });
-        c.append(el('h2', a.srv + (a.name ? ': ' + a.name : '')));
-        c.append(el('p', x ? 'Read ' + new Date(x.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) + '. Paste the page again to update it.' : 'No tech yet. ' + HOW), b);
-        if (x) {
-          const t = el('table'), h = el('tr'), body = el('tbody'), head = el('thead'); for (const s of ['Technology', 'Level', 'Bonus']) h.append(el('th', s, { scope: 'col' })); head.append(h);
-          for (const k of NAMES) { const v = x.t[k], r = el('tr'); r.append(el('th', k, { scope: 'row' }), el('td', v ? String(v.lv) : '\u2013'), el('td', v ? v.b : '\u2013')); body.append(r); }
-          t.append(head, body); t.setAttribute('aria-label', 'Technologies on ' + a.srv);
-          const d = el('button', 'Delete this tech', { type: 'button' }); let sure = false;
-          d.onclick = async () => { if (!sure) { sure = true; d.textContent = 'Press again to delete it'; return; } msg.className = ''; msg.textContent = a.srv + ' tech deleted. The levels on the Attack planner stay as they are.'; const w = G.setTech(a.srv, null); draw(); try { await w; } catch (e) { console.error(e); } };
-          c.append(t, d);
-        }
-        return c;
-      }));
-    }
-    // the paste box at the top of every page sends a Technologies page here
-    G.takeTech = text => { let r; try { r = check(text, ''); } catch (e) { return bad(e); } save(r, String(names()[r.srv] || '').replace(/\[[^\]]*\]/g, '').trim()); };
-    new MutationObserver(() => { if (!tab.hidden) { msg.textContent = ''; draw(); } }).observe(tab, { attributes: true, attributeFilter: ['hidden'] });
-    draw();
-  };
-
-  G.techPage = { read, isPage: t => size(read(t).t) >= 3, ask, page, fill };
+  G.techPage = { NAMES, HOW, check, keep, onPaste, pasteBox, filled, isPage: t => size(read(t).t) >= 3, ask, fill };
 })();

@@ -28,7 +28,7 @@
 <a href="#target-finder" data-t="tf">Target finder</a>
 <a href="#trade-routes" data-t="trade">Trade routes</a>
 </nav>
-<div id="srvbar"><div data-for="ev" id="ev-srv" role="group" aria-label="Server" hidden></div><div data-for="tf" id="tf-srv" role="group" aria-label="Server" hidden></div><div data-for="tech" id="tech-srv" role="group" aria-label="Server" hidden></div><div data-for="prof" id="pp-srv" role="group" aria-label="Server" hidden></div><div data-for="home" id="hm-srv" role="group" aria-label="Server" hidden></div><div data-for="tz" id="cert-srv" role="group" aria-label="Server" hidden></div><div data-for="inv" id="inv-srv" role="group" aria-label="Server" hidden></div></div>
+<div id="srvbar"><div data-for="ev" id="ev-srv" role="group" aria-label="Server" hidden></div><div data-for="tf" id="tf-srv" role="group" aria-label="Server" hidden></div><div data-for="tech" id="tech-srv" role="group" aria-label="Server" hidden></div><div data-for="prof" id="pp-srv" role="group" aria-label="Server" hidden></div><div data-for="home" id="hm-srv" role="group" aria-label="Server" hidden></div><div data-for="tz" id="cert-srv" role="group" aria-label="Server" hidden></div><div data-for="inv" id="inv-srv" role="group" aria-label="Server" hidden></div><div data-for="me" id="me-srv" role="group" aria-label="Server" hidden></div></div>
 <div id="gtools"><div id="gshot" role="button" tabindex="0" title="Drop a screenshot here, or press to choose one" aria-label="Drop a screenshot here, or press to choose one">Drop a screenshot</div><input id="gshotF" type="file" accept="image/*" multiple hidden><div id="gbox"><textarea id="gpaste" rows="1" spellcheck="false" placeholder="Paste anything" aria-label="Paste anything"></textarea><div id="gpp" role="status" hidden></div></div></div>
 </div>
 <div id="ptabs" class="stabs" hidden><nav aria-label="Player Profiling">
@@ -283,7 +283,7 @@
 </main>
 </div>
 <div id="tab-me" class="tool" hidden>
-<header><h1>Account</h1><p>Your own technology levels. Other members can’t see them.</p></header>
+<header><h1>Account</h1><p><strong id="mt-who"></strong></p><p>Only you can see your tech.</p></header>
 <main><p id="mt-msg" role="status"></p><div id="mt-list"></div></main>
 </div>
 <div id="tab-members" class="tool" hidden>
@@ -547,6 +547,7 @@
 <script src="js/store.js"></script>
 <script src="js/names.js"></script>
 <script src="js/tech.js"></script>
+<script src="js/accountpage.js"></script>
 <script src="js/links.js"></script>
 <script src="js/open.js" data-files="01.js 02.js 03.js 04.js 05.js 06.js 07.js 08.js 09.js 10.js 11.js 12.js 13.js 14.js 15.js 16.js 17.js"></script>
 </body>

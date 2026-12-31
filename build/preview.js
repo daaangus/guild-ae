@@ -10,9 +10,9 @@ let h = read('tools.html').replace(/<meta http-equiv="Content-Security-Policy"[^
   .replace('<script src="js/supabase.js"></script>\n<script src="js/config.js"></script>', '<script src="js/sample.js"></script>');
 if (!h.includes('js/sample.js') || !h.includes('id="pvw"')) throw new Error('the page changed: check build/preview.js');
 put('index.html', h); put('js/sample.js', fs.readFileSync(path.join(__dirname, 'preview/sample.js'), 'utf8'));
-put('js/store.js', own(read('js/store.js'))); put('js/names.js', read('js/names.js')); put('js/links.js', read('js/links.js')); put('js/tech.js', read('js/tech.js'));
+put('js/store.js', own(read('js/store.js'))); put('js/names.js', read('js/names.js')); put('js/links.js', read('js/links.js')); put('js/tech.js', read('js/tech.js')); put('js/accountpage.js', read('js/accountpage.js'));
 put('js/account.js', read('js/account.js')); put('js/members.js', read('js/members.js'));
-// Settings reloads the page, so the made-up guild has to live through that; signing out shows the sign-in page's own preview in a frame
+// A new player name reloads the page, so the made-up guild has to live through that; signing out shows the sign-in page's own preview in a frame
 const swap = (t, a, b) => { if (!t.includes(a)) throw new Error('the page changed: check build/preview.js for ' + a); return t.replace(a, b); };
 put('js/open.js', swap(swap(read('js/open.js'), 'await G.leave(); location.reload();', 'await G.leave(); window.previewKeep(); location.reload();'), "location.href = './#out';", "window.previewSignIn();"));
 for (const f of fs.readdirSync(path.join(root, 'js/tools'))) put('js/tools/' + f, own(read('js/tools/' + f)));

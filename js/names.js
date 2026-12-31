@@ -1,4 +1,4 @@
-// The list of servers and player names, used on the first visit and in Settings. One line per server, with a plus to add another.
+// The list of servers and player names, used on the first visit. One line per server, with a plus to add another.
 // nameList({Cosmos, Altair}) gives {node, read()}. read() returns a name for every server ('' where there is no line),
 // without guild tags, or throws an Error whose message can be shown to the member.
 window.GUILD.nameList = (names = {}) => {
