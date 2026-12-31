@@ -16,6 +16,7 @@ module.exports = root => {
   cut(M, '<div class="row" role="group" aria-label="Server">${SRV.map(', '<div class="row jw-pct">');
   // an attack plan belongs to one server: opening it moves the buttons there, and picking the other server goes back to that server's list
   swap(M, 'if(it.pp){PP2=it.pp;', 'if(it.pp){PP2=it.pp;GUILD.setServer(PP2.srv);');
+  swap(M, 'const[s,...r]=pp.dataset.pp.split("|");M.go(', 'const[s,...r]=pp.dataset.pp.split("|");GUILD.setServer(s);M.go(');
   swap(M, 'function go(it){if(!it||!window.AEN)return;', 'document.addEventListener("ae-server",()=>{if(document.documentElement.dataset.evp==="page"&&PP2&&PP2.srv!==GUILD.server()&&window.AEN&&AEN.tab==="ev")go(byId("plan"))});function go(it){if(!it||!window.AEN)return;');
   // Player profiles: the buttons are always there. A player opens on the picked server, or on the one that has something on them.
   swap(P, 'srv=sv||"";shut();', 'fresh=true;srv=sv||"";shut();');
