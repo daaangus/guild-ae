@@ -22,6 +22,7 @@ Shared Astro Empires tools for one guild. The page is static and runs on GitHub 
 - `js/tech.js`: a member's own technology levels: reading the game's Technologies page or levels typed by hand, asking for it after the first visit's names, and filling it in on the tools. Private to that member.
 - `js/uploads.js`: the "Last uploads" panel on Home: the age of each server's player levels and of the member's own tech. `GUILD.ages()` holds the color limits in days.
 - `js/times.js`: every time is shown in the viewer's own time zone, and a line under the top bar says so. Moments are saved in milliseconds. Times from the game's reports are saved as the game wrote them, in server time (GMT+1), and changed only when shown: use `GUILD.localTime`, `GUILD.serverMs` and `GUILD.serverStamp`.
+- `build/no-open-base.js`: takes the "Open next base" buttons out of the Target finder. `build/build.js` applies it last.
 - `js/nameflags.js`: guild tag changes to check, on the Name changes tab. `js/store.js` compares every shared paste with the tag each player last had (`sight`) and saves one shared `nameflag` item per player whose tag changed. Nothing is renamed until an officer says so.
 - `js/zone.js`: the time zone a member can pick on the Account page. It makes the browser's own `Date` follow that zone, so tools need nothing special. Without a pick it does nothing. `test/zone.js` compares it with real zones.
 - `js/display.js`: the time zone and color age settings on the Account page. Color anything by age with `GUILD.colorTone(kind, ms)`, never with fixed limits.
