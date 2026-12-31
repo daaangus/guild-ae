@@ -8,12 +8,12 @@ await Promise.all([1280,820,390].map(async w=>{const p=await br.newPage({viewpor
   await p.goto('http://localhost:8200/');await p.waitForSelector('#acct-b');await wait(1500);await p.evaluate(()=>AEMODE.go(AEMODE.byId('plan')));await wait();
   // every attack is there once, under what happens next
   const groups=()=>p.evaluate(()=>[...document.querySelectorAll('#ev-plList>h3,#ev-plList>.at-row')].map(e=>e.matches('h3')?'#'+e.textContent:e.querySelector('.at-n button').textContent));
-  assert.deepEqual(await groups(),['#Launching next (2)','Hit on Nova capital','Quick ninja on Kite','#On the way (1)','Orion outpost','#Not active (2)','Vega moon','Backup hit on Rigel']);
+  assert.deepEqual(await groups(),['#On the way (1)','Orion outpost','#Launching next (2)','Hit on Nova capital','Quick ninja on Kite','#Not active (2)','Vega moon','Backup hit on Rigel']);
   assert.equal(await p.locator('#ev-apv,[data-ap]').count(),0);assert(!await vis('#ev-plEd'));
   assert(/seen on your Fleets page/.test(await row('Orion outpost').innerText()));assert(/Needs a fleet/.test(await row('Vega moon').innerText()));assert(/2 fleets \+ recyclers/.test(await row('Hit on Nova').innerText()));
   await fits('list');await shot('list');
   // the countdown runs, and the numbers match the attack's own page
-  const c=()=>p.locator('.at-cd').first().innerText(),c1=await c();assert(/^\d+:\d\d:\d\d$/.test(c1));await wait(1300);assert.notEqual(await c(),c1);
+  const c=()=>row('Hit on Nova').locator('.at-cd').first().innerText(),c1=await c();assert(/^\d+:\d\d:\d\d$/.test(c1));await wait(1300);assert.notEqual(await c(),c1);
   const threats=((await row('Hit on Nova').innerText()).match(/(\d+) threat/)||[0,0])[1];
   await row('Hit on Nova').locator('.at-f').click();await wait();assert.equal(await evp(),'page');assert.equal((await p.innerText('#ev-pp')).match(/Threats \((\d+)\)/)[1],String(threats));assert(await vis('#ev-back'));await fits('attack');await shot('attack');
   await p.click('#ev-back button');await wait();assert.equal(await evp(),'');assert(await vis('#ev-plAll'));assert(!await vis('#ev-back'));
@@ -31,7 +31,7 @@ await Promise.all([1280,820,390].map(async w=>{const p=await br.newPage({viewpor
   await p.locator('.at-t',{hasText:'Quick ninja'}).locator('.at-bar').click();await wait();assert.equal(await evp(),'page');assert(/Quick ninja/.test(await p.innerText('#ev-pp')));
   await p.evaluate(()=>AEMODE.go(AEMODE.byId('plan')));await wait();await p.click('#ev-plSw [data-av=list]');await wait();
   // Active, landed, a new attack and Delete
-  await row('Backup hit').locator('input').check();await wait();assert(/Not active \(1\)/.test(await list()));assert((await groups()).indexOf('Backup hit on Rigel')<(await groups()).indexOf('#On the way (1)'));await row('Backup hit').locator('input').uncheck();await wait();assert(/Not active \(2\)/.test(await list()));
+  await row('Backup hit').locator('input').check();await wait();assert(/Not active \(1\)/.test(await list()));assert((await groups()).indexOf('Backup hit on Rigel')<(await groups()).indexOf('#Not active (1)'));await row('Backup hit').locator('input').uncheck();await wait();assert(/Not active \(2\)/.test(await list()));
   // a landed attack leaves the page but stays saved
   assert.equal(await row('First strike').count(),0);assert(!/Needs finishing|Landed/.test(await list()));assert(await p.evaluate(()=>AEPLANS.list().some(q=>q.name==='First strike')));
   await p.click('#ev-plAll [data-act=new]');await wait();assert(await vis('#ev-plEd'));await p.fill('#ev-plEd [data-f=name]','Test attack');await wait(500);await p.click('#ev-plBar [data-act=all]');await wait();assert(/No target yet/.test(await row('Test attack').innerText()));

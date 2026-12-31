@@ -77,7 +77,7 @@ ${l.map(a => { const go = a.q.rows.filter(r => r.launch).map(r => r.launch), sta
     const L = all.map(q => stage(q, now)), of = (s, by) => L.filter(a => a.is === s).sort(by), next = of('next', (a, b) => a.next.launch - b.next.launch), way = of('way', (a, b) => a.last - b.last), rest = group('Not active', [...of('todo'), ...of('off')], place);
     $('ev-plH').textContent = 'Attacks on ' + srv;
     for (const b of $('ev-plSw').children) b.setAttribute('aria-pressed', String(b.dataset.av === v));
-    const html = !L.some(a => a.is !== 'done') ? `<p class="note">No attacks ${L.length ? 'coming up' : 'yet'} on ${esc(srv)}.</p>` : (v === 'time' ? chart([...way, ...next].sort((a, b) => (a.next ? a.next.launch : 0) - (b.next ? b.next.launch : 0) || a.last - b.last), now) : group('Launching next', next, place) + group('On the way', way, place)) + rest;
+    const html = !L.some(a => a.is !== 'done') ? `<p class="note">No attacks ${L.length ? 'coming up' : 'yet'} on ${esc(srv)}.</p>` : (v === 'time' ? chart([...way, ...next].sort((a, b) => (a.next ? a.next.launch : 0) - (b.next ? b.next.launch : 0) || a.last - b.last), now) : group('On the way', way, place) + group('Launching next', next, place)) + rest;
     if (html !== drawn || !$('ev-plList').firstChild) { drawn = html; $('ev-plList').innerHTML = html; }
     for (const e of $('ev-plList').querySelectorAll('[data-end]')) e.textContent = cd(+e.dataset.end - now);
     return Math.min(Infinity, ...L.filter(a => a.is === 'next' || a.is === 'way').flatMap(a => [a.next && a.next.launch, a.next && a.next.launch - HOT, a.land, a.last]).filter(t => t > now));
