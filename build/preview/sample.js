@@ -49,7 +49,12 @@
   add('tfgal', 'Cosmos-C01-b', { srv: 'Cosmos', gal: 'C01', kind: 'b', d: { at: now - 36e5, l: bases } }); add('tfgal', 'Cosmos-C01-f', { srv: 'Cosmos', gal: 'C01', kind: 'f', d: { at: now - 36e5, l: fleets } });
   // your own fleets on the way, so that Events has something before and after a night
   const own = [['Sample haulers', 3], ['Sample raiders', 9], ['Sample freighters', 20], ['Sample wing', 31]].map(([n, h], i) => [n, 'Sample port (C01:20:3' + i + ':10)', 'Sample harbor (C01:21:4' + i + ':20)', h + ':12:00', '6,' + i + '00'].join('\t'));
-  if (!kept.mine) T.private_records.push({ user_id: ME, coll: 'doc', id: 'events', data: { servers: { Cosmos: { flt: { raw: 'Server: Cosmos\nFleet\tLocation\tDestination\tArrival\tSize\n' + own.join('\n') + '\n', at: now } } }, cur: 'Cosmos', savedAt: now }, updated_at: since });
+  // two recycler fleets parked, one with its debris entered, and the haulers above carry recyclers too
+  own.push('Sample recyclers\tSample port (C01:20:30:10)\t\t\t2,400', 'Sample sweepers\tSample moon (C01:25:14:11)\t\t\t800');
+  const kinds = ['FT', 'BO', 'HB', 'IB', 'CV', 'RC'], made = [['Sample haulers', 'C01:20:30:10*', 150, '6,000'], ['Sample recyclers', 'C01:20:30:10', 300, '2,400'], ['Sample sweepers', 'C01:25:14:11', 100, '800']]
+    .map(([n, at, rc, size]) => [n, at, ...kinds.map(k => k === 'RC' ? rc : k === 'FT' && n === 'Sample haulers' ? 960 : ''), size].join('\t'));
+  const comp = { raw: 'Server: Cosmos\nFleet\tLocation\n' + kinds.join('\t') + '\n' + made.join('\n') + '\n', at: now }, deb = { 'L:C01:20:30:10': { deb: '21000', at: now } };
+  if (!kept.mine) T.private_records.push({ user_id: ME, coll: 'doc', id: 'events', data: { servers: { Cosmos: { flt: { raw: 'Server: Cosmos\nFleet\tLocation\tDestination\tArrival\tSize\n' + own.join('\n') + '\n', at: now }, comp, deb } }, cur: 'Cosmos', savedAt: now }, updated_at: since });
   const copy = v => JSON.parse(JSON.stringify(v));
   class Q {
     constructor(t) { this.t = t; this.f = []; this.op = 'read'; }

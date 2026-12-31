@@ -41,6 +41,11 @@ const events = () => {
   // the timer form explains itself: labels and the examples in its boxes stay
   cut(html, '<p class="note">Set a timer for anything in the game', '<div class="shotz" id="ev-shotZ"');
   cut(html, '<p class="note" style="margin-top:4px">For Time, type how long is left', '<ul class="watch" id="ev-watch">');
+  // every fleet with recyclers in one panel, parked or on its way
+  cut(html, '<p class="note">Enter the debris where each fleet sits', '<div id="ev-recs">');
+  edit(html, [['<summary id="ev-recSum">Fleets with recyclers that aren’t moving</summary>\n', '<summary id="ev-recSum">Recycler fleets</summary>\n<p class="note">See when each recycler fleet lands and finishes. Enter the debris to start its timer.</p>\n']])();
+  cut(js, 'function recsUI(D,now){', 'function viewSet(){');
+  edit(js, [['function viewSet(){', fs.readFileSync(path.join(__dirname, 'parts/recyclers.js'), 'utf8') + 'function viewSet(){']])();
   cut(js, 'function status(){', 'function needs(D,now){');
   cut(js, 'const P=D.parked.slice()', '}let LASTD=null;');
   cut(js, 'for(const k of["emp","flt","comp"]){$("ev-"+k+"-clr")', '$("ev-srv").addEventListener("click"');
