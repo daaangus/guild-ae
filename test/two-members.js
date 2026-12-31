@@ -11,10 +11,15 @@ const open=async(i,w=1280)=>{const c=await br.newContext({viewport:{width:w,heig
   await c.addInitScript(v=>{if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('sb-localhost-auth-token',v)}},JSON.stringify(s));
   await p.goto('http://localhost:8123/tools.html');
   // the first visit asks for a player name, and won't open the tools without one
-  await p.waitForSelector('#gname');await p.click('#gname button');assert(await p.getByText('at least one server').isVisible());assert(!await p.evaluate(()=>window.AEN));
+  await p.waitForSelector('#gname');await p.click('#gname button[type=submit]');assert(await p.getByText('Fill in your player name on Cosmos').isVisible());assert(!await p.evaluate(()=>window.AEN));
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await p.screenshot({path:`/tmp/shots/name-${w}.png`});
-  if(i===3){fs.writeFileSync(DOWN,'');await p.fill('#gname-Altair','x');await p.click('#gname button');await p.getByText('wasn\u2019t saved').waitFor();fs.rmSync(DOWN);await p.fill('#gname-Altair','')}
-  await p.fill('#gname-Cosmos','[ABC] Member '+i);await p.click('#gname button');await up(p);return p};
+  const R=n=>p.locator('.names-row').nth(n);assert.deepEqual(await R(0).locator('option').allTextContents(),['Cosmos','Altair']);
+  // the plus adds the other server, a server can't be picked twice, and a line can be removed
+  await p.click('.names-add');assert.equal(await R(1).locator('select').inputValue(),'Altair');assert(!await p.isVisible('.names-add'));assert(await R(1).locator('option').first().isDisabled());
+  await R(0).locator('input').fill('x');await p.click('#gname button[type=submit]');assert(await p.getByText('or remove that line').isVisible());await p.screenshot({path:`/tmp/shots/name2-${w}.png`});
+  if(i!==4){await R(1).locator('button').click();assert(await p.isVisible('.names-add'))}else await R(1).locator('input').fill('[ABC] Second Name');
+  if(i===3){fs.writeFileSync(DOWN,'');await p.click('#gname button[type=submit]');await p.getByText('wasn\u2019t saved').waitFor();fs.rmSync(DOWN)}
+  await R(0).locator('input').fill('[ABC] Member '+i);await p.click('#gname button[type=submit]');await up(p);if(i===4)assert.deepEqual(await p.evaluate(()=>GUILD.names()),{Cosmos:'Member 4',Altair:'Second Name'});return p};
 const paste=async(p,tab,sel,text)=>{await p.evaluate(([tab,sel,text])=>{location.hash=tab;const e=document.querySelector(sel);e.value=text;e.dispatchEvent(new ClipboardEvent('paste',{bubbles:true}))},[tab,sel,text]);await p.waitForTimeout(100)};
 const settle=p=>p.waitForTimeout(2200),again=async p=>{await settle(p);await p.reload();await up(p);await p.waitForTimeout(300)};
 const tech=async p=>{await p.evaluate(()=>{location.hash='tech-reader'});await p.waitForTimeout(200);return p.textContent('#tab-tech')};

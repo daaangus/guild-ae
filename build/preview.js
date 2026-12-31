@@ -10,7 +10,7 @@ let h = read('tools.html').replace(/<meta http-equiv="Content-Security-Policy"[^
   .replace('<script src="js/supabase.js"></script>\n<script src="js/config.js"></script>', '<script src="js/sample.js"></script>');
 if (!h.includes('js/sample.js') || !h.includes('id="pvw"')) throw new Error('the page changed: check build/preview.js');
 put('index.html', h); put('js/sample.js', fs.readFileSync(path.join(__dirname, 'preview/sample.js'), 'utf8'));
-put('js/store.js', own(read('js/store.js')));
+put('js/store.js', own(read('js/store.js'))); put('js/names.js', read('js/names.js'));
 put('js/open.js', read('js/open.js').replace("nav.append(el('span', r.me.name), m, out);", "nav.append(el('span', r.me.name));"));
 for (const f of fs.readdirSync(path.join(root, 'js/tools'))) put('js/tools/' + f, own(read('js/tools/' + f)));
 for (const d of ['css', 'img', 'vendor']) for (const f of fs.readdirSync(path.join(root, d))) { fs.mkdirSync(path.join(out, d), { recursive: true }); fs.copyFileSync(path.join(root, d, f), path.join(out, d, f)); }
