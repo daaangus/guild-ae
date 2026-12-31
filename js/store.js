@@ -56,7 +56,7 @@
     for (const x of Object.values(obj(obj(priv.get('events')).servers))) for (const m of String(x && x.emp && x.emp.raw || '').matchAll(COORD)) locs.add(m[0]);
     for (const x of Object.values(obj(obj(priv.get('targets')).servers))) if (nm(x && x.me)) names.add(nm(x.me));
     if (nm(obj(priv.get('invasion')).me)) names.add(nm(priv.get('invasion').me));
-    return { base: (loc, b) => locs.has(loc) || names.has(nm(b && b.owner)), fleet: (loc, f) => locs.has(loc) || names.has(nm(f && f.player)) };
+    return { name: n => names.has(nm(n)), base: (loc, b) => locs.has(loc) || names.has(nm(b && b.owner)), fleet: (loc, f) => locs.has(loc) || names.has(nm(f && f.player)) };
   }
 
   // ---- documents that mix many people's items: take apart when saving, put together when loading
@@ -102,7 +102,7 @@
         const m = new Map(), rest = copy(v), own = mine();
         for (const [srv, x] of Object.entries(obj(rest.servers))) {
           const bi = {}, fi = {};
-          for (const [loc, d] of Object.entries(obj(x.bi))) if (own.base(loc, d)) bi[loc] = d; else m.set(K('tfbase', srv + '|' + loc), { srv, loc, d });
+          for (const [loc, d] of Object.entries(obj(x.bi))) if (own.base(loc, d)) bi[loc] = d; else m.set(K('tfbase', srv + '|' + loc), { srv, loc, d: Array.isArray(d.fl) ? { ...d, fl: d.fl.filter(f => !own.name(f[1])) } : d });
           for (const [loc, F] of Object.entries(obj(x.fi))) for (const [p, d] of Object.entries(obj(F))) if (own.fleet(loc, d)) (fi[loc] = fi[loc] || {})[p] = d; else m.set(K('tffleet', srv + '|' + loc + '|' + p), { srv, loc, p, d });
           for (const [k, r] of Object.entries(obj(x.be))) m.set(K('=tfbe', srv + '|' + k), r);
           x.bi = bi; x.fi = fi; delete x.be; delete x.lv; delete x.gals; delete x.galKeys;
@@ -162,7 +162,7 @@
           let r = rows.get(k);
           if (!r || n) { const got = ok(await sb.from('records').select(COLS).eq('coll', coll).eq('id', id)); r = got[0] && take(got[0]); }
           if (!r) { if (c.del) break; const got = ok(await sb.from('records').upsert({ coll, id, data: c.data }, { onConflict: 'coll,id', ignoreDuplicates: true }).select(COLS)); if (got[0]) { take(got[0]); break; } continue; }
-          const next = c.del ? { deleted: true } : { data: r.deleted || !MERGE[coll] ? c.data : MERGE[coll](r.data, c.data), deleted: false };
+          const next = c.wipe ? { deleted: true, data: {} } : c.del ? { deleted: true } : { data: r.deleted || !MERGE[coll] ? c.data : MERGE[coll](r.data, c.data), deleted: false };
           if (c.del ? r.deleted : !r.deleted && same(next.data, r.data)) break;
           const got = ok(await sb.from('records').update(next).eq('coll', coll).eq('id', id).eq('updated_at', r.updated_at).select(COLS));
           if (got[0]) { take(got[0]); break; }
@@ -205,6 +205,18 @@
     want(k, { del: 1 }); return true;
   }
   const mineNow = k => { const r = rows.get(k), o = mine(); return r.coll === 'tfbase' ? o.base(r.data.loc, r.data.d) : r.coll === 'tffleet' && o.fleet(r.data.loc, r.data.d); };
+  // pages this member shared before their own bases and name were known here: take the private parts back
+  function tidy() {
+    for (const r of live('tfgal')) if (r.data.kind === 'f' && r.added_by === uid && !queue.has(K('tfgal', r.id))) LISTS.tfgals.set(r.data.srv + '-' + r.data.gal, { srv: r.data.srv, gal: r.data.gal, G: { f: r.data.d } });
+    const back = [...live('tfbase'), ...live('tffleet')].filter(r => r.added_by === uid && mineNow(K(r.coll, r.id))); if (!back.length) return;
+    const v = { servers: {}, ...copy(obj(priv.get('targets'))) };
+    for (const { coll, id, data: { srv, loc, p, d } } of back) {
+      const x = v.servers[srv] = v.servers[srv] || {};
+      if (coll === 'tfbase') (x.bi = x.bi || {})[loc] = x.bi[loc] || d; else { const f = (x.fi = x.fi || {})[loc] = x.fi[loc] || {}; f[p] = f[p] || d; }
+      want(K(coll, id), { del: 1, wipe: 1 });
+    }
+    savePrivate('targets', v);
+  }
   function savePrivate(path, value) { if (same(priv.get(path), value)) return; priv.set(path, copy(value)); want('~' + K('doc', path), { private: 1, data: priv.get(path) }); }
 
   // ---- lists of documents
@@ -230,8 +242,9 @@
       del(id) { let no = 0; for (const r of live('techcheck')) if (r.data.doc === id && !remove(K('techcheck', r.id))) no++; if (no) tell('Only an officer can delete what someone else added. It comes back when you refresh.'); },
     },
     tfgals: {
-      all() { const m = {}; for (const { data: { srv, gal, kind, d } } of live('tfgal')) { const x = m[srv + '-' + gal] = m[srv + '-' + gal] || { v: 1, srv, gal, G: {} }; x.G[kind] = d; } return Object.entries(m); },
-      set(id, v) { for (const kind of ['b', 'f']) { const d = v.G && v.G[kind], k = K('tfgal', id + '-' + kind), r = rows.get(k); if (d && !(r && !r.deleted && same(r.data.d, d))) want(k, { data: { srv: v.srv, gal: v.gal, kind, d } }); } },
+      all() { const m = {}; for (const { data: { srv, gal, kind, d } } of live('tfgal')) { const x = m[srv + '-' + gal] = m[srv + '-' + gal] || { v: 1, srv, gal, G: {} }, o = obj(priv.get('ownfleets'))[srv + '-' + gal]; x.G[kind] = kind === 'f' && o && o.at === d.at ? { ...d, l: [...d.l, ...o.l] } : d; } return Object.entries(m); },
+      // a galaxy page also lists your own fleets: those stay with you
+      set(id, v) { const own = mine().name; for (const kind of ['b', 'f']) { let d = v.G && v.G[kind]; const k = K('tfgal', id + '-' + kind), r = rows.get(k); if (d && kind === 'f' && d.l.some(f => own(f[2]))) { savePrivate('ownfleets', { ...obj(priv.get('ownfleets')), [id]: { at: d.at, l: d.l.filter(f => own(f[2])) } }); d = { ...d, l: d.l.filter(f => !own(f[2])) }; } if (d && !(r && !r.deleted && same(r.data.d, d))) want(k, { data: { srv: v.srv, gal: v.gal, kind, d } }); } },
     },
     tflv: {
       all() { return Object.entries(perServer('tflv')).map(([srv, m]) => [srv, { v: 1, srv, lv: { at: Math.max(0, ...Object.values(m).map(r => +r[2] || 0)), m } }]); },
@@ -306,6 +319,68 @@
   const ours = k => /^(ae-|cosmos-tz-)/.test(k), local = () => { const o = {}; for (const k of Object.keys(localStorage)) if (ours(k) && !COPIES.includes(k) && !SKIP.includes(k)) o[k] = localStorage.getItem(k); return o; };
   function saveChoices() { const v = local(), j = canon(v); if (j === lastPriv) return; lastPriv = j; savePrivate('browser', v); flush().catch(() => {}); }
 
+  // ---- adding data saved on the earlier page. Whatever the guild page already has stays, and running it twice adds nothing twice.
+  const both = (a, b, key) => { const has = new Set((a || []).map(key)); return [...(a || []), ...(b || []).filter(x => !has.has(key(x)))]; };
+  const fill = (a, b) => { const o = { ...obj(b), ...obj(a) }; for (const k of Object.keys(obj(b))) if (o[k] == null || o[k] === '') o[k] = b[k]; return o; };
+  const id = x => x.id, text = x => JSON.stringify(x);
+  const JOIN = {
+    events(a, b) {
+      const o = { ...b, ...a, servers: { ...b.servers } };
+      for (const [n, x] of Object.entries(obj(a.servers))) {
+        const y = obj(b.servers[n]), s = o.servers[n] = fill(x, y);
+        for (const k of ['emp', 'flt', 'comp']) s[k] = x[k] && y[k] ? (x[k].at >= y[k].at ? x[k] : y[k]) : x[k] || y[k] || null;
+        for (const k of ['plans', 'watch', 'held']) s[k] = both(x[k], y[k], id);
+        s.dis = both(x.dis, y.dis, d => d.k + '|' + d.end); s.places = both(x.places, y.places, p => p.loc);
+        for (const k of ['deb', 'recArr']) s[k] = { ...obj(y[k]), ...obj(x[k]) };
+      }
+      return o;
+    },
+    targets(a, b) {
+      const o = { ...b, ...a, servers: { ...b.servers } };
+      for (const [n, x] of Object.entries(obj(a.servers))) {
+        const y = obj(b.servers[n]), s = o.servers[n] = fill(x, y);
+        s.ign = [...new Set([...(y.ign || []), ...(x.ign || [])])];
+        for (const k of ['igt', 'mark', 'bmark', 'blob', 'bi', 'fi']) s[k] = { ...obj(y[k]), ...obj(x[k]) };
+      }
+      return o;
+    },
+    invasion: (a, b) => ({ ...fill(a, b), reports: both(a.reports, b.reports, r => [r.location, r.time, (r.players || []).map(p => p.name)].join()), extras: both(a.extras, b.extras, id), guilds: { ...obj(b.guilds), ...obj(a.guilds) }, seenFiles: both(a.seenFiles, b.seenFiles, text) }),
+    sleepnames: (a, b) => ({ names: both(String(a.names || '').split('\n').filter(Boolean), String(b.names || '').split('\n').filter(Boolean), x => x.trim().toLowerCase()).join('\n') }),
+  };
+  const count = () => ({ players: live('tech').length, reports: live('battlereports').length, checks: live('techcheck').length, battles: LISTS.days.all().reduce((n, x) => n + x[1].ev.length, 0), galaxies: new Set(live('tfgal').map(r => r.data.srv + r.data.gal)).size, bases: live('tfbase').length, levels: Object.values(perServer('tflv')).reduce((n, m) => n + Object.keys(m).length, 0) });
+  window.GUILD.add = async file => {
+    if (!file || file.format !== 'guild-ae-import-1' || !file.docs) throw err('format', 'That isn\u2019t the saved data file.');
+    if (!officer()) throw err('role', 'Only an officer can add saved data.');
+    const docs = copy(file.docs), again = !!priv.get('imported'), addShared = (k, data) => { if (!rows.has(k) || (!rows.get(k).deleted && MERGE[unK(k)[0]])) want(k, { data }); };
+    // private documents first, so your own bases and fleets are known before anything is shared
+    const shared = [];
+    for (const p of ['events', 'targets']) if (docs[p]) { const v = copy(docs[p]), x = obj(priv.get(p)); for (const s of Object.values(v.servers)) { delete s.bonus; delete s.be; delete s.lv; delete s.gals; delete s.galKeys; } priv.set(p, x.servers ? JOIN[p](x, v) : v); }
+    for (const p of ['invasion', 'sleepnames']) if (docs[p]) savePrivate(p, priv.get(p) ? JOIN[p](priv.get(p), docs[p]) : docs[p]);
+    if (!again) for (const p of ['settings2', 'tradeSliders', 'eventsPrefs']) if (docs[p]) savePrivate(p, docs[p]);
+    for (const p of ['events', 'targets']) if (docs[p]) {
+      // the joined private part goes through the usual split, which moves other players' bases to the guild
+      for (const v of [priv.get(p), docs[p]]) shared.push(...DOCS[p].split(v).items);
+      const rest = DOCS[p].split(priv.get(p)).rest; priv.delete(p); savePrivate(p, rest);
+    }
+    for (const p of ['renames', 'techList']) if (docs[p]) shared.push(...DOCS[p].split(docs[p]).items);
+    if (docs.techList) { const x = obj(priv.get('techList')); savePrivate('techList', { v: 1, cur: x.cur || docs.techList.cur, sort: x.sort || docs.techList.sort }); }
+    const lists = {};
+    for (const [k, d] of shared) if (k[0] === '=') { const [c, i] = unK(k); (lists[c.slice(1)] = lists[c.slice(1)] || []).push([i, d]); } else addShared(k, d);
+    for (const [c, l] of Object.entries(lists)) addMine(c, l);
+    for (const [path, v] of Object.entries(docs)) {
+      const m = path.match(/^lists\/([^/]+)\/(.+)$/); if (!m) continue;
+      const [, c, i] = m;
+      if (c === 'tflv') addMine('tflv', Object.entries(obj(v.lv && v.lv.m)).map(([n, r]) => [v.srv + '|' + n, r]));
+      else if (c === 'techchecks') { for (const [rid, h] of Object.entries(obj(v.c))) if (h) addShared(K('techcheck', i + '|' + rid), { doc: i, srv: v.srv, key: v.key, name: v.name, rid, h }); }
+      else if (c === 'days' || c === 'tfgals') LISTS[c].set(i, v);
+      else if (['battlereports', 'landings', 'warps', 'killed'].includes(c)) addShared(K(c, i), v);
+    }
+    tidy();
+    await flush();
+    savePrivate('imported', { at: Date.now() }); await flush();
+    return count();
+  };
+
   // ---- messages
   let bar = null;
   const note = (id, text, label, act) => {
@@ -343,6 +418,7 @@
     // changes that never reached the database last time
     try { queue = new Map(JSON.parse(localStorage.getItem(queueKey) || '[]')); } catch (e) { queue = new Map(); }
     for (const [k, c] of queue) if (c.private && !c.del) priv.set(unK(k)[1], c.data);
+    tidy();
     if (queue.size) await flush().catch(() => {});
     for (const k of COPIES) localStorage.removeItem(k);
     for (const [k, v] of Object.entries(obj(priv.get('browser')))) if (ours(k) && !COPIES.includes(k)) localStorage.setItem(k, v);

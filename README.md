@@ -8,6 +8,7 @@ Shared Astro Empires tools for one guild. The page is static and runs on GitHub 
 - `index.html`, `js/guild.js`: sign-in, approval and the Members page.
 - `tools.html`, `js/tools/`: the tools. These are built by `build/build.js` from the source page, so change the source and build again instead of editing them.
 - `js/store.js`: where the tools save, and which data is shared or private. `js/open.js` starts the tools once a member is approved.
+- `tools.html?add`: lets an officer add the data saved on the earlier page. The data file itself never goes in this repository.
 - `vendor/`: PDF reading and picture making libraries.
 - `test/`: checks of the access rules and screens against a local Postgres database.
 
