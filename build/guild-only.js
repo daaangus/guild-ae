@@ -23,6 +23,8 @@ module.exports = root => {
   threats(edit, find);
   uploads(edit, find);
   flags(edit, find);
+  pastes(edit, find);
+  range(edit, find);
 };
 // the Account page with the member's own names and tech (js/accountpage.js). The account menu opens it, so it has no button either.
 const account = (edit, find) => {
@@ -142,6 +144,36 @@ const flags = (edit, find) => {
     ['<script src="js/links.js"></script>', '<script src="js/nameflags.js"></script>\n<script src="js/links.js"></script>']]);
 };
 module.exports.flags = root => flags(...tools(root));
+// The Target finder has no list of saved pastes. The pastes themselves stay saved, and the line beside the paste box still shows how old they are.
+const pastes = (edit, find) => {
+  const cut = (f, a, z) => { const t = fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), i = t.indexOf(a), j = t.indexOf(z, i); if (i < 0 || j < 0) throw new Error('the saved pastes changed in ' + f); return [t.slice(i, j), '']; };
+  const f = find('$("tf-g-list").innerHTML=');
+  edit(f, [cut(f, '$("tf-lv-st").innerHTML=', 'const gl=Object.keys(S.gals).sort();'), cut(f, '$("tf-g-list").innerHTML=', 'const{out,cnt,'), cut(f, '$("tf-lv-clr").addEventListener(', 'const inp=(id,k)=>'),
+    [',ne=V.filter(r=>r[3]!=null).length,nbe=Object.keys(S.be).length;', ';']]);
+  edit('tools.html', [cut('tools.html', '<details class="panel" id="tf-saved">', '<details class="panel" id="tf-range">'), cut('tools.html', '#tab-tf .gl{', '#tab-tf .head{')]);
+};
+module.exports.pastes = root => pastes(...tools(root));
+// Your range is one slim line at the top of the Target finder, and opens to a single row of boxes
+const range = (edit, find) => {
+  const page = fs.readFileSync(path.join(__dirname, '../tools.html'), 'utf8'), a = page.indexOf('<details class="panel" id="tf-range">'), z = page.indexOf('</details>\n', a) + 11, TOP = '<main>\n<section class="panel" aria-live="polite">\n<div class="head"><h2 style="margin:0">Targets ';
+  if (a < 0 || z < 11) throw new Error('the range panel changed in tools.html');
+  const box = `<details class="panel" id="tf-range"><summary>Your range <span class="note" id="tf-rng"></span></summary>
+<div class="rg-in">
+<div><label for="tf-me">Your player name</label><input id="tf-me" type="text" autocomplete="off" spellcheck="false" placeholder="Leaves your bases out"></div>
+<div><label for="tf-lvl">Your level</label><input id="tf-lvl" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Not set"></div>
+<div><label for="tf-skip">Guild tags to leave out</label><input id="tf-skip" type="text" autocomplete="off" spellcheck="false" placeholder="Separated by commas"></div>
+<div class="rg-ck"><label class="chk"><input type="checkbox" id="tf-showf" checked> Show bases with a fleet</label>
+<label class="chk"><input type="checkbox" id="tf-showo" checked> Show occupied bases</label></div>
+</div>
+<p class="st" id="tf-me-st"></p>
+</details>
+`;
+  edit('tools.html', [[page.slice(a, z), ''], [TOP, TOP.replace('<main>\n', '<main>\n' + box)]]);
+  const WAS = 'You can attack players above level ${(Math.floor(min*100)/100).toFixed(2)}, which is your level ${ml.toFixed(2)} divided by 1.5. Levels from ${(Math.ceil(ml*150)/100).toFixed(2)} up show in red: those players can\'t attack you, since your level is at or below theirs divided by 1.5.', f = find(WAS);
+  edit(f, [[WAS, 'Levels in red, ${(Math.ceil(ml*150)/100).toFixed(2)} and up, can\'t attack you.'], ['rk.toFixed(2)+" from the ranking":"From the Level ranking"', 'rk.toFixed(2):"Not set"'],
+    ['under Your range at the bottom of the page to see', 'under Your range at the top of the page to see'], ['Check Your range at the bottom of the page.', 'Check Your range at the top of the page.']]);
+};
+module.exports.range = root => range(...tools(root));
 module.exports.times = root => times(...tools(root));
 module.exports.groups = root => groups(...tools(root), root);
 module.exports.account = root => account(...tools(root));
