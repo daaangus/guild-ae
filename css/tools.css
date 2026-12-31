@@ -5,7 +5,7 @@
 :is(#gload,#gnote) :is(a,button):focus-visible{outline:2px solid var(--sky);outline-offset:2px}
 html:not(.lead) #tz-wipe{display:none!important}
 /* screenshots aren't read on this version yet */
-#gshot,#gshotF,#tech-drop,#inv-drop,#inv-drop2,#inv-read,#ev-shotZ{display:none!important}
+#gshot,#gshotF,#tech-drop,#inv-drop,#inv-read,#ev-shotZ{display:none!important}
 #gload.form{overflow:auto;place-content:safe center;justify-items:stretch;text-align:left}
 #gname{width:min(480px,100%);display:grid;gap:6px;margin:auto;padding:28px;background:var(--card);border-radius:14px}
 #gname h1{margin:0 0 6px;color:var(--ink);font-weight:300;font-size:clamp(28px,7vw,40px);line-height:1.1}

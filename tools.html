@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="css/tech.css">
 <link rel="stylesheet" href="css/attacks.css">
 <link rel="stylesheet" href="css/history.css">
+<link rel="stylesheet" href="css/costs.css">
 <link rel="stylesheet" href="css/soon.css">
 </head>
 <body class="starting">
@@ -354,18 +355,6 @@
 </div>
 <div id="inv-thumbs" class="fold" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px"></div>
 <p id="inv-msg" style="color:#ffb46b;margin:10px 0 0;font-size:14px"></p>
-<div id="inv-drop2" class="fold" tabindex="0" role="button" aria-label="Add credits page screenshots" style="margin-top:22px;border:2px dashed #7f8cff;border-radius:14px;padding:22px 16px;text-align:center;background:rgba(127,140,255,.08);cursor:pointer">
-<div style="font-family:'Exo 2',sans-serif;font-size:20px;font-weight:700">Credits page screenshots</div>
-<div style="color:#b9bfe6;font-size:14px;margin-top:6px">Drop or tap to add. I pull out trade route plunder and repair costs.</div>
-<input id="inv-file2" type="file" accept="image/*" multiple hidden>
-</div>
-<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;align-items:center">
-<button class="go" id="inv-read2" disabled style="background:#7f8cff;border-color:#7f8cff;color:#0a0c18">Read credits page</button>
-<button id="inv-clearQ2" hidden style="background:#141831;color:#e7eaff;border-color:#2e3563">Clear screenshots</button>
-<span id="inv-queue2" style="color:#b9bfe6;font-size:14px"></span>
-</div>
-<div id="inv-thumbs2" class="fold" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px"></div>
-<p id="inv-msg2" style="color:#c3c9ff;margin:10px 0 0;font-size:14px"></p>
 </div>
 </div>
 </div>
@@ -383,10 +372,11 @@
 </div>
 </div>
 </div>
-<section class="card" style="margin-top:16px"><h2>Battles</h2><p class="muted" style="margin-top:-8px">Grouped by player, then base, then each battle. A battle shows under both of its players, and ticking it in one place ticks it in the other. Tap a name to open it, and click a column title to sort. Nothing is deleted.</p><div id="inv-locs"></div></section>
 <div class="grid2" style="margin-top:16px">
-<section class="card"><h2>Repair costs</h2><div id="inv-repTotal"></div></section>
+<section class="card"><h2>Repair costs</h2><p class="muted" style="margin:-8px 0 10px">Lowers your profit.</p><form class="xadd" data-xadd="repair" novalidate><div><label for="inv-repairAmt">Credits</label><input id="inv-repairAmt" inputmode="numeric" autocomplete="off" placeholder="0" aria-describedby="inv-repairMsg"></div><div><label for="inv-repairNote">Note (optional)</label><input id="inv-repairNote" autocomplete="off" placeholder="What was repaired"></div><button type="submit" aria-label="Add repair costs">Add</button></form><p id="inv-repairMsg" class="xmsg" role="status"></p><div id="inv-repairList"></div></section>
+<section class="card"><h2>Trade route income</h2><p class="muted" style="margin:-8px 0 10px">Raises your profit.</p><form class="xadd" data-xadd="tr" novalidate><div><label for="inv-trAmt">Credits</label><input id="inv-trAmt" inputmode="numeric" autocomplete="off" placeholder="0" aria-describedby="inv-trMsg"></div><div><label for="inv-trNote">Note (optional)</label><input id="inv-trNote" autocomplete="off" placeholder="e.g. A12 to B34"></div><button type="submit" aria-label="Add trade route income">Add</button></form><p id="inv-trMsg" class="xmsg" role="status"></p><div id="inv-trList"></div></section>
 </div>
+<section class="card" style="margin-top:16px"><h2>Battles</h2><p class="muted" style="margin-top:-8px">Grouped by player, then base, then each battle. A battle shows under both of its players, and ticking it in one place ticks it in the other. Tap a name to open it, and click a column title to sort. Nothing is deleted.</p><div id="inv-locs"></div></section>
 </main>
 <section class="wrap" style="margin:26px auto 40px">
 <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px"><button id="inv-editToggle" class="go" aria-expanded="false" aria-controls="inv-editArea">Show editable details</button><button id="inv-clear">Start over</button></div>
@@ -396,9 +386,8 @@
 <p class="muted" style="margin-top:-6px">Check each one against your screenshot. A blank lost-credits box means it is worked out from the units lost and their build cost. Turrets and deflection shields are left out of every loss total; when the report prints a lost-credits figure, their build cost is taken off it.</p>
 <div id="inv-reports"></div>
 <div class="grid2" style="margin-top:8px">
-<section class="card"><h2>Trade routes and other income</h2><div id="inv-extras"></div>
-<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button id="inv-addTR">Add trade route</button><button id="inv-addOther">Add other income</button></div></section>
-<section class="card"><h2>Repair costs</h2><div id="inv-repairs"></div><button id="inv-addRep" style="margin-top:8px">Add repair cost</button></section>
+<section class="card"><h2>Other income</h2><div id="inv-extras"></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button id="inv-addOther">Add other income</button></div></section>
 </div>
 <section class="card" style="margin-top:16px"><h2>Base names</h2><p class="muted" style="margin-top:-8px">Name a location to label it everywhere on the page.</p><div id="inv-baseNames"></div></section>
 </div>

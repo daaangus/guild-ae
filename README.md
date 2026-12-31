@@ -32,6 +32,7 @@ Shared Astro Empires tools for one guild. The page is static and runs on GitHub 
 - `js/links.js`: on a computer, opens links to the game in one shared window.
 - `js/attacks.js`: the front page of the Attack planner: every attack on the picked server, as a list by stage or as a timeline. `build/attack-list.js` puts it in the tools, in place of a tab for each attack. `test/attacks.js` checks it.
 - `js/history.js`: the attack history at the bottom of the Attack planner: profit and margin for each player the member attacked. It copies each battle from the Invasion report into a private record of its own (`hit-...`), so it outlives that report. `build/attack-history.js` puts it in the tools. `test/history.js` checks it.
+- `build/invasion-costs.js`: takes the credits page screenshots out of the Invasion report and puts boxes for typed repair costs and trade route income there (`css/costs.css`). They are saved in the member's own report, each on the server picked when it was typed. `test/costs.js` checks it.
 - `js/gates.js`: the guild dropdown in each jump gate's row on Jump gates & wormholes. The pick is a shared `gateguild` item of its own, so pasting or editing a gate never loses it. `build/gate-guilds.js` puts it in the tools. `test/gates.js` checks it.
 - `tools.html?add`: lets an officer or admin add the data saved on the earlier page. The data file itself never goes in this repository.
 - `build/preview.js`: makes a private preview with a made-up guild and a banner. It writes outside this repository and must never be published as the real page.
