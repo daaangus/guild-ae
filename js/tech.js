@@ -15,7 +15,7 @@
   };
   const size = o => Object.keys(o).length;
 
-  // Every box that asks for your own levels: Stealth on the Attack planner and in the Target finder's profitability list, and Warp and Stellar Drive on the Attack planner.
+  // Every box that asks for your own levels: Stealth on the Attack planner and in the Target finder's vulnerability list, and Warp and Stellar Drive on the Attack planner.
   // Before the tools are open the levels go where they will read them; js/store.js holds the drives.
   const typed = () => { try { return JSON.parse(localStorage.getItem('ae-pp-stealth') || '{}') || {}; } catch (e) { return {}; } };
   const put = (srv, t) => {
