@@ -217,6 +217,14 @@
     }
     savePrivate('targets', v);
   }
+  // the member's own player name on each server, which is what keeps their fleets and bases private
+  const NAMED = ['Cosmos', 'Altair'];
+  window.GUILD.named = () => Object.values(obj(obj(priv.get('targets')).servers)).some(x => String(x && x.me || '').replace(/\[[^\]]*\]/g, '').trim());
+  window.GUILD.setNames = async names => {
+    const v = { ...copy(obj(priv.get('targets'))) }; v.servers = obj(v.servers);
+    for (const n of NAMED) if (names[n]) v.servers[n] = { ...obj(v.servers[n]), me: names[n] };
+    savePrivate('targets', v); tidy(); await flush();
+  };
   function savePrivate(path, value) { if (same(priv.get(path), value)) return; priv.set(path, copy(value)); want('~' + K('doc', path), { private: 1, data: priv.get(path) }); }
 
   // ---- lists of documents

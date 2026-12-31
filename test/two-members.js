@@ -9,11 +9,16 @@ const up=p=>p.waitForFunction(()=>!document.getElementById('gload')&&window.AEBR
 const open=async(i,w=1280)=>{const c=await br.newContext({viewport:{width:w,height:850}}),p=await c.newPage();p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));
   const exp=Math.floor(Date.now()/1e3)+9e4,s={access_token:[b({alg:'HS256',typ:'JWT'}),b({sub:u(i),exp}),'x'].join('.'),refresh_token:'r',expires_at:exp,expires_in:9e4,token_type:'bearer',user:{id:u(i)}};
   await c.addInitScript(v=>{if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('sb-localhost-auth-token',v)}},JSON.stringify(s));
-  await p.goto('http://localhost:8123/tools.html');await up(p);return p};
+  await p.goto('http://localhost:8123/tools.html');
+  // the first visit asks for a player name, and won't open the tools without one
+  await p.waitForSelector('#gname');await p.click('#gname button');assert(await p.getByText('at least one server').isVisible());assert(!await p.evaluate(()=>window.AEN));
+  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await p.screenshot({path:`/tmp/shots/name-${w}.png`});
+  if(i===3){fs.writeFileSync(DOWN,'');await p.fill('#gname-Altair','x');await p.click('#gname button');await p.getByText('wasn\u2019t saved').waitFor();fs.rmSync(DOWN);await p.fill('#gname-Altair','')}
+  await p.fill('#gname-Cosmos','[ABC] Member '+i);await p.click('#gname button');await up(p);return p};
 const paste=async(p,tab,sel,text)=>{await p.evaluate(([tab,sel,text])=>{location.hash=tab;const e=document.querySelector(sel);e.value=text;e.dispatchEvent(new ClipboardEvent('paste',{bubbles:true}))},[tab,sel,text]);await p.waitForTimeout(100)};
 const settle=p=>p.waitForTimeout(2200),again=async p=>{await settle(p);await p.reload();await up(p);await p.waitForTimeout(300)};
 const tech=async p=>{await p.evaluate(()=>{location.hash='tech-reader'});await p.waitForTimeout(200);return p.textContent('#tab-tech')};
-let [A,B]=await Promise.all([open(3),open(4,390)]);
+const A=await open(3),B=await open(4,390);
 // different reports at the same moment, plus a report naming the same player on both sides
 await Promise.all([paste(A,'tech-reader','#tech-rep',report('2026-12-27 18:22:01','[ABC] Only From A','[XYZ] Shared Target')),
   paste(B,'tech-reader','#tech-rep',report('2026-12-28 10:00:00','[ABC] Only From B','[XYZ] Shared Target','Fighters\t10\t1\t3\t2.6\t0','Photon Turrets\t5\t1\t132\t112\t8.4'))]);
@@ -41,6 +46,11 @@ for(const p of [A,B]){const m=await p.evaluate(()=>Object.keys(JSON.parse(localS
 await A.evaluate(()=>claude.use('db').then(d=>d.collection('data/users/x/lists/days').doc('2026-12-30').set({ev:[[1798600000000,'[ABC] X',0,5,1]]})));
 await B.evaluate(()=>claude.use('db').then(d=>d.collection('data/users/x/lists/days').doc('2026-12-30').set({ev:[[1798610000000,'[ABC] Y',0,5,1]]})));
 await again(A);assert.equal(await A.evaluate(()=>claude.use('db').then(d=>d.doc('data/users/x/lists/days/2026-12-30').get()).then(s=>s.data().ev.length)),2);
+// a galaxy page that lists the member's own fleet: guildmates get everyone else's
+const gal=await A.evaluate(async()=>{const d=await claude.use('db');await d.doc('data/users/x/lists/tfgals/Cosmos-C38').set({v:1,srv:'Cosmos',gal:'C38',G:{f:{at:Date.now(),l:[['C38:01:01:01','Mine','[ABC] Member 3',99,0,0],['C38:02:02:02','Theirs','[XYZ] Foe',55,0,0]]}}});return (await d.doc('data/users/x/lists/tfgals/Cosmos-C38').get()).data().G.f.l.length});
+assert.equal(gal,2);await settle(A);const G=sql("select data from records where coll='tfgal'");assert(G.includes('Foe')&&!G.includes('Member 3'),'own fleet was shared');
+assert.equal(await A.evaluate(()=>JSON.parse(localStorage['ae-targets-1']).servers.Cosmos.me),'Member 3');
+console.log('ok  first visit asks for a name, and own fleets in a galaxy page are not shared');
 console.log('ok  rankings and ticker days from two members are combined');
 // deleting: your own yes, someone else's only for an officer
 const del=(p,n)=>p.evaluate(async n=>{location.hash='tech-reader';await new Promise(r=>setTimeout(r,200));const f=()=>[...document.querySelectorAll('#tab-tech [data-del]')].find(x=>x.dataset.del===n.toLowerCase());f().click();f().click()},n);
