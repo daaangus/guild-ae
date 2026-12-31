@@ -1,0 +1,32 @@
+/* your own tech: the second page of the first visit, and the Account page */
+.mt-in{width:100%;box-sizing:border-box;min-height:64px;padding:12px;border-radius:10px;border:1px solid var(--sky);background:#071c33;color:var(--ink);font:16px/1.4 "Hanken Grotesk",system-ui,sans-serif;resize:none}
+.mt-in::placeholder{color:var(--mute);opacity:1}
+#gtech{width:min(520px,100%);display:grid;gap:6px;margin:auto;padding:28px;background:var(--card);border-radius:14px}
+#gtech h1{margin:0 0 6px;color:var(--ink);font-weight:300;font-size:clamp(28px,7vw,40px);line-height:1.1}
+#gtech h2{margin:8px 0 0;color:var(--ink);font-size:17px;font-weight:600;overflow-wrap:anywhere}
+#gtech p{margin:0 0 8px}
+#gtech .mt-hint{margin-top:8px;font-size:15px}
+#gtech .mt-said:empty,#gtech .msg:empty{display:none}
+#gtech .ok{color:var(--ink)}
+#gtech :is(.bad,.msg),#mt-msg.bad{color:var(--pink)}
+#gtech button{min-height:48px}
+#gtech button[type=submit]{background:var(--sky);border-color:var(--sky);color:#06223d}
+#gtech button:disabled{opacity:.5;cursor:default}
+#tab-me :is(header,main){max-width:1240px;margin:0 auto;padding:24px 18px}
+#tab-me main{padding-top:0}
+#tab-me h1{font-weight:300;font-size:clamp(32px,6vw,52px);line-height:1.05;margin:0}
+#tab-me header p{margin:8px 0 0}
+#mt-msg{min-height:1.5em;margin:0 0 12px}
+#mt-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:16px;align-items:start}
+.mt-card{min-width:0;max-width:620px;padding:18px;background:var(--card);border-radius:12px}
+.mt-card h2{margin:0 0 4px;font-size:20px;font-weight:700;overflow-wrap:anywhere}
+.mt-card p{margin:0 0 10px;color:var(--mute);font-size:15px}
+.mt-card table{width:100%;margin:12px 0;border-collapse:collapse;font-size:16px}
+.mt-card :is(th,td){padding:7px 4px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+.mt-card th:first-child{text-align:left;font-weight:500}
+.mt-card thead th{color:var(--mute);font-size:14px;font-weight:500}
+.mt-card td:nth-child(2){font-weight:700}
+.mt-card button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--sky);font:600 15px "Hanken Grotesk",system-ui,sans-serif;cursor:pointer}
+:is(#gtech,.mt-card) :is(button,textarea):focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+@media(max-width:480px){#gtech{padding:20px 16px}}
+@media(max-width:700px){#tab-me h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#tab-me header{padding:8px 16px 0}#tab-me main{padding:12px 16px 20px}}

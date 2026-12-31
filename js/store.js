@@ -232,6 +232,10 @@
     withNames(v, chosen = { ...names });
     savePrivate('targets', v); tidy(); await flush();
   };
+  // the member's own technology levels, one private record per server, and whether they were asked for them
+  window.GUILD.tech = srv => { const v = priv.get('mytech-' + srv); return v && v.t ? copy(v) : null; };
+  window.GUILD.setTech = async (srv, v) => { savePrivate('mytech-' + srv, v || {}); await flush(); };
+  window.GUILD.techAsked = set => { if (!set) return !!priv.get('techasked'); savePrivate('techasked', { at: Date.now() }); return flush(); };
   function savePrivate(path, value) { if (same(priv.get(path), value)) return; priv.set(path, copy(value)); want('~' + K('doc', path), { private: 1, data: priv.get(path) }); }
 
   // ---- lists of documents

@@ -12,6 +12,7 @@
     document.documentElement.classList.toggle('lead', r.lead);
     if (location.search === '?add' && r.lead) return add();
     if (!window.GUILD.named()) await askName(r.me.name);
+    await window.GUILD.techPage.ask(box); window.GUILD.techPage.fill();
     // the tools expect to start while the page is still being read
     Object.defineProperty(document, 'readyState', { configurable: true, get: () => 'loading' });
     for (const f of files) await load(f);
@@ -31,8 +32,9 @@
     const o = {
       who: r.me.name, signin: r.me.signin, role: r.me.role, waiting: r.waiting, names, server, settings,
       out: async sure => { if (!await G.leave() && !sure) return false; location.href = './#out'; },
-      admin: () => AEMODE.go(AEMODE.byId('members')),
+      page: () => AEMODE.go(AEMODE.byId('me')), admin: () => AEMODE.go(AEMODE.byId('members')),
     }, draw = G.account(host, o);
+    G.techPage.page(names);
     if (r.lead) adminPage(n => { o.waiting = n; draw(); });
     new MutationObserver(draw).observe(bar, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-pressed', 'hidden'] });
     document.addEventListener('input', e => { if (e.target.id === 'tf-me') draw(); });
@@ -53,7 +55,7 @@
   }
   // the first visit: your player name, before anything can be pasted
   const askName = who => new Promise(done => {
-    const f = el('form', '', { id: 'gname', noValidate: true }), msg = el('p', '', { id: 'gname-msg' }), go = el('button', 'Save and open the tools', { type: 'submit' });
+    const f = el('form', '', { id: 'gname', noValidate: true }), msg = el('p', '', { id: 'gname-msg' }), go = el('button', 'Save and continue', { type: 'submit' });
     msg.setAttribute('role', 'alert');
     f.append(el('h1', 'What\u2019s your player name?'), el('p', 'Welcome, ' + who + '. Enter the name you play under in Astro Empires.'), el('h2', 'Why we ask'), el('p', 'Most of what you paste here is shared with the guild. Some game pages, like a galaxy page, also list your own fleets. Your player name lets the page spot your fleets, and pages of your own bases, so they stay private to you. It also keeps you off your own target list.'));
     const list = window.GUILD.nameList();
@@ -62,7 +64,7 @@
       e.preventDefault(); let names; try { names = list.read(); } catch (x) { msg.textContent = x.message; return; }
       go.disabled = true; go.textContent = 'Saving…'; msg.textContent = '';
       try { await window.GUILD.setNames(names); box.classList.remove('form'); box.replaceChildren(el('p', 'Opening the tools…')); done(); } catch (x) {
-        console.error(x); go.disabled = false; go.textContent = 'Save and open the tools'; msg.textContent = 'Your name wasn\u2019t saved. Check your connection and try again.';
+        console.error(x); go.disabled = false; go.textContent = 'Save and continue'; msg.textContent = 'Your name wasn\u2019t saved. Check your connection and try again.';
       }
     };
     box.classList.add('form'); box.replaceChildren(f); f.querySelector('input').focus();

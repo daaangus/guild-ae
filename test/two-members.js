@@ -19,7 +19,7 @@ const open=async(i,w=1280)=>{const c=await br.newContext({viewport:{width:w,heig
   await R(0).locator('input').fill('x');await p.click('#gname button[type=submit]');assert(await p.getByText('or remove that line').isVisible());await p.screenshot({path:`/tmp/shots/name2-${w}.png`});
   if(i!==4){await R(1).locator('button').click();assert(await p.isVisible('.names-add'))}else await R(1).locator('input').fill('[ABC] Second Name');
   if(i===3){fs.writeFileSync(DOWN,'');await p.click('#gname button[type=submit]');await p.getByText('wasn\u2019t saved').waitFor();fs.rmSync(DOWN)}
-  await R(0).locator('input').fill('[ABC] Member '+i);await p.click('#gname button[type=submit]');await up(p);if(i===4)assert.deepEqual(await p.evaluate(()=>GUILD.names()),{Cosmos:'Member 4',Altair:'Second Name'});return p};
+  await R(0).locator('input').fill('[ABC] Member '+i);await p.click('#gname button[type=submit]');await p.click('#gtech button[type=button]');await up(p);if(i===4)assert.deepEqual(await p.evaluate(()=>GUILD.names()),{Cosmos:'Member 4',Altair:'Second Name'});return p};
 const paste=async(p,tab,sel,text)=>{await p.evaluate(([tab,sel,text])=>{location.hash=tab;const e=document.querySelector(sel);e.value=text;e.dispatchEvent(new ClipboardEvent('paste',{bubbles:true}))},[tab,sel,text]);await p.waitForTimeout(100)};
 const settle=p=>p.waitForTimeout(2200),again=async p=>{await settle(p);await p.reload();await up(p);await p.waitForTimeout(300)};
 const tech=async p=>{await p.evaluate(()=>{location.hash='tech-reader'});await p.waitForTimeout(200);return p.textContent('#tab-tech')};
