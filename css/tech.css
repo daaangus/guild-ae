@@ -98,5 +98,6 @@
 .up-no i{background:none;border:2px solid var(--uc)}
 .up:hover{background:var(--card)}.up:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
 #hm-body .up-p .note{margin:2px 0 0;font-size:13px;line-height:1.35;color:var(--mute)}
+@media(max-width:360px){.up-t :is(th,td){padding-right:4px}.up-t th{padding-right:6px}#hm-body .up{padding-inline:6px;gap:5px}}
 .up-help{margin:8px 0 0;padding:8px 12px;border:1px solid var(--sky);border-radius:8px;font-size:14px;line-height:1.4}
 @media(pointer:coarse){.up{min-height:36px}}
