@@ -23,6 +23,9 @@ const account = (edit, find) => {
   edit(find(MEMBERS), [['admin:"Admin"};', 'admin:"Admin",me:"Account"};'], [MEMBERS, '{id:"me",m:"me",n:"Account",t:"me"},' + MEMBERS],
     // the paste box at the top knows the Technologies page, and never looks for jump gates in it: it lists the member's own bases
     [KIND, KIND + 'if(GUILD.techPage.isPage(t))return{k:"me",what:"your Technologies page"};'], [DEST, DEST + 'me:{n:"your Account page",send:t=>GUILD.takeTech(t),msg:["mt-msg"],open:"me"},'], [JW, 'if(window.AEJW&&!(r&&r.k==="me"))jwn=AEJW.scan(t).note']]);
+  // a pasted Technologies page also sets the planner's own drive levels
+  const PLANS = 'window.AEPLANS={list(){';
+  edit(find(PLANS), [[PLANS, 'window.AEPLANS={setDrives(n,d){Object.assign(ensureSrv(n),d);save();$("ev-plEd").innerHTML="";render()},list(){']]);
   edit(find('members:"members",prof:'), [['members:"members",prof:', 'members:"members",me:"account",prof:']]);
   edit('tools.html', [['<div id="tab-members" class="tool" hidden>', '<div id="tab-me" class="tool" hidden>\n<header><h1>Account</h1><p>Your own technology levels. Other members can\u2019t see them.</p></header>\n<main><p id="mt-msg" role="status"></p><div id="mt-list"></div></main>\n</div>\n<div id="tab-members" class="tool" hidden>']]);
 };

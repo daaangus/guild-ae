@@ -15,14 +15,25 @@
   };
   const size = o => Object.keys(o).length;
 
-  // the Attack planner and the Target finder's profitability list both use this level
-  const stealth = (srv, lv) => {
-    if (window.AEPP_PAGE) { AEPP_PAGE.setStealth(srv, lv); return; }
-    let o = {}; try { o = JSON.parse(localStorage.getItem('ae-pp-stealth') || '{}') || {}; } catch (e) { /* starts empty */ }
-    o[srv] = lv; localStorage.setItem('ae-pp-stealth', JSON.stringify(o));
+  // Every box that asks for your own levels: Stealth on the Attack planner and in the Target finder's profitability list, and Warp and Stellar Drive on the Attack planner.
+  // Before the tools are open the levels go where they will read them; js/store.js holds the drives.
+  const typed = () => { try { return JSON.parse(localStorage.getItem('ae-pp-stealth') || '{}') || {}; } catch (e) { return {}; } };
+  const put = (srv, t) => {
+    const l = t.Stealth, d = {}; if (t['Warp Drive']) d.warp = String(t['Warp Drive'].lv); if (t['Stellar Drive']) d.stellar = String(t['Stellar Drive'].lv);
+    if (l && window.AEPP_PAGE) AEPP_PAGE.setStealth(srv, l.lv); else if (l) localStorage.setItem('ae-pp-stealth', JSON.stringify({ ...typed(), [srv]: l.lv }));
+    if (size(d)) (window.AEPLANS ? AEPLANS.setDrives : G.setDrives)(srv, d);
+    if (l && window.AETF && AETF.render) AETF.render();
   };
-  // a member who clears the level gets it back from their tech on the next visit, as an empty one hides every threat
-  const fill = () => { for (const s of G.servers) { const x = G.tech(s), l = x && x.t.Stealth; let o = {}; try { o = JSON.parse(localStorage.getItem('ae-pp-stealth') || '{}') || {}; } catch (e) { /* starts empty */ } if (l && (o[s] == null || o[s] === '')) stealth(s, l.lv); } };
+  // on each visit, boxes that are empty are filled from the saved tech. A level typed by hand stays until the next paste.
+  const fill = () => {
+    const st = typed();
+    for (const s of G.servers) {
+      const x = G.tech(s); if (!x) continue;
+      const has = G.drives(s), t = { ...x.t }; if (st[s] != null && st[s] !== '') delete t.Stealth; if (has.warp) delete t['Warp Drive']; if (has.stellar) delete t['Stellar Drive'];
+      put(s, t);
+    }
+  };
+  const filled = t => { const l = ['Stealth', 'Warp Drive', 'Stellar Drive'].filter(k => t[k]).map(k => k + ' ' + t[k].lv); return l.length ? ' Filled in on the Attack planner: ' + l.join(', ') + '.' : ''; };
 
   // checks a paste for one server ('' takes the page's own). Gives {srv, t, said}, or throws an Error whose message can be shown.
   const check = (text, srv) => {
@@ -35,7 +46,7 @@
   };
   // levels missing from a partial paste keep what was there
   const keep = async (r, name) => {
-    const was = G.tech(r.srv), l = r.t.Stealth; if (l) stealth(r.srv, l.lv);
+    const was = G.tech(r.srv); put(r.srv, r.t);
     await G.setTech(r.srv, { v: 1, srv: r.srv, name: name || '', at: Date.now(), t: { ...(was && was.t), ...r.t } });
   };
   const onPaste = (box, f) => {
@@ -50,7 +61,7 @@
     const list = accounts(G.names()); if (G.techAsked() || !list.some(a => !G.tech(a.srv))) return done();
     const f = el('form', '', { id: 'gtech', noValidate: true }), msg = el('p', '', { className: 'msg' }), go = el('button', 'Save and open the tools', { type: 'submit', disabled: true }), skip = el('button', 'Skip for now', { type: 'button' }), got = new Map();
     msg.setAttribute('role', 'alert');
-    f.append(el('h1', list.length > 1 ? 'Paste your tech for each account' : 'Paste your tech'), el('p', 'Your technology levels stay private: other members can\u2019t see them. Your Stealth level goes into the Attack planner, so it can work out when your attack is seen and which fleets can reach you in time.'), el('p', HOW));
+    f.append(el('h1', list.length > 1 ? 'Paste your tech for each account' : 'Paste your tech'), el('p', 'Your technology levels stay private: other members can\u2019t see them. Your drive and Stealth levels fill in the Attack planner, so it can work out travel times, when your attack is seen and which fleets can reach you in time.'), el('p', HOW));
     for (const a of list) {
       const b = pasteBox('Technologies page for ' + a.name + ' on ' + a.srv), out = el('p', '', { className: 'mt-said' }); out.setAttribute('role', 'status');
       onPaste(b, t => {
@@ -76,8 +87,8 @@
   const page = names => {
     const tab = document.getElementById('tab-me'), box = document.getElementById('mt-list'), msg = document.getElementById('mt-msg');
     const save = async (r, who) => {
-      const l = r.t.Stealth; msg.className = '';
-      msg.textContent = (who ? who + ' on ' : '') + r.srv + ': ' + r.said + (l ? ' Your Stealth level, ' + l.lv + ', is filled in on the Attack planner.' : '');
+      msg.className = '';
+      msg.textContent = (who ? who + ' on ' : '') + r.srv + ': ' + r.said + filled(r.t);
       const w = keep(r, who); draw();
       try { await w; } catch (e) { console.error(e); if (e.refused) { msg.className = 'bad'; msg.textContent = 'The guild database didn\u2019t accept that. Refresh the page and paste it again.'; } }
     };
@@ -94,7 +105,7 @@
           for (const k of NAMES) { const v = x.t[k], r = el('tr'); r.append(el('th', k, { scope: 'row' }), el('td', v ? String(v.lv) : '\u2013'), el('td', v ? v.b : '\u2013')); body.append(r); }
           t.append(head, body); t.setAttribute('aria-label', 'Technologies on ' + a.srv);
           const d = el('button', 'Delete this tech', { type: 'button' }); let sure = false;
-          d.onclick = async () => { if (!sure) { sure = true; d.textContent = 'Press again to delete it'; return; } msg.className = ''; msg.textContent = a.srv + ' tech deleted. The Stealth level on the Attack planner stays as it is.'; const w = G.setTech(a.srv, null); draw(); try { await w; } catch (e) { console.error(e); } };
+          d.onclick = async () => { if (!sure) { sure = true; d.textContent = 'Press again to delete it'; return; } msg.className = ''; msg.textContent = a.srv + ' tech deleted. The levels on the Attack planner stay as they are.'; const w = G.setTech(a.srv, null); draw(); try { await w; } catch (e) { console.error(e); } };
           c.append(t, d);
         }
         return c;

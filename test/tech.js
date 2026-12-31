@@ -13,6 +13,8 @@ const open=async(i,w)=>{const c=await br.newContext({viewport:{width:w,height:85
   await c.addInitScript(v=>{if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('sb-localhost-auth-token',v)}},JSON.stringify(s));await p.goto(HOME+'tools.html');return p};
 const paste=(p,sel,n,t)=>p.locator(sel).nth(n).evaluate((e,t)=>{e.focus();e.value=t;e.dispatchEvent(new InputEvent('input',{inputType:'insertFromPaste',bubbles:true}))},t);
 const fits=p=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),until=async f=>{for(let i=0;i<60;i++){if(await f())return;await new Promise(r=>setTimeout(r,100))}throw Error('did not happen: '+f)};
+const drives=(p,s)=>p.evaluate(s=>GUILD.drives(s),s);
+const plan=async p=>{await p.evaluate(()=>AEMODE.go(AEMODE.byId('plan')));await p.locator('#ev-srv button',{hasText:'Cosmos'}).click();await p.waitForTimeout(300);if(!await p.locator('[data-f=warp]').count())await p.locator('#tab-ev [data-act=edit],#tab-ev [data-act=new]').filter({visible:true}).last().click();await p.waitForSelector('[data-f=warp]',{timeout:4000})};
 const gates=()=>sql("select count(*) from records where data::text like '%A10:2%'");
 for(const [w,i] of [[1280,3],[390,4]]){
   sql(`delete from private_records where user_id='${u(i)}'`);const p=await open(i,w);
@@ -26,12 +28,19 @@ for(const [w,i] of [[1280,3],[390,4]]){
   await p.click('#gtech [type=submit]');await up(p);
   const a=saved(i,'Altair');assert.equal(Object.keys(a.t).length,17);assert.deepEqual([a.name,a.t.Energy,a.t.Computer,a.t.Plasma,a.t.Stealth,a.t.Cybernetics,a.t['Tachyon Communications'],a.t['Anti-Gravity']],['Vega',{lv:15,b:'+75%'},{lv:15,b:'15'},{lv:7,b:'+35%'},{lv:3,b:'+15%'},{lv:0,b:'+0%'},{lv:0,b:'0'},{lv:0,b:'+0%'}]);
   assert.equal(await p.evaluate(()=>AEPP_PAGE.stealth('Altair')),3);assert.equal(await p.evaluate(()=>AEPP_PAGE.stealth('Cosmos')),undefined);
+  assert.deepEqual(await drives(p,'Altair'),{warp:'8',stellar:'9'});assert.deepEqual(await drives(p,'Cosmos'),{warp:'',stellar:''});
   // the Account page
   await p.click('#acct-b');await p.getByRole('menuitem',{name:'Account'}).click();assert.equal(new URL(p.url()).hash,'#account');assert.deepEqual(await p.locator('.mt-card h2').allTextContents(),['Cosmos: Orion','Altair: Vega']);assert(await fits(p));await p.screenshot({path:`/tmp/shots/tech-page-${w}.png`,fullPage:true});
   await paste(p,'.mt-card textarea',1,make('Cosmos',9));await p.getByText('from Cosmos, and this box is for Altair').waitFor();
   // spaces or line breaks in place of tabs, and part of a page
   await paste(p,'.mt-card textarea',0,make('Cosmos',18,'\n'));await until(()=>(saved(i,'Cosmos')||{t:{}}).t.Energy);assert.equal(Object.keys(saved(i,'Cosmos').t).length,17);assert.equal(saved(i,'Cosmos').t.Laser.lv,11);
   await paste(p,'.mt-card textarea',0,make('Cosmos',19,'  ',5));await p.getByText('Read 5 of 17').waitFor();await until(()=>saved(i,'Cosmos').t.Energy.lv===19);assert.equal(saved(i,'Cosmos').t.Stealth.lv,3);
+  // the boxes themselves show the levels, and one typed by hand lasts until the next paste
+  await until(async()=>(await drives(p,'Cosmos')).warp==='8');await plan(p);
+  assert.equal(await p.locator('[data-f=warp]').inputValue(),'8');assert.equal(await p.locator('[data-f=stellar]').inputValue(),'9');await p.screenshot({path:`/tmp/shots/tech-plan-${w}.png`});
+  await p.locator('[data-f=warp]').fill('30');await p.waitForTimeout(1500);await p.reload();await up(p);await plan(p);assert.equal(await p.locator('[data-f=warp]').inputValue(),'30');
+  await paste(p,'#gpaste',0,make('Cosmos',19));await until(async()=>await p.locator('[data-f=warp]').inputValue()==='8');
+  await p.evaluate(()=>{location.hash='target-finder'});await p.locator('#tf-srv button',{hasText:'Cosmos'}).click();
   // the paste box at the top, from another page: it picks the server, and the bases listed under the levels go nowhere
   await p.evaluate(()=>{location.hash='home'});await paste(p,'#gpaste',0,make('Altair',21));await p.getByText('your Technologies page').waitFor();await until(()=>saved(i,'Altair').t.Energy.lv===21);assert.equal(gates(),'0');
   assert.equal(sql(`select count(*) from private_records where user_id='${u(i)}' and data::text like '%A10:2%'`),'0');
