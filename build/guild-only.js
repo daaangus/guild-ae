@@ -23,6 +23,7 @@ module.exports = root => {
   threats(edit, find);
   uploads(edit, find);
   flags(edit, find);
+  blobSoon(edit, find);
 };
 // the Account page with the member's own names and tech (js/accountpage.js). The account menu opens it, so it has no button either.
 const account = (edit, find) => {
@@ -142,6 +143,16 @@ const flags = (edit, find) => {
     ['<script src="js/links.js"></script>', '<script src="js/nameflags.js"></script>\n<script src="js/links.js"></script>']]);
 };
 module.exports.flags = root => flags(...tools(root));
+// a placeholder for Blobwatch under Scout. The real page (branch blobwatch) uses the same tab id and link: when it comes, it takes this
+// whole function's place, its call above and css/soon.css.
+const blobSoon = (edit, find) => {
+  const JW = '{id:"jw",m:"scout"', TABS = 'names:"names",members:"members",';
+  edit(find(JW), [[JW, '{id:"blob",m:"scout",n:"Blobwatch",t:"blob"},' + JW]]);
+  edit(find(TABS), [[TABS, TABS + 'blob:"blobwatch",']]);
+  edit('tools.html', [['<div id="tab-members" class="tool" hidden>', '<div id="tab-blob" class="tool" hidden>\n<header><h1>Blobwatch</h1></header>\n<main><section><h2>Coming soon</h2><p>Blobwatch will track blobs: big groups of fleets gathered at one base. Paste a base page with fleets on it, and it will show how big the blob is and how much it has grown or shrunk since the last paste.</p></section></main>\n</div>\n<div id="tab-members" class="tool" hidden>'],
+    ['<link rel="stylesheet" href="css/tech.css">', '<link rel="stylesheet" href="css/tech.css">\n<link rel="stylesheet" href="css/soon.css">']]);
+};
+module.exports.blobSoon = root => blobSoon(...tools(root));
 module.exports.times = root => times(...tools(root));
 module.exports.groups = root => groups(...tools(root), root);
 module.exports.account = root => account(...tools(root));
