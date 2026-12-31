@@ -82,4 +82,4 @@
 .up-no i{background:none;border:2px solid var(--uc)}
 .up:hover{background:var(--card)}.up:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
 .up-help{margin:10px 0 0;padding:10px 14px;border:1px solid var(--sky);border-radius:10px}
-@media(max-width:480px){.up-t :is(th,td):first-child{width:58px}.up-t :is(th,td){padding-right:6px}.up{gap:6px;padding:6px 8px;font-size:14px}}
+@media(max-width:480px){.up-t :is(th,td):first-child{width:66px}.up-t :is(th,td){padding-right:6px}.up{gap:6px;padding:6px 8px;font-size:14px}}
