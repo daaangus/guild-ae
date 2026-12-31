@@ -1,4 +1,4 @@
-// Names and tab order that only the guild page uses, applied to the built files. build.js runs this last.
+// Names, tab order and left-out tabs that only the guild page uses, applied to the built files. build.js runs this last.
 // Links (#tech-reader), element ids and saved data keep their old names, so nothing saved is affected.
 const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..');
 const edit = (f, pairs) => {
@@ -43,6 +43,8 @@ module.exports = () => {
       ['n:"Tech reader",t:"tech"', 'n:"Battle History",t:"tech"'],
       ['to.push("Tech reader")', 'to.push("Battle History")'],
       ['n:"Tech reader and Invasion report"', 'n:"Battle History and Invasion report"'],
+      // no Recyclers tab under Execute: it only opened the recycler section on Today, which stays there
+      [`,{id:"recs",m:"act",n:"Recyclers",t:"ev",sub:'#ev-view [data-v="ev"]',jump:"ev-recs",kid:1}`, ''],
     ]),
   ];
   for (const s of save) s();
