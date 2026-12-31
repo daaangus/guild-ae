@@ -73,6 +73,7 @@ ${body.replace(/\n{2,}/g, '\n').trim()}
 <script src="js/config.js"></script>
 <script src="js/account.js"></script>
 <script src="js/store.js"></script>
+<script src="js/names.js"></script>
 <script src="js/open.js" data-files="${files.join(' ')}"></script>
 </body>
 </html>

@@ -10,7 +10,7 @@ const open=async(i,w,h=850)=>{const c=await br.newContext({viewport:{width:w,hei
   const exp=Math.floor(Date.now()/1e3)+9e4,s={access_token:[b({alg:'HS256',typ:'JWT'}),b({sub:u(i),exp}),'x'].join('.'),refresh_token:'r',expires_at:exp,expires_in:9e4,token_type:'bearer',user:{id:u(i)}};
   await c.addInitScript(v=>{if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('sb-localhost-auth-token',v)}},JSON.stringify(s));
   sql(`delete from private_records where id='targets' and user_id='${u(i)}'`);await p.goto(URL0+'tools.html');
-  await p.fill('#gname-Cosmos','[ABC] orion '+i);await p.fill('#gname-Altair','Vega '+i);await p.click('#gname button');await up(p);return p};
+  const N=n=>p.locator('#gname .names-row input').nth(n);await N(0).fill('[ABC] orion '+i);await p.click('.names-add');await N(1).fill('Vega '+i);await p.click('#gname button[type=submit]');await up(p);return p};
 const corner=async(p,w)=>{const r=await p.locator('#acct-b').boundingBox();assert(r.x+r.width<=w&&r.x+r.width>w-40-Math.max(0,(w-1600)/2)&&r.y<30,`not in the corner at ${w}: ${JSON.stringify(r)}`);assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'page scrolls sideways')};
 for(const [w,i] of [[1440,2],[390,3],[320,3],[768,2],[1024,2]]){
   const p=await open(i,w,w<700?740:850);
@@ -24,11 +24,11 @@ for(const [w,i] of [[1440,2],[390,3],[320,3],[768,2],[1024,2]]){
   // the letter follows the server in view
   if(w>=700){await p.evaluate(()=>{location.hash='target-finder'});await p.waitForTimeout(150);await p.locator('#tf-srv button',{hasText:'Altair'}).click();await p.waitForTimeout(150);assert.equal(await letter(p),'V');await p.locator('#tf-srv button',{hasText:'Cosmos'}).click();await p.waitForTimeout(150);assert.equal(await letter(p),'O')}
   // Settings
-  await p.click('#acct-b');await p.getByRole('menuitem',{name:'Settings'}).click();assert.equal(await p.inputValue('#acct-Cosmos'),'orion '+i);assert.equal(await p.inputValue('#acct-Altair'),'Vega '+i);await p.screenshot({path:`/tmp/shots/settings-${w}.png`});
-  await p.fill('#acct-Cosmos','');await p.fill('#acct-Altair',' ');await p.click('#acct-s .go');assert(await p.getByText('at least one server').isVisible());
-  if(w===1440){fs.writeFileSync(DOWN,'');await p.fill('#acct-Cosmos','Zed');await p.click('#acct-s .go');await p.getByText('didn\u2019t reach').waitFor();fs.rmSync(DOWN)}
+  await p.click('#acct-b');await p.getByRole('menuitem',{name:'Settings'}).click();const N=n=>p.locator('#acct-s .names-row input').nth(n);assert.equal(await N(0).inputValue(),'orion '+i);assert.equal(await N(1).inputValue(),'Vega '+i);assert(await p.evaluate(()=>{const d=document.getElementById('acct-s');return d.scrollWidth<=d.clientWidth}));await p.screenshot({path:`/tmp/shots/settings-${w}.png`});
+  await N(1).fill(' ');await p.click('#acct-s .go');assert(await p.getByText('or remove that line').isVisible());await p.locator('#acct-s .names-row button').nth(1).click();assert(await p.isVisible('#acct-s .names-add'));
+  if(w===1440){fs.writeFileSync(DOWN,'');await N(0).fill('Zed');await p.click('#acct-s .go');await p.getByText('didn\u2019t reach').waitFor();fs.rmSync(DOWN)}
   // the Target finder saves its own copy at the same moment: the names just chosen still win
-  await p.fill('#acct-Cosmos','[XYZ] <b>Élan</b>');await p.evaluate(()=>{const e=document.getElementById('tf-lvl');e.value='31';e.dispatchEvent(new Event('input',{bubbles:true}))});await p.waitForTimeout(700);
+  await N(0).fill('[XYZ] <b>Élan</b>');await p.evaluate(()=>{const e=document.getElementById('tf-lvl');e.value='31';e.dispatchEvent(new Event('input',{bubbles:true}))});await p.waitForTimeout(700);
   await Promise.all([p.waitForNavigation(),p.click('#acct-s .go')]);await up(p);await p.waitForTimeout(1500);
   const s=saved(i);assert.equal(s.Cosmos.me,'<b>Élan</b>');assert.equal(s.Altair.me,'');assert.equal(await letter(p),'B');assert.equal(await p.inputValue('#tf-me'),'<b>Élan</b>');
   await p.evaluate(()=>{const e=document.getElementById('tf-me');e.value='Nova';e.dispatchEvent(new Event('input',{bubbles:true}))});assert.equal(await letter(p),'N');await p.waitForTimeout(1500);assert.equal(saved(i).Cosmos.me,'Nova');

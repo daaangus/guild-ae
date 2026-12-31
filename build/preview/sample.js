@@ -4,7 +4,15 @@
     { ownKeys: () => [...m.keys()], getOwnPropertyDescriptor: (t, k) => m.has(k) ? { value: m.get(k), enumerable: true, configurable: true } : undefined, get: (t, k) => k in t ? t[k] : k === 'length' ? m.size : m.get(k) }); };
   Object.defineProperty(window, 'localStorage', { configurable: true, value: store() });
   Object.defineProperty(window, 'indexedDB', { configurable: true, value: undefined });
-  const ME = 'me', now = Date.now(), day = n => new Date(now - n * 864e5).toISOString().slice(0, 10), T = { members: [{ user_id: ME, name: 'Preview tester', role: 'member', created_at: new Date(now).toISOString() }], records: [], private_records: [] };
+  const ME = 'me', now = Date.now(), day = n => new Date(now - n * 864e5).toISOString().slice(0, 10), since = new Date(now).toISOString();
+  let kept = {}; try { kept = JSON.parse(sessionStorage.getItem('pvw') || '{}'); sessionStorage.removeItem('pvw'); } catch (e) { /* starts over */ }
+  const role = kept.role || 'officer', T = { members: [{ user_id: ME, name: 'Preview tester', role, created_at: since }, { user_id: 'new', name: 'Sample newcomer', role: 'pending', created_at: since }], records: [], private_records: kept.mine || [] };
+  window.previewKeep = r => { try { sessionStorage.setItem('pvw', JSON.stringify({ role: r || role, mine: T.private_records })); } catch (e) { /* starts over */ } };
+  const words = document.querySelector('#pvw span'), was = words.textContent; let t = 0;
+  window.previewSay = s => { words.textContent = s; clearTimeout(t); t = setTimeout(() => { words.textContent = was; }, 6000); };
+  const swapRole = document.getElementById('pvw-r'); swapRole.textContent = role === 'member' ? 'View as officer' : 'View as member';
+  swapRole.onclick = () => { window.previewKeep(role === 'member' ? 'officer' : 'member'); location.reload(); };
+  addEventListener('click', e => { if (e.target.closest && e.target.closest('a[href="./#members"]')) { e.preventDefault(); window.previewSay('Members opens the same member list as today.'); } });
   let tick = now - 1e6; const stamp = () => new Date(tick += 1000).toISOString();
   const add = (coll, id, data) => T.records.push({ coll, id, data, deleted: false, added_by: 'other', updated_by: 'other', updated_at: stamp() });
   const names = ['[SMP] Sample Orion', '[SMP] Sample Vega', '[DEMO] Sample Lyra', '[DEMO] Sample Rigel', '[TEST] Sample Nova', '[TEST] Sample Kite'], bare = n => n.replace(/\[[^\]]*\]\s*/, '').toLowerCase();

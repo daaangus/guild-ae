@@ -10,11 +10,22 @@ html:not(.officer) :is(#tz-wipe,#tf-lv-clr){display:none!important}
 #gname{width:min(480px,100%);display:grid;gap:6px;margin:auto;padding:28px;background:var(--card);border-radius:14px}
 #gname h1{margin:0 0 6px;color:var(--ink);font-weight:300;font-size:clamp(28px,7vw,40px);line-height:1.1}
 #gname p{margin:0 0 8px}
-#gname label{color:var(--ink);font-weight:600}
-#gname input{width:100%;min-height:48px;margin-bottom:8px;padding:0 14px;border-radius:10px;border:1px solid var(--sky);background:#071c33;color:var(--ink);font:17px "Hanken Grotesk",system-ui,sans-serif}
-#gname input:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
 #gname #gname-hint{font-size:15px}
 #gname #gname-msg{color:var(--pink)}#gname-msg:empty{display:none}
-#gname button{background:var(--sky);border-color:var(--sky);color:#06223d;min-height:48px}
+#gname button[type=submit]{background:var(--sky);border-color:var(--sky);color:#06223d;min-height:48px}
 #gname button:disabled{opacity:.6}
 #gname h2{margin:4px 0 0;color:var(--ink);font-size:17px;font-weight:600}
+/* the server and player name list, on the first visit and in Settings */
+.names{display:grid;gap:8px;margin:6px 0 8px}
+.names-list{display:grid;gap:8px}
+.names-row{display:flex;gap:8px}
+.names :is(input,select){min-height:48px;border-radius:10px;border:1px solid var(--sky);background:#071c33;color:var(--ink);font:16px "Hanken Grotesk",system-ui,sans-serif}
+.names select{flex:0 0 100px;width:100px;padding:0 6px}
+.names input{flex:1 1 0;width:auto;padding:0 12px;text-overflow:ellipsis}
+.names input::placeholder{color:var(--mute);opacity:1}
+.names button{min-height:48px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--sky);font:600 15px "Hanken Grotesk",system-ui,sans-serif;cursor:pointer}
+.names-row button{flex:none;width:44px;padding:0}
+.names-add{justify-self:start}
+.names :is(input,select,button):focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+.names [hidden]{display:none}
+@media(max-width:480px){#gname{padding:20px 16px}}

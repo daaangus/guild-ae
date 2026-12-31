@@ -223,6 +223,7 @@
   // the open Target finder has its own copy of this record, so what was just chosen wins until the page reloads
   let chosen = null;
   const withNames = (v, names) => { for (const n of NAMED) if (names[n] || obj(v.servers[n]).me) v.servers[n] = { ...obj(v.servers[n]), me: names[n] || '' }; };
+  window.GUILD.servers = NAMED;
   window.GUILD.names = () => Object.fromEntries(NAMED.map(n => [n, String(obj(obj(obj(priv.get('targets')).servers)[n]).me || '')]));
   window.GUILD.named = () => Object.values(obj(obj(priv.get('targets')).servers)).some(x => String(x && x.me || '').replace(/\[[^\]]*\]/g, '').trim());
   window.GUILD.setNames = async names => {

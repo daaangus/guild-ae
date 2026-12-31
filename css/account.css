@@ -19,14 +19,13 @@
 #acct-s form{display:grid;gap:6px;padding:24px}
 #acct-s h2{margin:0;font-size:26px;font-weight:600;line-height:1.2}
 #acct-s p{margin:0 0 8px;color:var(--mute);font-size:15px}
-#acct-s label{font-weight:600}
-#acct-s input{width:100%;min-height:48px;margin-bottom:8px;padding:0 14px;border:1px solid var(--sky);border-radius:10px;background:#071c33;color:var(--ink);font:17px "Hanken Grotesk",system-ui,sans-serif}
+#acct-s h3{margin:8px 0 0;font-size:18px;font-weight:600}
 #acct-s .msg{color:#ff8fae}#acct-s .msg:empty{display:none}
 #acct-s .acts{display:flex;justify-content:flex-end;gap:10px}
-#acct-s button{min-height:46px;padding:0 20px;border:1px solid var(--line);border-radius:10px;background:none;color:var(--sky);font:600 16px "Hanken Grotesk",system-ui,sans-serif;cursor:pointer}
-#acct-s .go{background:var(--sky);border-color:var(--sky);color:#06223d}
+#acct-s .acts button{min-height:46px;padding:0 20px;border:1px solid var(--line);border-radius:10px;background:none;color:var(--sky);font:600 16px "Hanken Grotesk",system-ui,sans-serif;cursor:pointer}
+#acct-s .acts .go{background:var(--sky);border-color:var(--sky);color:#06223d}
 #acct-s button:disabled{opacity:.6}
-#acct-s :is(input,button):focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+#acct-s .acts button:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
 /* room for the button in the phone's top bar: the paste box takes what is left */
 @media(max-width:700px){
 body .appbar .in{gap:8px;padding-inline:12px}

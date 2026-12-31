@@ -45,19 +45,13 @@
 
   // Settings: your player name on each server. save() stores them and throws if that fails.
   window.GUILD.settings = ({ names, save }) => {
-    const d = el('dialog', '', { id: 'acct-s' }), f = el('form', '', { noValidate: true }), msg = el('p', '', { className: 'msg' }), go = el('button', 'Save', { type: 'submit', className: 'go' }), no = el('button', 'Cancel', { type: 'button' }), row = el('div', '', { className: 'acts' }), ins = {}, now = names();
-    d.setAttribute('aria-labelledby', 'acct-h'); msg.setAttribute('role', 'alert');
-    f.append(el('h2', 'Settings', { id: 'acct-h' }), el('p', 'Your player name on each server. It keeps your own fleets and bases private when you paste a game page, and keeps you off your own target list.'));
-    for (const s of SERVERS) {
-      const i = ins[s] = el('input', '', { id: 'acct-' + s, type: 'text', maxLength: 60, autocomplete: 'off', spellcheck: false, value: clean(now[s]) });
-      i.setAttribute('autocapitalize', 'off'); f.append(el('label', 'Player name on ' + s, { htmlFor: i.id }), i);
-    }
-    row.append(no, go); f.append(el('p', 'Type it exactly as the game shows it, without your guild tag. Leave a server blank if you don\u2019t play there.'), msg, row); d.append(f);
+    const d = el('dialog', '', { id: 'acct-s' }), f = el('form', '', { noValidate: true }), msg = el('p', '', { className: 'msg' }), go = el('button', 'Save', { type: 'submit', className: 'go' }), no = el('button', 'Cancel', { type: 'button' }), row = el('div', '', { className: 'acts' }), now = names(), list = window.GUILD.nameList(now);
+    d.setAttribute('aria-labelledby', 'acct-h'); msg.setAttribute('role', 'alert'); row.append(no, go);
+    f.append(el('h2', 'Settings', { id: 'acct-h' }), el('h3', 'Your player names'), el('p', 'They keep your own fleets and bases private when you paste a game page, and keep you off your own target list. Type them exactly as the game shows them.'), list.node, msg, row); d.append(f);
     no.onclick = () => d.close(); d.onclose = () => d.remove();
     d.oncancel = e => { if (go.disabled) e.preventDefault(); };
     f.onsubmit = async e => {
-      e.preventDefault(); const v = Object.fromEntries(SERVERS.map(s => [s, clean(ins[s].value)]));
-      if (!SERVERS.some(s => v[s])) { msg.textContent = 'Fill in your player name on at least one server.'; ins.Cosmos.focus(); return; }
+      e.preventDefault(); let v; try { v = list.read(); } catch (x) { msg.textContent = x.message; return; }
       if (SERVERS.every(s => v[s] === clean(now[s]))) return d.close();
       go.disabled = no.disabled = true; go.textContent = 'Saving…'; msg.textContent = '';
       try { await save(v); } catch (x) { console.error(x); go.disabled = no.disabled = false; go.textContent = 'Save'; msg.textContent = 'Your names didn\u2019t reach the guild database. Check your connection and try again.'; }
