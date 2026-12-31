@@ -20,3 +20,34 @@
 .members .care{color:var(--ink)}
 .members .temp{flex:1 1 100%;margin:4px 0 0;padding:12px 14px;border-radius:10px;background:var(--bg);overflow-wrap:anywhere}
 .members .temp code{font-size:18px;font-weight:700;user-select:all}
+/* the Groups tab, on the Admin page */
+#tab-groups :is(header,main){max-width:1240px;margin:0 auto;padding:24px 18px}
+#tab-groups main{padding-top:0}
+#tab-groups h1{font-weight:300;font-size:clamp(32px,6vw,52px);line-height:1.05;margin:0}
+#gr-msg{color:var(--pink);min-height:1.5em;margin:10px 0 0}
+@media(max-width:700px){#tab-groups h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#tab-groups header{padding:8px 16px 0}#tab-groups main{padding:6px 16px 20px}}
+.groups p{margin:0 0 12px;color:var(--mute);max-width:70ch}
+.groups h2{margin:0;font-size:20px;overflow-wrap:anywhere}
+.groups h2:focus{outline:none}
+.groups .gr-card{margin:0 0 12px;padding:16px;background:var(--card);border-radius:12px}
+.groups .gr-free{margin:0 0 22px}
+.groups .gr-free h2{color:var(--pink)}
+.groups .gr-head{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 10px}
+.groups .gr-note{margin:0 0 10px}.groups .gr-note:empty{display:none}
+.groups .gr-people{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0 0 12px;padding:0}
+.groups .gr-people li{display:flex;align-items:center;padding-left:14px;border:1px solid var(--line);border-radius:99px;font-weight:600;overflow-wrap:anywhere}
+.groups .gr-people button{min-width:44px;padding:0;border:0;color:var(--mute)}
+.groups .gr-people button:hover{color:var(--pink)}
+.groups .gr-form{display:grid;gap:12px;justify-items:start}
+.groups .gr-form>label{display:grid;gap:4px;width:min(360px,100%);font-weight:600}
+.groups .gr-form [type=text]{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:#071c33;color:var(--ink);font:16px "Hanken Grotesk",system-ui,sans-serif}
+.groups fieldset{display:flex;flex-wrap:wrap;gap:0 20px;margin:0;padding:0;border:0}
+.groups legend{padding:0;font-weight:600}
+.groups .gr-tick{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+.groups .gr-tick input{width:20px;height:20px;accent-color:var(--sky)}
+.groups .gr-bad{margin:0;color:var(--pink)}.groups .gr-bad:empty{display:none}
+.groups .gr-sum{margin-top:28px}
+.groups table{width:min(620px,100%);margin-top:8px;border-collapse:collapse}
+.groups :is(th,td){padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;font-weight:400;color:var(--mute);overflow-wrap:anywhere}
+.groups tbody th{color:var(--ink);font-weight:600}
+.groups .yes{color:var(--sky);font-weight:700}

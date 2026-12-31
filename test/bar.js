@@ -2,7 +2,7 @@
 //   node build/preview.js <folder>, serve it on 8200, then node test/bar.js <chrome>
 const {chromium}=require('playwright-core'),assert=require('assert');
 (async()=>{const br=await chromium.launch({executablePath:process.argv[2],args:['--no-sandbox']}),p=await br.newPage({viewport:{width:1440,height:800}});
-await p.goto('http://localhost:8200/');await p.locator('.names-row input').fill('Orion');await p.click('#gname [type=submit]');await p.click('#gtech [type=button]');await p.waitForSelector('#acct-b');
+await p.goto('http://localhost:8200/');await p.waitForSelector('#acct-b');
 for(const timer of [false,true])for(const w of [320,360,390,430,700,701,768,820,900,961,1024,1100,1179,1180,1280,1440,1920]){
   await p.setViewportSize({width:w,height:800});
   for(const h of ['home','events','target-finder','tech-reader','player-profiles','time-zones','invasion','scouts']){

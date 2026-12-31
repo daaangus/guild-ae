@@ -1,6 +1,7 @@
 // The account button: a circle with the first letter of your player name, and its menu. Used by the tools and the sign-in page.
 (() => {
-  const SERVERS = ['Cosmos', 'Altair'];
+  // only the servers this member's groups open; the sign-in page doesn't know them yet
+  const SERVERS = { get all() { return window.GUILD.servers || ['Cosmos', 'Altair']; } };
   const LABEL = { owner: 'Owner', admin: 'Admin', officer: 'Officer', member: 'Member', pending: 'Waiting for approval', removed: 'No access' };
   const el = (tag, text, props) => { const e = Object.assign(document.createElement(tag), props); if (text) e.textContent = text; return e; };
   const clean = s => String(s || '').replace(/\[[^\]]*\]/g, '').replace(/\s+/g, ' ').trim();
@@ -14,8 +15,8 @@
     const btn = el('button', '', { type: 'button', id: 'acct-b' }), face = el('span'), menu = el('div', '', { id: 'acct-m', hidden: true });
     btn.setAttribute('aria-haspopup', 'menu'); btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-controls', 'acct-m'); face.setAttribute('aria-hidden', 'true'); btn.append(face);
     const badge = el('b'); btn.append(badge);
-    const names = () => { const n = o.names ? o.names() : {}; return Object.fromEntries(SERVERS.map(s => [s, clean(n[s])])); };
-    const shown = n => n[o.server ? o.server() : ''] || SERVERS.map(s => n[s]).find(Boolean) || o.who;
+    const names = () => { const n = o.names ? o.names() : {}; return Object.fromEntries(SERVERS.all.map(s => [s, clean(n[s])])); };
+    const shown = n => n[o.server ? o.server() : ''] || SERVERS.all.map(s => n[s]).find(Boolean) || o.who;
     const draw = () => { const n = shown(names()), t = initial(n), l = 'Account, ' + n + (lead && o.waiting ? ', ' + o.waiting + ' waiting for approval' : ''); if (face.textContent !== t) face.textContent = t; if (btn.getAttribute('aria-label') !== l) btn.setAttribute('aria-label', l); const w = lead && o.waiting ? String(o.waiting) : ''; badge.hidden = !w; if (badge.textContent !== w) { badge.textContent = w; badge.title = w ? w + ' waiting for approval' : ''; } };
     const items = () => [...menu.querySelectorAll('[role=menuitem]')];
     const close = back => { if (menu.hidden) return; menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); if (back) btn.focus(); };
@@ -23,7 +24,7 @@
     function open() {
       const n = names(), top = el('div', '', { className: 'who' }), list = el('div'); draw();
       top.append(el('strong', shown(n)));
-      if (inside) { const dl = el('dl'); for (const s of SERVERS) dl.append(el('dt', s), el('dd', n[s] || 'No name', { className: n[s] ? '' : 'none' })); top.append(dl); }
+      if (inside) { const dl = el('dl'); for (const s of SERVERS.all) dl.append(el('dt', s), el('dd', n[s] || 'No name', { className: n[s] ? '' : 'none' })); top.append(dl); }
       top.append(el('small', ({ username: 'Username: ', email: 'Email account: ' }[o.signin] || 'Discord: ') + o.who + ', ' + LABEL[o.role]));
       list.setAttribute('role', 'menu'); list.setAttribute('aria-label', 'Account');
       if (inside && o.page) { const e = item('a', 'Account', { href: 'tools.html#account' }); e.onclick = x => { x.preventDefault(); close(); o.page(); }; list.append(e); }
@@ -53,7 +54,7 @@
     d.oncancel = e => { if (go.disabled) e.preventDefault(); };
     f.onsubmit = async e => {
       e.preventDefault(); let v; try { v = list.read(); } catch (x) { msg.textContent = x.message; return; }
-      if (SERVERS.every(s => v[s] === clean(now[s]))) return d.close();
+      if (SERVERS.all.every(s => v[s] === clean(now[s]))) return d.close();
       go.disabled = no.disabled = true; go.textContent = 'Saving…'; msg.textContent = '';
       try { await save(v); } catch (x) { console.error(x); go.disabled = no.disabled = false; go.textContent = 'Save'; msg.textContent = 'Your names didn\u2019t reach the guild database. Check your connection and try again.'; }
     };

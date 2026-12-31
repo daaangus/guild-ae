@@ -4,16 +4,27 @@
     { ownKeys: () => [...m.keys()], getOwnPropertyDescriptor: (t, k) => m.has(k) ? { value: m.get(k), enumerable: true, configurable: true } : undefined, get: (t, k) => k in t ? t[k] : k === 'length' ? m.size : m.get(k) }); };
   Object.defineProperty(window, 'localStorage', { configurable: true, value: store() });
   Object.defineProperty(window, 'indexedDB', { configurable: true, value: undefined });
-  const ME = 'me', now = Date.now(), day = n => new Date(now - n * 864e5).toISOString().slice(0, 10), since = new Date(now).toISOString();
+  const now = Date.now(), day = n => new Date(now - n * 864e5).toISOString().slice(0, 10), since = new Date(now).toISOString();
   let kept = {}; try { kept = JSON.parse(sessionStorage.getItem('pvw') || '{}'); sessionStorage.removeItem('pvw'); } catch (e) { /* starts over */ }
-  const VIEWS = ['owner', 'officer', 'admin', 'member'], role = kept.role || 'owner', person = (user_id, name, role, signin = 'discord') => ({ user_id, name, role, signin, created_at: since });
-  const T = { members: kept.members || [person(ME, 'Preview tester', role), person('p1', 'Sample captain', role === 'owner' ? 'officer' : 'owner'), person('p2', 'Sample helper', 'admin'), person('p3', 'Sample pilot', 'member'), person('p4', 'sample-trader', 'member', 'username'), person('new', 'sample-kite', 'pending', 'username'), person('p5', 'Sample leaver', 'removed')], records: [], private_records: kept.mine || [] };
-  window.previewKeep = r => { try { sessionStorage.setItem('pvw', JSON.stringify({ role: r || role, mine: T.private_records, members: r ? null : T.members })); } catch (e) { /* starts over */ } };
-  const words = document.querySelector('#pvw span'), was = () => 'PREVIEW, sample data. You are: ' + role; let t = 0;
+  const person = (user_id, name, role, signin = 'discord') => ({ user_id, name, role, signin, created_at: since });
+  // look at the page as any of these people. Group changes and what each person saved live through the switch.
+  const ME = kept.me || 'me';
+  const T = { members: kept.members || [person('me', 'Preview tester', 'owner'), person('p1', 'Sample captain', 'officer'), person('p2', 'Sample helper', 'admin'), person('p3', 'Sample pilot', 'member'), person('p4', 'sample-trader', 'member', 'username'), person('p6', 'Sample recruit', 'member'), person('new', 'sample-kite', 'pending', 'username'), person('p5', 'Sample leaver', 'removed')], records: [], private_records: kept.mine || [],
+    groups: kept.groups || [{ id: 'g1', name: 'Cosmos guild', servers: ['Cosmos'] }, { id: 'g2', name: 'Altair guild', servers: ['Altair'] }],
+    group_members: kept.inside || [['g1', 'p1'], ['g2', 'p1'], ['g1', 'p2'], ['g1', 'p3'], ['g2', 'p4']].map(([group_id, user_id]) => ({ group_id, user_id })) };
+  // everyone already gave their player names, so the preview opens on the tools
+  if (!kept.mine) for (const [user_id, c, a] of [['me', 'Orion Prime', 'Orion Alt'], ['p1', 'Captain C', 'Captain A'], ['p2', 'Helper C', ''], ['p3', 'Pilot C', ''], ['p4', '', 'Trader A'], ['p6', 'Recruit C', '']]) {
+    const names = { ...(c ? { Cosmos: { me: c } } : {}), ...(a ? { Altair: { me: a } } : {}) };
+    T.private_records.push({ user_id, coll: 'doc', id: 'targets', data: { servers: names } }, { user_id, coll: 'doc', id: 'techasked', data: {} });
+  }
+  const self = T.members.find(m => m.user_id === ME), role = self.role;
+  const sees = who => { const m = T.members.find(x => x.user_id === who); return ['Cosmos', 'Altair'].filter(s => m.role === 'owner' || T.groups.some(g => g.servers.includes(s) && T.group_members.some(x => x.group_id === g.id && x.user_id === who))); };
+  window.previewKeep = who => { try { sessionStorage.setItem('pvw', JSON.stringify({ me: who || ME, mine: T.private_records, members: T.members, groups: T.groups, inside: T.group_members })); } catch (e) { /* starts over */ } };
+  const words = document.querySelector('#pvw span'), was = () => 'PREVIEW, sample data. View as:'; let t = 0;
   window.previewSay = s => { words.textContent = s; clearTimeout(t); t = setTimeout(() => { words.textContent = was(); }, 6000); };
-  const swapRole = document.getElementById('pvw-r'), next = VIEWS[(VIEWS.indexOf(role) + 1) % VIEWS.length];
-  words.textContent = 'PREVIEW, sample data. You are: ' + role; swapRole.textContent = 'View as ' + next;
-  swapRole.onclick = () => { window.previewKeep(next); location.reload(); };
+  const pick = document.getElementById('pvw-r'); words.textContent = was();
+  for (const m of T.members) if (m.role !== 'pending' && m.role !== 'removed') pick.append(Object.assign(document.createElement('option'), { value: m.user_id, textContent: m.name + ' (' + m.role + ')', selected: m.user_id === ME }));
+  pick.onchange = () => { window.previewKeep(pick.value); location.reload(); };
   // the sign-in page is a separate page with its own made-up guild, shown over the tools
   const frame = document.getElementById('pvw-f'), inOut = document.getElementById('pvw-s');
   window.previewSignIn = () => { const on = frame.hidden; if (on) frame.src = 'signin/index.html'; else frame.removeAttribute('src'); frame.hidden = !on; document.getElementById('pvw').classList.toggle('in', on); inOut.textContent = on ? 'Back to the tools' : 'Sign-in page'; clearTimeout(t); words.textContent = on ? 'PREVIEW of the sign-in page' : was(); };
@@ -28,6 +39,12 @@
     lv[bare(name)] = [name, 28.5 + i, now - 36e5, 900 + 150 * i, now - 36e5];
     for (let j = 0; j < 3; j++) { const loc = 'C01:' + [23 + i * 9, 40 + j * 7, 21].join(':'); bases.push([loc, 'Sample base ' + (i * 3 + j + 1), name, '', 60 + 10 * j + i]); if (j < 2) fleets.push([loc, 'Sample fleet', name, 4000 * (i + 1) + 900 * j, 0, 0]); }
   });
+  ['[ALT] Sample Altan', '[ALT] Sample Birch', '[OAK] Sample Cedar'].forEach((name, i) => {
+    const w = day(i + 2) + ' 12:00', b = [], f = [], loc = 'A40:' + [31 + i * 8, 52, 11].join(':');
+    add('tech', 'Altair|' + bare(name), { srv: 'Altair', key: bare(name), name, t: { Laser: { lv: 15 + i, w }, Plasma: { lv: 9 + i, w } }, p: { lv: 33 + i, w } });
+    b.push([loc, 'Altair base ' + (i + 1), name, '', 80 + i]); f.push([loc, 'Altair fleet', name, 9000 * (i + 1), 0, 0]); (window.pvA = window.pvA || { b: [], f: [], m: {} }).b.push(...b); window.pvA.f.push(...f); window.pvA.m[bare(name)] = [name, 33 + i, now - 36e5, 1500 + 200 * i, now - 36e5];
+  });
+  add('tflv', 'Altair|other', { srv: 'Altair', m: window.pvA.m }); for (const k of ['b', 'f']) add('tfgal', 'Altair-A40-' + k, { srv: 'Altair', gal: 'A40', kind: k, d: { at: now - 36e5, l: window.pvA[k] } }); delete window.pvA;
   add('tflv', 'Cosmos|other', { srv: 'Cosmos', m: lv });
   add('tfgal', 'Cosmos-C01-b', { srv: 'Cosmos', gal: 'C01', kind: 'b', d: { at: now - 36e5, l: bases } }); add('tfgal', 'Cosmos-C01-f', { srv: 'Cosmos', gal: 'C01', kind: 'f', d: { at: now - 36e5, l: fleets } });
   const copy = v => JSON.parse(JSON.stringify(v));
@@ -37,7 +54,7 @@
     eq(k, v) { this.f.push(x => x[k] === v); return this; } gte(k, v) { this.f.push(x => x[k] >= v); return this; }
     upsert(v, o) { this.op = 'add'; this.v = [].concat(v); this.keep = o.ignoreDuplicates; this.keys = o.onConflict.split(','); return this; } update(v) { this.op = 'edit'; this.v = v; return this; } delete() { this.op = 'drop'; return this; }
     run() {
-      const rows = T[this.t], hit = rows.filter(x => this.f.every(f => f(x)));
+      const mine = sees(ME), rows = T[this.t], hit = rows.filter(x => this.t === 'records' ? !x.data.srv || mine.includes(x.data.srv) : this.t === 'private_records' ? x.user_id === ME : true).filter(x => this.f.every(f => f(x)));
       if (this.op === 'drop') { T[this.t] = rows.filter(x => !hit.includes(x)); return []; }
       if (this.op === 'edit') { for (const x of hit) Object.assign(x, copy(this.v), { updated_by: ME, updated_at: stamp() }); return hit; }
       if (this.op === 'add') return this.v.flatMap(v => { const o = rows.find(x => this.keys.every(k => x[k] === v[k])); if (o) { if (this.keep) return []; Object.assign(o, copy(v), { updated_at: stamp() }); return [o]; } const n = { deleted: false, added_by: ME, updated_by: ME, ...copy(v), updated_at: stamp() }; rows.push(n); return [n]; });
@@ -45,6 +62,14 @@
     }
     then(a, b) { return new Promise(r => setTimeout(r, 40)).then(() => ({ data: copy(this.run()), error: null, status: 200 })).then(a, b); }
   }
-  window.supabase = { createClient: () => ({ auth: { getSession: async () => ({ data: { session: { user: { id: ME } } } }) }, from: t => new Q(t), rpc: async (f, { target, new_role }) => { await new Promise(r => setTimeout(r, 40)); if (f === 'reset_password') return { data: 'sample-4f9c21', error: null }; T.members.find(m => m.user_id === target).role = new_role; return { data: null, error: null, status: 204 }; } }) };
+  window.supabase = { createClient: () => ({ auth: { getSession: async () => ({ data: { session: { user: { id: ME } } } }) }, from: t => new Q(t), rpc: async (f, a) => {
+      await new Promise(r => setTimeout(r, 40)); const no = { data: null, error: null, status: 204 };
+      if (f === 'reset_password') return { data: 'sample-4f9c21', error: null };
+      if (f === 'set_role') T.members.find(m => m.user_id === a.target).role = a.new_role;
+      if (f !== 'set_role' && role !== 'owner') return { data: null, status: 403, error: { message: 'Only the owner can do that' } };
+      if (f === 'save_group') { const g = T.groups.find(x => x.id === a.gid); if (g) Object.assign(g, { name: a.new_name, servers: a.new_servers }); else T.groups.push({ id: 'g' + Date.now(), name: a.new_name, servers: a.new_servers }); }
+      if (f === 'drop_group') { T.groups = T.groups.filter(g => g.id !== a.gid); T.group_members = T.group_members.filter(x => x.group_id !== a.gid); }
+      if (f === 'set_group') { T.group_members = T.group_members.filter(x => !(x.group_id === a.gid && x.user_id === a.target)); if (a.inside) T.group_members.push({ group_id: a.gid, user_id: a.target }); }
+      return no; } }) };
   window.GUILD = { url: '', key: '' };
 })();

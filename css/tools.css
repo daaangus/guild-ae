@@ -29,3 +29,4 @@ html:not(.lead) :is(#tz-wipe,#tf-lv-clr){display:none!important}
 .names :is(input,select,button):focus-visible{outline:2px solid var(--sky);outline-offset:2px}
 .names [hidden]{display:none}
 @media(max-width:480px){#gname{padding:20px 16px}}
+#gload h1{margin:0;color:var(--ink);font-size:28px;font-weight:600}#gload>p{max-width:46ch;margin:0}

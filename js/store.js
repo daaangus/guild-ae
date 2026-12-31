@@ -16,6 +16,18 @@
   const K = (coll, id) => coll + '\n' + id, unK = k => { const i = k.indexOf('\n'); return [k.slice(0, i), k.slice(i + 1)]; };
   const err = (code, message) => Object.assign(new Error(message || code), { code });
   let uid = null, me = null, members = [], queueKey = '';
+  // ---- which server a shared item belongs to, and which servers this member's groups open. The database checks the same thing.
+  const ALL = ['Cosmos', 'Altair'], LETTER = { C: 'Cosmos', A: 'Altair' };
+  let mineSrv = [];
+  // the server an item says it is from and the one its location is on; the combat ticker (days) is read from Cosmos only
+  const homes = (coll, id, d) => {
+    const at = String((d && (d.loc || d.gal)) || (/^(warps|killed|landings)$/.test(coll) ? id : '')).match(/^([A-Z])\d{2}\b/);
+    return [...new Set([d && d.srv, at && (LETTER[at[1]] || at[1]), coll === 'days' ? 'Cosmos' : ''].filter(Boolean))];
+  };
+  const open = (coll, id, d) => { const h = homes(coll, id, d); return h.length ? h.length === 1 && mineSrv.includes(h[0]) : coll === 'rename'; };
+  const closed = 'That page is from a server you\u2019re not in a group for, so it wasn\u2019t saved.';
+  // for the paste box at the top: a message when every location in the text is on a server this member can't use
+  window.GUILD.notMine = t => { const s = new Set([...String(t).matchAll(/\b([AC])\d{2}:\d{2}:\d{2}:\d{2}\b/g)].map(m => LETTER[m[1]])); return s.size && ![...s].some(x => mineSrv.includes(x)) ? closed : ''; };
   const rows = new Map();      // every shared row, as the database last gave it
   const priv = new Map();      // this member's private documents
   const given = new Map();     // per document: the items as the page last had them
@@ -129,7 +141,10 @@
   let keepT = 0;
   const keepQueue = () => { clearTimeout(keepT); keepT = setTimeout(storeQueue, 30); };
   const storeQueue = () => { clearTimeout(keepT); try { if (queue.size) localStorage.setItem(queueKey, JSON.stringify([...queue])); else localStorage.removeItem(queueKey); } catch (e) { /* storage full: the change still waits in memory */ } };
-  function want(k, change) { queue.set(k, change); keepQueue(); }
+  function want(k, change) {
+    if (!change.private && !change.del) { const [coll, id] = unK(k); if (!open(coll, id, change.data)) { tell(closed); return; } }
+    queue.set(k, change); keepQueue();
+  }
   const take = r => { rows.set(K(r.coll, r.id), r); cachePut([r]); return r; };
   const COLS = 'coll,id,data,deleted,added_by,updated_by,updated_at';
   const ok = ({ data, error, status }) => { if (error) throw Object.assign(err('unavailable', error.message), { refused: status >= 400 && status < 500 && ![401, 408, 429].includes(status) }); return data; };
@@ -220,13 +235,13 @@
     savePrivate('targets', v);
   }
   // the member's own player name on each server, which is what keeps their fleets and bases private
-  const NAMED = ['Cosmos', 'Altair'];
+  const NAMED = ALL;
   // the open Target finder has its own copy of this record, so what was just chosen wins until the page reloads
   let chosen = null;
-  const withNames = (v, names) => { for (const n of NAMED) if (names[n] || obj(v.servers[n]).me) v.servers[n] = { ...obj(v.servers[n]), me: names[n] || '' }; };
-  window.GUILD.servers = NAMED;
+  const withNames = (v, names) => { for (const n of NAMED) if (n in names) if (names[n] || obj(v.servers[n]).me) v.servers[n] = { ...obj(v.servers[n]), me: names[n] || '' }; };
+  window.GUILD.servers = NAMED; // cut down to the member's own servers in start()
   window.GUILD.names = () => Object.fromEntries(NAMED.map(n => [n, String(obj(obj(obj(priv.get('targets')).servers)[n]).me || '')]));
-  window.GUILD.named = () => Object.values(obj(obj(priv.get('targets')).servers)).some(x => String(x && x.me || '').replace(/\[[^\]]*\]/g, '').trim());
+  window.GUILD.named = () => mineSrv.map(n => obj(obj(priv.get('targets')).servers)[n]).some(x => String(x && x.me || '').replace(/\[[^\]]*\]/g, '').trim());
   window.GUILD.setNames = async names => {
     const v = { ...copy(obj(priv.get('targets'))) }; v.servers = obj(v.servers);
     withNames(v, chosen = { ...names });
@@ -441,8 +456,13 @@
     members = ok(await sb.from('members').select('*')); me = members.find(m => m.user_id === uid);
     if (!me || !['member', 'officer', 'admin', 'owner'].includes(me.role)) { await wipe(); return { go: 'login' }; }
     if (localStorage.getItem('guild-user') !== uid) { await wipe(); localStorage.setItem('guild-user', uid); }
+    await readGroups();
+    if (!mineSrv.length) { await wipe(); return { go: 'group', me }; }
+    // someone taken out of a group, or put in one, starts with a clean copy: old rows would stay, and new ones would be missed
+    const key = mineSrv.join();
+    if (localStorage.getItem('guild-servers') !== key) { const had = localStorage.getItem('guild-servers'); if (had !== null) { await wipe(); localStorage.setItem('guild-user', uid); } localStorage.setItem('guild-servers', key); }
     idb = await openCache();
-    for (const r of await cacheAll()) rows.set(K(r.coll, r.id), r);
+    for (const r of await cacheAll()) if (open(r.coll, r.id, r.data)) rows.set(K(r.coll, r.id), r);
     const privately = async () => { for (let n = 0; ; n += PAGE) { const l = ok(await sb.from('private_records').select('coll,id,data').order('coll').order('id').range(n, n + PAGE - 1)); for (const r of l) priv.set(r.id, r.data); if (l.length < PAGE) return; } };
     await Promise.all([pull(), privately()]);
     // changes that never reached the database last time
@@ -462,6 +482,20 @@
     addEventListener('online', () => flush().catch(() => {}));
     return { me, waiting: window.GUILD.gives(me.role).length ? members.filter(m => m.role === 'pending').length : 0, lead: lead() };
   };
+  // ---- groups: each opens one or more servers. The owner sees every server; everyone else sees the servers of their groups.
+  let groups = [];
+  async function readGroups() {
+    const [g, m] = await Promise.all([sb.from('groups').select('id,name,servers').order('name'), sb.from('group_members').select('group_id,user_id')]), who = ok(m);
+    groups = ok(g).map(x => ({ ...x, people: who.filter(p => p.group_id === x.id).map(p => p.user_id) }));
+    mineSrv = seen(me); window.GUILD.servers = mineSrv;
+  }
+  const seen = m => ALL.filter(s => m.role === 'owner' || groups.some(g => g.people.includes(m.user_id) && g.servers.includes(s)));
+  window.GUILD.allServers = ALL;
+  window.GUILD.groups = async () => { await readGroups(); return groups; };
+  window.GUILD.sees = seen;
+  window.GUILD.saveGroup = async (id, name, servers) => { ok(await sb.rpc('save_group', { gid: id, new_name: name, new_servers: servers })); };
+  window.GUILD.dropGroup = async id => { ok(await sb.rpc('drop_group', { gid: id })); };
+  window.GUILD.setGroup = async (id, who, inside) => { ok(await sb.rpc('set_group', { gid: id, target: who, inside })); };
   // the Admin page: the member list as it is now, and changing someone's role
   window.GUILD.members = async () => { members = ok(await sb.from('members').select('*')); me = members.find(m => m.user_id === uid) || me; return { all: members, me }; };
   window.GUILD.setRole = async (id, role) => { ok(await sb.rpc('set_role', { target: id, new_role: role })); };

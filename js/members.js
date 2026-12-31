@@ -16,16 +16,17 @@
   };
 
   // all: every member, me: the one looking, change(member, role): saves it, reset(member): gives a temporary password
-  window.GUILD.memberList = (box, { all, me, change, reset }) => {
+  window.GUILD.memberList = (box, { all, me, groups = [], change, reset }) => {
     const gives = window.GUILD.gives(me.role), lead = gives.length > 0, back = box.dataset.back; delete box.dataset.back; box.classList.add('members'); box.replaceChildren();
-    const groups = [['Waiting for approval', m => m.role === 'pending'], ['In the guild', m => RANK[m.role] > 0 && RANK[m.role] < 5], ['Removed', m => m.role === 'removed']];
-    for (const [title, test] of groups) {
+    const parts = [['Waiting for approval', m => m.role === 'pending'], ['In the guild', m => RANK[m.role] > 0 && RANK[m.role] < 5], ['Removed', m => m.role === 'removed']];
+    for (const [title, test] of parts) {
       const ms = all.filter(test).sort((a, b) => RANK[a.role] - RANK[b.role] || a.name.localeCompare(b.name));
       if (!ms.length || (!lead && title !== 'In the guild')) continue;
       box.append(el('h2', title + ' (' + ms.length + ')'));
       for (const m of ms) {
         const row = el('div', '', 'row'), who = el('div', m.name + (m.user_id === me.user_id ? ' (you)' : ''), 'who'), acts = el('div', '', 'acts');
         who.append(el('small', LABEL[m.role] + (HOW[m.signin] ? ', ' + HOW[m.signin] : '') + ', first signed in ' + new Date(m.created_at).toLocaleDateString()));
+        if (RANK[m.role] > 0 && RANK[m.role] < 5) { const l = groups.filter(g => g.people.includes(m.user_id)).map(g => g.name); who.append(el('small', m.role === 'owner' ? 'Sees every server' : l.length ? 'Groups: ' + l.join(', ') : 'No group yet, so they see nothing', m.role === 'owner' || l.length ? '' : 'care')); }
         if (m.signin !== 'discord' && m.signin && m.role === 'pending') who.append(el('small', 'This is a name they made up. Approve it only if a guildmate told you it\u2019s theirs.', 'care'));
         const send = role => { for (const x of box.querySelectorAll('button,select')) x.disabled = true; change(m, role); };
         const add = (label, role, cls, confirm) => {

@@ -16,6 +16,7 @@ module.exports = root => {
   edit(find(TABS), [[TABS, 'names:"names",members:"members",prof:"player-profiles"};'], [SHOW, SHOW + 'if((t==="names"||t==="members")&&!document.documentElement.classList.contains("lead"))t="home";']]);
   edit('tools.html', [['<div id="tab-names" class="tool" hidden>', '<div id="tab-members" class="tool" hidden>\n<header><h1>Members</h1></header>\n<main><div id="mb-list"><p>Loading…</p></div><p id="mb-msg" role="status"></p></main>\n</div>\n<div id="tab-names" class="tool" hidden>'], ['<a href="#names" data-t="names">Name changes</a>\n', '']]);
   account(edit, find);
+  groups(edit, find, root);
 };
 // the Account page with the member's own tech (js/tech.js). The account menu opens it, so it has no button either.
 const account = (edit, find) => {
@@ -29,5 +30,23 @@ const account = (edit, find) => {
   edit(find('members:"members",prof:'), [['members:"members",prof:', 'members:"members",me:"account",prof:']]);
   edit('tools.html', [['<div id="tab-members" class="tool" hidden>', '<div id="tab-me" class="tool" hidden>\n<header><h1>Account</h1><p>Your own technology levels. Other members can\u2019t see them.</p></header>\n<main><p id="mt-msg" role="status"></p><div id="mt-list"></div></main>\n</div>\n<div id="tab-members" class="tool" hidden>']]);
 };
+// the Groups tab on the Admin page, and only the servers of the member's own groups everywhere in the tools
+const groups = (edit, find, root) => {
+  const MEMBERS = '{id:"members",m:"admin",n:"Members",t:"members"}';
+  edit(find(MEMBERS), [[MEMBERS, MEMBERS + ',{id:"groups",m:"admin",n:"Groups",t:"groups"}'],
+    ['if(!t.trim())return;const r=sortOut(t);', 'if(!t.trim())return;const no=GUILD.notMine(t);if(no){show("<p>"+esc(no)+"</p>");return}const r=sortOut(t);']]);
+  edit(find('names:"names",members:"members",'), [['names:"names",members:"members",', 'names:"names",members:"members",groups:"groups",'], ['t="home";', 't="home";if(t==="groups"&&!document.documentElement.classList.contains("owner"))t="home";']]);
+  edit('tools.html', [['<div id="tab-members" class="tool" hidden>', '<div id="tab-groups" class="tool" hidden>\n<header><h1>Groups</h1></header>\n<main><div id="gr-list"><p>Loading\u2026</p></div><p id="gr-msg" role="status"></p></main>\n</div>\n<div id="tab-members" class="tool" hidden>'],
+    ['<script src="js/members.js"></script>', '<script src="js/members.js"></script>\n<script src="js/groups.js"></script>']]);
+  { const H = 'Where things stand on both servers. The server buttons above pick which galaxy map shows.', f = fs.readFileSync(path.join(root, 'tools.html'), 'utf8').includes(H) ? 'tools.html' : find(H); edit(f, [[H, 'Where things stand on your servers.']]); }
+  // every tool keeps its own list of servers and falls back to Cosmos: use the member's list and its first server instead
+  const M = 'GUILD.servers', F = 'GUILD.servers[0]', SWAPS = [['[["Cosmos","C"],["Altair","A"]]', '[["Cosmos","C"],["Altair","A"]].filter(x=>' + M + '.includes(x[0]))'], ['["Cosmos","Altair"]', M], ['||"Cosmos"', '||' + F],
+    ['cur:"Cosmos"', 'cur:' + F], ['b.dataset.v:"Cosmos"', 'b.dataset.v:' + F], ['f.srv="Cosmos"', 'f.srv=' + F], ['return"Cosmos"', 'return ' + F], ['?v:"Cosmos"', '?v:' + F], ['v==="Cosmos"||v==="Altair"', M + '.includes(v)'],
+    ['[...new Set([...SERVERS,...Object.keys(ALL.servers)])]', 'SERVERS'], ['okName(v.cur)&&out.servers[v.cur]?v.cur:Object.keys(out.servers)[0]', 'SERVERS.includes(v.cur)&&out.servers[v.cur]?v.cur:SERVERS[0]']];
+  const seen = SWAPS.map(() => 0), dir = path.join(root, 'js/tools');
+  for (const f of fs.readdirSync(dir)) { let t = fs.readFileSync(path.join(dir, f), 'utf8'); const was = t; SWAPS.forEach(([a, b], i) => { const p = t.split(a); seen[i] += p.length - 1; t = p.join(b); }); if (t !== was) fs.writeFileSync(path.join(dir, f), t); }
+  seen.forEach((n, i) => { if (!n) throw new Error('no match for ' + SWAPS[i][0]); });
+};
+module.exports.groups = root => groups(...tools(root), root);
 module.exports.account = root => account(...tools(root));
 if (require.main === module) module.exports(path.join(__dirname, '..'));
