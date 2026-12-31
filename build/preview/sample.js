@@ -14,6 +14,10 @@
   const swapRole = document.getElementById('pvw-r'), next = VIEWS[(VIEWS.indexOf(role) + 1) % VIEWS.length];
   words.textContent = 'PREVIEW, sample data. You are: ' + role; swapRole.textContent = 'View as ' + next;
   swapRole.onclick = () => { window.previewKeep(next); location.reload(); };
+  // the sign-in page is a separate page with its own made-up guild, shown over the tools
+  const frame = document.getElementById('pvw-f'), inOut = document.getElementById('pvw-s');
+  window.previewSignIn = () => { const on = frame.hidden; if (on) frame.src = 'signin/index.html'; else frame.removeAttribute('src'); frame.hidden = !on; document.getElementById('pvw').classList.toggle('in', on); inOut.textContent = on ? 'Back to the tools' : 'Sign-in page'; clearTimeout(t); words.textContent = on ? 'PREVIEW of the sign-in page' : was(); };
+  inOut.onclick = window.previewSignIn;
   let tick = now - 1e6; const stamp = () => new Date(tick += 1000).toISOString();
   const add = (coll, id, data) => T.records.push({ coll, id, data, deleted: false, added_by: 'other', updated_by: 'other', updated_at: stamp() });
   const names = ['[SMP] Sample Orion', '[SMP] Sample Vega', '[DEMO] Sample Lyra', '[DEMO] Sample Rigel', '[TEST] Sample Nova', '[TEST] Sample Kite'], bare = n => n.replace(/\[[^\]]*\]\s*/, '').toLowerCase();

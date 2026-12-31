@@ -8,9 +8,16 @@
   const GIVES = { owner: ['officer', 'admin', 'member'], officer: ['member'] };
   window.GUILD.gives = role => GIVES[role] || [];
 
+  // the role list on a person's row: it shows their role now, and choosing another saves it
+  const pick = (m, roles, send, acts, box) => {
+    const s = el('select'); s.setAttribute('aria-label', 'Role for ' + m.name); s.dataset.now = m.role;
+    for (const r of roles) { const o = el('option', LABEL[r]); o.value = r; s.append(o); }
+    s.value = m.role; s.onchange = () => { box.dataset.back = m.user_id; send(s.value); }; acts.append(s);
+  };
+
   // all: every member, me: the one looking, change(member, role): saves it, reset(member): gives a temporary password
   window.GUILD.memberList = (box, { all, me, change, reset }) => {
-    const gives = window.GUILD.gives(me.role), lead = gives.length > 0; box.classList.add('members'); box.replaceChildren();
+    const gives = window.GUILD.gives(me.role), lead = gives.length > 0, back = box.dataset.back; delete box.dataset.back; box.classList.add('members'); box.replaceChildren();
     const groups = [['Waiting for approval', m => m.role === 'pending'], ['In the guild', m => RANK[m.role] > 0 && RANK[m.role] < 5], ['Removed', m => m.role === 'removed']];
     for (const [title, test] of groups) {
       const ms = all.filter(test).sort((a, b) => RANK[a.role] - RANK[b.role] || a.name.localeCompare(b.name));
@@ -20,18 +27,18 @@
         const row = el('div', '', 'row'), who = el('div', m.name + (m.user_id === me.user_id ? ' (you)' : ''), 'who'), acts = el('div', '', 'acts');
         who.append(el('small', LABEL[m.role] + (HOW[m.signin] ? ', ' + HOW[m.signin] : '') + ', first signed in ' + new Date(m.created_at).toLocaleDateString()));
         if (m.signin === 'email' && m.role === 'pending') who.append(el('small', 'They typed this name themselves. Check it\u2019s really them before you approve.', 'care'));
+        const send = role => { for (const x of box.querySelectorAll('button,select')) x.disabled = true; change(m, role); };
         const add = (label, role, cls, confirm) => {
           const b = el('button', label, cls); b.type = 'button';
           b.onclick = () => {
             if (confirm && !b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Press again to remove'; return; }
-            for (const x of box.querySelectorAll('button')) x.disabled = true;
-            change(m, role);
+            send(role);
           };
           acts.append(b); };
         if (m.user_id !== me.user_id) {
           if (m.role === 'pending' && lead) { add('Approve', 'member', 'go'); add('Turn away', 'removed'); }
           if (m.role === 'removed' && lead) add('Add back', 'member');
-          if (gives.includes(m.role)) { for (const r of gives) if (r !== m.role) add('Make ' + r, r); add('Remove', 'removed', '', true); }
+          if (gives.includes(m.role)) { if (gives.length > 1) pick(m, gives, send, acts, box); add('Remove', 'removed', '', true); }
         }
         if (me.role === 'owner' && reset && m.signin === 'email' && m.role !== 'removed' && m.user_id !== me.user_id) {
           const b = el('button', 'Reset password'); b.type = 'button'; acts.append(b);
@@ -44,6 +51,8 @@
           };
         }
         row.append(who); if (acts.children.length) row.append(acts); box.append(row);
+        // the list is drawn again after a change, so keep the keyboard where it was
+        if (back === m.user_id) { const s = acts.querySelector('select'); if (s) s.focus({ preventScroll: true }); }
       }
     }
   };

@@ -42,7 +42,7 @@
   function adminPage(waiting) {
     const G = window.GUILD, tab = document.getElementById('tab-members'), box = document.getElementById('mb-list'), msg = document.getElementById('mb-msg'); let run = 0;
     const load = async (said = '') => {
-      const mine = ++run; let r; try { r = await G.members(); } catch (e) { console.error(e); if (mine === run) { msg.textContent = said || 'The guild database did not answer. Check your connection, then open this tab again.'; for (const b of box.querySelectorAll('button')) b.disabled = false; } return; }
+      const mine = ++run; let r; try { r = await G.members(); } catch (e) { console.error(e); if (mine === run) { msg.textContent = said || 'The guild database did not answer. Check your connection, then open this tab again.'; for (const b of box.querySelectorAll('button,select')) { b.disabled = false; if (b.dataset.now) b.value = b.dataset.now; } } return; }
       if (mine !== run) return;
       if (!['owner', 'officer', 'admin'].includes(r.me.role)) return location.reload();
       msg.textContent = said; waiting(G.gives(r.me.role).length ? r.all.filter(m => m.role === 'pending').length : 0);

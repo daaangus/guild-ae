@@ -8,6 +8,7 @@ Shared Astro Empires tools for one guild. The page is static and runs on GitHub 
 - `index.html`, `js/guild.js`: sign-in and waiting for approval.
 - `db/admin-role.sql`: adds the Admin level to a database set up before it existed.
 - `db/email-sign-in.sql`: adds email and password accounts to a database set up before them. Supabase also needs Email switched on with "Confirm email" off, because the page has no way to send email. Emails are therefore never proven, so approve people by asking them.
+- `db/release-1.sql`: the two above in one, for the live database. All of it happens or none of it.
 - `js/members.js`: the member list on the Admin page. `build/guild-only.js` adds that page to the tools.
 - `tools.html`, `js/tools/`: the tools. These are built by `build/build.js` from the source page, so change the source and build again instead of editing them.
 - `build/rename.js`: names and tab order that only this page uses. `build/build.js` applies it after building.

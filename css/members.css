@@ -6,11 +6,12 @@
 .members small{display:block;color:var(--mute);font-weight:400;font-size:14px}
 .members .acts{display:flex;flex-wrap:wrap;gap:8px}
 .members button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--sky);font:600 15px/1.2 "Hanken Grotesk",system-ui,sans-serif;cursor:pointer}
+.members select{min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:#071c33;color:var(--ink);font:600 15px/1.2 "Hanken Grotesk",system-ui,sans-serif;cursor:pointer}
 .members button.go{background:var(--sky);border-color:var(--sky);color:#06223d}
 .members button.sure{border-color:var(--pink);color:var(--pink)}
-.members button:disabled{opacity:.5;cursor:default}
-.members button:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
-@media(max-width:600px){.members .acts{width:100%}.members .acts button{flex:1 1 auto}}
+.members :is(button,select):disabled{opacity:.5;cursor:default}
+.members :is(button,select):focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+@media(max-width:600px){.members .acts{width:100%}.members .acts :is(button,select){flex:1 1 auto}}
 #tab-members :is(header,main){max-width:1240px;margin:0 auto;padding:24px 18px}
 #tab-members main{padding-top:0}
 #tab-members h1{font-weight:300;font-size:clamp(32px,6vw,52px);line-height:1.05;margin:0}
