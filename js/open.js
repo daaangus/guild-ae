@@ -23,7 +23,7 @@
     for (const f of files) await load(f);
     delete document.readyState; document.dispatchEvent(new Event('DOMContentLoaded'));
     if (window.AEN && AEN.tab === 'home') AEN.show('home', true);
-    account(r);
+    account(r); window.GUILD.phoneImport();
     document.body.classList.remove('starting'); box.remove();
   }
   // the account button at the top right. Its letter follows the server in view.

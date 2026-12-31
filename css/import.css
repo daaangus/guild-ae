@@ -1,0 +1,19 @@
+/* phones: Paste and Saved pages in place of the paste box (js/import.js) */
+#gim{display:flex;gap:6px;flex:1 1 0;min-width:0}
+#gim button{flex:1 1 auto;min-height:44px;min-width:0;padding:0 8px;border:1px solid var(--sky);border-radius:10px;background:#071c33;color:var(--sky);font:600 14px/1.1 "Hanken Grotesk",system-ui,sans-serif;cursor:pointer}
+#gim button:first-child{flex:none;background:var(--sky);color:#06223d}
+#gim button:disabled{opacity:.6}
+#gim button:focus-visible,#gim-out button:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+#gtools.touch{position:relative}
+body #gtools.touch:not(.typing) #gbox{position:absolute;right:0;top:100%;width:0;flex:none}
+#gtools.touch:not(.typing) #gpaste,#gtools.typing #gim{display:none}
+#gim-out{position:absolute;right:0;top:calc(100% + 6px);z-index:46;width:min(360px,calc(100vw - 16px));max-height:60vh;overflow:auto;padding:12px 44px 12px 14px;border:1px solid var(--line);border-radius:12px;background:#0d2e50;box-shadow:0 10px 30px rgba(0,0,0,.45);font-size:15px}
+#gim-out p{margin:0 0 6px;color:var(--ink)}
+#gim-out .pm{color:var(--mute);font-size:14px}
+#gim-out ul{margin:0;padding:0;list-style:none}
+#gim-out li{padding:6px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+#gim-out li.bad{color:var(--pink)}
+#gim-out .px{position:absolute;top:2px;right:2px;width:44px;height:44px;border:0;background:none;color:var(--mute);font-size:16px;cursor:pointer}
+@media(max-width:700px){body #gim-out{right:-52px}}
+@media(max-width:360px){#gim{gap:4px}#gim button{padding:0 3px;font-size:12px}}
+#gim-out .go{min-height:44px;margin-top:4px;padding:0 16px;border:0;border-radius:10px;background:var(--sky);color:#06223d;font:600 15px "Hanken Grotesk",system-ui,sans-serif;cursor:pointer}

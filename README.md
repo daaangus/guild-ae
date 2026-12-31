@@ -21,6 +21,7 @@ Shared Astro Empires tools for one guild. The page is static and runs on GitHub 
 - `js/tech.js`: a member's own technology levels: reading the game's Technologies page or levels typed by hand, asking for it after the first visit's names, and filling it in on the tools. Private to that member.
 - `js/times.js`: every time is shown in the viewer's own time zone, and a line under the top bar says so. Moments are saved in milliseconds. Times from the game's reports are saved as the game wrote them, in server time (GMT+1), and changed only when shown: use `GUILD.localTime`, `GUILD.serverMs` and `GUILD.serverStamp`.
 - `js/links.js`: on a computer, opens links to the game in one shared window.
+- `js/import.js`: on phones, a Paste button and a Saved pages button in place of the paste box. Saved pages are web archives the member saved from Safari. `test/import.js` checks it.
 - `tools.html?add`: lets an officer or admin add the data saved on the earlier page. The data file itself never goes in this repository.
 - `build/preview.js`: makes a private preview with a made-up guild and a banner. It writes outside this repository and must never be published as the real page.
 - `build/preview-signin.js`: the same for the sign-in page.

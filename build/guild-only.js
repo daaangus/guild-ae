@@ -19,6 +19,21 @@ module.exports = root => {
   sleep(edit, find);
   groups(edit, find, root);
   times(edit, find);
+  saved(edit, find);
+};
+// pages saved on a phone and added later (js/import.js) count from when they were saved, and never replace something newer
+const saved = (edit, find) => {
+  const BASE = 'S.bi[loc]={at:Date.now(),', STAY = '`<span class="warn">Not changed for ${esc(o.loc)}: a newer copy is already here.</span>`';
+  edit(find(BASE), [[BASE, 'S.bi[loc]={at:GUILD.readAt(),'], ['m[k]={at:Date.now(),player:', 'm[k]={at:GUILD.readAt(),player:'],
+    ['putFleet(o.loc,o,"text")}else{', '{const x=((S.fi||{})[o.loc]||{})[keyOf(o.player||"")||"?"];if(x&&GUILD.older(x.at))return' + STAY + '}putFleet(o.loc,o,"text")}else{'],
+    ['putBase(o.loc,o,"text")}if(', '{const x=(S.bi||{})[o.loc];if(x&&GUILD.older(x.at))return' + STAY + '}putBase(o.loc,o,"text")}if('],
+    ['const now=Date.now(),by={};for(const x of bases)', 'const now=GUILD.readAt(),by={};for(const x of bases)'],
+    ['p=[];if(y.b.size){', 'p=[];if(y.b.size&&G.b&&GUILD.older(G.b.at)||y.f.length&&G.f&&GUILD.older(G.f.at)){said.push(g+": not changed, a newer copy is already here");continue}if(y.b.size){'],
+    ['fill()}const now=Date.now();let msg="";if(kind==="bases"){for(const r of rows){const k=keyOf(r.owner);if(k)', 'fill()}const now=GUILD.readAt();let msg="";if(kind==="bases"){for(const r of rows){const k=keyOf(r.owner);if(k&&!GUILD.older((S.be[k+"|"+r.base.toLowerCase()]||[])[2]))'],
+    ['const x=S.lv.m[k]||[r.name,null,now,null];', 'const x=S.lv.m[k]||[r.name,null,now,null];if(x[i]!=null&&GUILD.older(i===1&&x[4]||x[2]))continue;'], ['S.lv.at=now;save();render();', 'S.lv.at=Math.max(S.lv.at||0,now);save();render();']]);
+  const EV = 'for(const k of kind)S[k]=item;';
+  edit(find(EV), [[EV, 'for(const k of kind)if(!S[k]||!GUILD.older(S[k].at))S[k]=item;']]);
+  edit('tools.html', [['<link rel="stylesheet" href="css/tech.css">', '<link rel="stylesheet" href="css/tech.css">\n<link rel="stylesheet" href="css/import.css">'], ['<script src="js/links.js"></script>', '<script src="js/links.js"></script>\n<script src="js/import.js"></script>']]);
 };
 // the Account page with the member's own names and tech (js/accountpage.js). The account menu opens it, so it has no button either.
 const account = (edit, find) => {
@@ -103,6 +118,7 @@ const times = (edit, find) => {
   const EV = 'foot.push("Times are in your time zone.");';
   edit(find(EV), [[EV, ''], ['when you want the fleets to land, in server time, and', 'when you want the fleets to land, and']]);
 };
+module.exports.saved = root => saved(...tools(root));
 module.exports.times = root => times(...tools(root));
 module.exports.groups = root => groups(...tools(root), root);
 module.exports.account = root => account(...tools(root));
