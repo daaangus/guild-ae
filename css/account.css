@@ -26,12 +26,23 @@
 #acct-s .acts .go{background:var(--sky);border-color:var(--sky);color:#06223d}
 #acct-s button:disabled{opacity:.6}
 #acct-s .acts button:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+/* top bar: the server buttons in the middle, the paste box at the right beside the account button */
+@media(min-width:701px){
+body #srvbar{margin-inline:auto}
+body .appbar #acct{margin-left:0}
+}
+@media(min-width:1180px){
+body .appbar .in{position:relative}
+body #srvbar{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+body #gtools{margin-left:auto}
+}
 /* room for the button in the phone's top bar: the paste box takes what is left */
 @media(max-width:700px){
 body .appbar .in{gap:8px;padding-inline:12px}
 body .appbar .brand{display:none}
 body #srvbar{margin-left:0}
 body #srvbar>div>button{min-width:0;padding:0 9px}
+body #srvbar button>b.soon{flex-basis:auto;width:0;min-width:100%;white-space:nowrap}
 body #gtools,body #gbox{flex:1 1 0;min-width:0}
 body #gpaste{width:100%;min-width:0}
 }
