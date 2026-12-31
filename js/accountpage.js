@@ -1,6 +1,11 @@
 // The Account page: a member's sleep times, then player name and tech on every server, side by side (one below the other on a phone).
-// what a tool shows while it needs a time that isn't set; the link opens this page at the times
-window.GUILD.sleepAsk = (bed, wake) => bed && wake ? '' : '<p class="note sleep-ask"><a href="#account" data-sleep>' + (bed ? 'Set your wake time' : wake ? 'Set your bedtime' : 'Set your bedtime and wake time') + '</a> ' + (bed ? 'to also see what finishes overnight.' : wake ? 'so this list knows when your night starts.' : 'to see only what finishes before you wake up.') + '</p>';
+// the small box a tool shows with the times it uses, or that they aren't set; its link opens this page at the times
+window.GUILD.sleepBox = (box, bed, wake) => {
+  const key = bed + '|' + wake; if (box.dataset.k === key) return; box.dataset.k = key; // redrawn only when a time changes, so the link keeps its focus
+  const el = (tag, text, props) => Object.assign(document.createElement(tag), { textContent: text }, props), show = t => t ? new Date(2000, 0, 1, ...t.split(':')).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : 'not set';
+  const part = (n, t) => { const s = el('span', n + ' '); s.append(el('b', show(t), { className: t ? '' : 'no' })); return s; }, a = el('a', (bed && wake ? 'Change' : 'Set') + ' in account settings', { href: '#account' });
+  a.dataset.sleep = ''; box.className = 'sleep-box'; box.replaceChildren(part('Bedtime', bed), part('Wake time', wake), a);
+};
 document.addEventListener('click', e => { if (e.target.closest('[data-sleep]')) window.GUILD.toSleep = true; });
 // o: names() as they are now, who, signin and role of the sign-in, save(names) which stores every name and reloads the page.
 window.GUILD.accountPage = o => {

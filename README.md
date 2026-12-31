@@ -15,7 +15,7 @@ Shared Astro Empires tools for one guild. The page is static and runs on GitHub 
 - `build/rename.js`: names, tab order and left-out panels that only this page uses. `build/build.js` applies it after building.
 - `js/store.js`: where the tools save, and which data is shared or private. `js/open.js` starts the tools once a member is approved.
 - `js/account.js`: the account button at the top right, and its menu. Both pages use it.
-- `js/accountpage.js`: the Account page: a member's sleep times, then player name and tech on every server, side by side. Tools that need a sleep time that isn't set link here (`GUILD.sleepAsk`).
+- `js/accountpage.js`: the Account page: a member's sleep times, then player name and tech on every server, side by side. A tool that uses the sleep times shows them in a small box with a link here (`GUILD.sleepBox`).
 - `js/tech.js`: a member's own technology levels: reading the game's Technologies page or levels typed by hand, asking for it after the first visit's names, and filling it in on the tools. Private to that member.
 - `js/links.js`: on a computer, opens links to the game in one shared window.
 - `tools.html?add`: lets an officer or admin add the data saved on the earlier page. The data file itself never goes in this repository.

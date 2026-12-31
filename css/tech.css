@@ -52,7 +52,7 @@
 .pp-ask{padding:12px 14px;border:1px solid var(--pink);border-radius:10px}
 /* a plan's wide tables scroll inside their card on a phone */
 #ev-pp .scroll{overflow-x:auto}
-/* sleep times on the Account page, and the link to them from Events */
+/* sleep times on the Account page, and the box with them at the top of Events */
 #mt-sleep{margin-bottom:24px}
 #mt-sleep .mt-row{align-items:flex-end;margin-bottom:0}
 #mt-sleep label{flex:0 1 180px;min-width:0;margin:0}
@@ -60,4 +60,6 @@
 #mt-sleep .go{min-height:48px}
 #mt-sleep .mt-ok{margin:10px 0 0;color:var(--ink)}#mt-sleep .mt-ok:empty{display:none}#mt-sleep .bad{color:var(--pink)}
 @media(max-width:480px){#mt-sleep label{flex:1 1 120px}#mt-sleep .go{flex:1 1 100%}}
-.sleep-ask{margin:0 0 10px}.sleep-ask a{color:var(--sky);font-weight:600}
+.sleep-box{display:flex;flex-wrap:wrap;align-items:center;gap:2px 18px;justify-self:start;padding:6px 14px;border:1px solid var(--line);border-radius:10px;font-size:15px;color:var(--mute)}
+.sleep-box b{color:var(--ink);font-weight:600}.sleep-box .no{color:var(--pink)}
+.sleep-box a{display:inline-flex;align-items:center;min-height:36px;color:var(--sky);font-weight:600}
