@@ -33,6 +33,8 @@ for(const [w,i] of [[1280,3],[390,4],[320,4]]){
   await box(A).fill('ELM');await go(A).click();await until(()=>(typed(i,A)||{}).g==='ELM');
   await box(C).fill('Draft');const nm=p.locator('.mt-srv[data-s=Altair] form:not(.mt-tech,.mt-guild)');await nm.locator('input').fill('');await Promise.all([p.waitForNavigation(),nm.locator('button').click()]);await up(p);await box(C).waitFor();
   assert.equal(await box(C).inputValue(),'Draft');assert(!await go(C).isDisabled());assert.equal(await card(A).count(),0);assert.deepEqual(typed(i,A),{});assert.equal(typed(i,C).g,undefined);
+  // a guild renamed on the Name changes tab shows its new tag
+  assert.equal(await p.evaluate(()=>{const f=AEN.tag;AEN.tag=t=>t==='LATE'?'FRESH':f(t);const g=GUILD.guild('Cosmos').g;AEN.tag=f;return g}),'FRESH');
   // offline: it says so, and the tag gets there later
   fs.writeFileSync(DOWN,'');await go(C).click();await p.locator('.mt-srv').getByText('It keeps trying').waitFor();fs.rmSync(DOWN);await p.evaluate(()=>dispatchEvent(new Event('online')));await until(()=>(typed(i,C)||{}).g==='Draft');
   // a name nobody has pasted: empty, and typing works

@@ -369,6 +369,7 @@
       for (const F of Object.values(obj(own.fi))) for (const d of Object.values(obj(F))) see('tffleet', { srv, d });
       for (const [k, d] of Object.entries(obj(priv.get('ownfleets')))) if (k.startsWith(srv + '-')) see('tfgal', { srv, d });
     }
+    if (auto && window.AEN) auto = AEN.tag(auto); // a guild that was renamed since shows under its new tag
     const typed = !!v && typeof v.g === 'string'; return { g: typed ? v.g : auto, typed, auto, at };
   };
   // g: the tag, '' for no guild, or null to follow the pasted pages again
