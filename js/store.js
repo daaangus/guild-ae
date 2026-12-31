@@ -316,10 +316,18 @@
   };
   // the member's own technology levels, one private record per server, and whether they were asked for them
   window.GUILD.tech = srv => { const v = priv.get('mytech-' + srv); return v && v.t ? copy(v) : null; };
-  window.GUILD.setTech = async (srv, v) => { savePrivate('mytech-' + srv, v || {}); await flush(); };
+  window.GUILD.setTech = async (srv, v) => { savePrivate('mytech-' + srv, v || {}); document.dispatchEvent(new Event('guild-tech')); await flush(); };
+  // when anyone last pasted this server's player levels, counting pastes still waiting to be saved. 0 for never.
+  window.GUILD.levelsAt = srv => {
+    let at = 0; const see = d => { if (d && d.srv === srv) for (const r of Object.values(obj(d.m))) if (r[1] != null) at = Math.max(at, +r[4] || +r[2] || 0); };
+    for (const r of live('tflv')) see(r.data); for (const [k, c] of queue) if (unK(k)[0] === 'tflv') see(c.data); return at;
+  };
   // the member's own bedtime and wake time, in the record the Events page has always used, so times set there carry over
   window.GUILD.sleep = () => { const v = obj(priv.get('eventsPrefs')); return { bed: v.bed || '', wake: v.wake || '' }; };
   window.GUILD.setSleep = async v => { const p = { bed: v.bed, wake: v.wake, at: Date.now() }; savePrivate('eventsPrefs', p); if (window.AESLEEP) window.AESLEEP(p); await flush(); };
+  // the member's own display settings: {zone, ages}, one private record. Setting one keeps the other.
+  window.GUILD.display = () => copy(obj(priv.get('display')));
+  window.GUILD.setDisplay = async v => { savePrivate('display', { ...obj(priv.get('display')), ...v }); await flush(); };
   // the member's own drive levels in the Attack planner's record, for use before the planner is open
   window.GUILD.drives = srv => { const x = obj(obj(obj(priv.get('events')).servers)[srv]); return { warp: x.warp || '', stellar: x.stellar || '' }; };
   window.GUILD.setDrives = (srv, d) => { const v = { ...copy(obj(priv.get('events'))) }; v.servers = obj(v.servers); v.servers[srv] = { ...obj(v.servers[srv]), ...d }; savePrivate('events', v); };
@@ -548,6 +556,7 @@
     // the newest battle reports, which the page looks up without asking
     const B = {}; let n = 0; for (const r of live('battlereports').sort((a, b) => b.data.at - a.data.at)) { n += (r.data.text || '').length; if (n > 1.5e6) break; const { v, ...x } = r.data; B[r.id] = { ...x, sync: 1 }; }
     try { localStorage.setItem('ae-battlereports-1', JSON.stringify(B)); } catch (e) { /* opened one by one instead */ }
+    window.GUILD.useZone(window.GUILD.display().zone); window.GUILD.showZone(); // before the tools open
     ready = true; addEventListener('pagehide', () => { storeQueue(); if (idb) { idb.close(); idb = null; } }); // a page kept for the Back button must not hold the cache
     setInterval(poll, POLL); setInterval(saveChoices, 5000);
     document.addEventListener('visibilitychange', () => { if (document.hidden) saveChoices(); else poll(); });
