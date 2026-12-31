@@ -19,6 +19,7 @@ module.exports = root => {
   sleep(edit, find);
   groups(edit, find, root);
   times(edit, find);
+  flags(edit, find);
 };
 // the Account page with the member's own names and tech (js/accountpage.js). The account menu opens it, so it has no button either.
 const account = (edit, find) => {
@@ -103,6 +104,14 @@ const times = (edit, find) => {
   const EV = 'foot.push("Times are in your time zone.");';
   edit(find(EV), [[EV, ''], ['when you want the fleets to land, in server time, and', 'when you want the fleets to land, and']]);
 };
+// players whose guild tag changed, on the Name changes tab (js/nameflags.js)
+const flags = (edit, find) => {
+  const CNT = 'cnt:()=>window.AERF?AERF.count():0', OLD = '<h2>Names to check <span id="rf-count" class="note"></span></h2>';
+  edit(find(CNT), [[CNT, 'cnt:()=>(window.AERF?AERF.count():0)+GUILD.flagCount()'], [OLD, '<h2>New names to check <span id="rf-count" class="note"></span></h2>']]);
+  edit('tools.html', [['<section class="panel" style="margin-top:18px">\n<h2>Changes so far ', '<section class="panel" id="nf-box" style="margin-top:18px"></section>\n<section class="panel" style="margin-top:18px">\n<h2>Changes so far '],
+    ['<script src="js/links.js"></script>', '<script src="js/nameflags.js"></script>\n<script src="js/links.js"></script>']]);
+};
+module.exports.flags = root => flags(...tools(root));
 module.exports.times = root => times(...tools(root));
 module.exports.groups = root => groups(...tools(root), root);
 module.exports.account = root => account(...tools(root));
