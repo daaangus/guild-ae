@@ -74,9 +74,15 @@ ${body.replace(/\n{2,}/g, '\n').trim()}
 <script src="js/account.js"></script>
 <script src="js/store.js"></script>
 <script src="js/names.js"></script>
+<script src="js/links.js"></script>
 <script src="js/open.js" data-files="${files.join(' ')}"></script>
 </body>
 </html>
 `);
+// the button that opens a player's bases one by one uses the shared game window (js/links.js)
+const tf = files.map(f => path.join(out, f)).filter(f => fs.readFileSync(f, 'utf8').includes('window.open('));
+const btn = 'window.open(mapUrl(locs[i]),"_blank","noopener")';
+if (tf.length !== 1 || fs.readFileSync(tf[0], 'utf8').split('window.open(').length !== 2 || !fs.readFileSync(tf[0], 'utf8').includes(btn)) throw new Error('the buttons that open the game changed: check build/build.js');
+fs.writeFileSync(tf[0], fs.readFileSync(tf[0], 'utf8').replace(btn, 'openGame(mapUrl(locs[i]))'));
 require('./rename.js')();
 console.log(files.length + ' scripts, ' + Math.round(fs.statSync(path.join(root, 'tools.html')).size / 1024) + ' KB page');
