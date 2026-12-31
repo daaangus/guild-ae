@@ -19,6 +19,7 @@ module.exports = root => {
   sleep(edit, find);
   groups(edit, find, root);
   times(edit, find);
+  threats(edit, find);
 };
 // the Account page with the member's own names and tech (js/accountpage.js). The account menu opens it, so it has no button either.
 const account = (edit, find) => {
@@ -103,6 +104,12 @@ const times = (edit, find) => {
   const EV = 'foot.push("Times are in your time zone.");';
   edit(find(EV), [[EV, ''], ['when you want the fleets to land, in server time, and', 'when you want the fleets to land, and']]);
 };
+// Threats is a view of the Target finder's page, but has its own heading and description. The other views keep the page's.
+const threats = (edit, find) => {
+  const SHOW = 'th.hidden=!isThr;';
+  edit(find(SHOW), [[SHOW, SHOW + '{const h=$("tab-tf").querySelector("header h1"),p=$("tab-tf").querySelector("header p");if(!h.dataset.own){h.dataset.own=h.textContent;p.dataset.own=p.textContent}h.textContent=isThr?"Threats":h.dataset.own;p.textContent=isThr?"See which enemy fleets could reach a location you want to attack.":p.dataset.own}']]);
+};
+module.exports.threats = root => threats(...tools(root));
 module.exports.times = root => times(...tools(root));
 module.exports.groups = root => groups(...tools(root), root);
 module.exports.account = root => account(...tools(root));
