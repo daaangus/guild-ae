@@ -7,7 +7,7 @@
   const STEPS = [
     { id: 'tf', tab: 'tf', name: 'Target finder', text: () => ['Find bases you can attack. In the game, copy a galaxy\u2019s bases and fleets, and paste them into the box at the top.', 'The tabs switch between the list, a map, and threats near a target.'] },
     { id: 'plan', tab: 'ev', name: 'Attack planner', text: () => ['Press New attack, then enter your target and the fleets you\u2019re sending. It works out when to launch each one so they land together, and which enemy fleets could reach you.', 'Only you can see your attacks.'] },
-    { id: 'today', tab: 'ev', name: 'Execute', text: () => ['Events counts down your fleets, builds and attack launches, with anything that needs you first. To fill it, paste your Empire > Events, Empire > Fleets and Fleets pages from the game.', G.canTab('inv') ? 'You can paste your messages too. It reads the battle reports in them, and the Invasion report adds up what you won and lost.' : 'You can paste your messages too. It reads the battle reports in them into Battle History.'] },
+    { id: 'today', tab: 'ev', name: 'Execute', text: () => ['Events counts down your fleets, builds and attack launches. To fill it, paste your Empire > Events, Empire > Fleets and Fleets pages from the game.', G.canTab('inv') ? 'You can paste your messages too. It reads the battle reports in them, and the Invasion report adds up what you won and lost.' : 'You can paste your messages too. It reads the battle reports in them into Battle History.'] },
   ];
   let box = null, at = 0, list = [], from = '', here = '';
   const finish = () => {

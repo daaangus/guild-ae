@@ -1,5 +1,5 @@
 /* the card of the tour for new members (js/tour.js), and a ring around the buttons that lead to the page it shows */
-#tour{position:fixed;z-index:50;right:18px;bottom:14px;width:min(400px,calc(100vw - 24px));max-height:60vh;overflow:auto;box-sizing:border-box;padding:16px 18px;border:2px solid var(--sky);border-radius:14px;background:var(--bg);color:var(--ink);box-shadow:0 10px 36px #000a}
+#tour{position:fixed;z-index:50;right:18px;bottom:14px;width:min(400px,calc(100vw - 24px));max-height:70vh;overflow:auto;box-sizing:border-box;padding:16px 18px;border:2px solid var(--sky);border-radius:14px;background:var(--bg);color:var(--ink);box-shadow:0 10px 36px #000a}
 #tour small{color:var(--mute);font-size:14px}
 #tour h2{margin:2px 0 8px;font-size:22px;font-weight:600;line-height:1.2;outline:0}
 #tour p{margin:0 0 8px;font-size:16px;line-height:1.45}
