@@ -374,6 +374,15 @@
   };
   // g: the tag, '' for no guild, or null to follow the pasted pages again
   window.GUILD.setGuild = async (srv, g) => { savePrivate('myguild-' + srv, g == null ? {} : { g }); await flush(); };
+  // who held a base when a page last showed it: {at: when, mine: it was this member}, or null when no page did
+  window.GUILD.baseOwner = (srv, loc) => {
+    const me = bareName(window.GUILD.names()[srv]), x = obj(obj(obj(priv.get('targets')).servers)[srv]); let o = null;
+    const see = (n, at) => { if (bareName(n) && +at && (!o || at > o.at)) o = { at: +at, mine: bareName(n) === me }; };
+    if (!me) return null;
+    for (const d of [obj(x.bi)[loc], obj((rows.get(K('tfbase', srv + '|' + loc)) || {}).data).d]) if (d) see(d.owner, d.at);
+    for (const { data: { srv: s, kind, d } } of live('tfgal')) if (s === srv && kind === 'b' && d) for (const r of d.l || []) if (r[0] === loc) see(r[2], d.at);
+    return o;
+  };
   // when anyone last pasted this server's player levels, counting pastes still waiting to be saved. 0 for never.
   window.GUILD.levelsAt = srv => {
     let at = 0; const see = d => { if (d && d.srv === srv) for (const r of Object.values(obj(d.m))) if (r[1] != null) at = Math.max(at, +r[4] || +r[2] || 0); };

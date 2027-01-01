@@ -16,7 +16,7 @@
     group_members: kept.inside || [['g1', 'p1'], ['g2', 'p1'], ['g1', 'p2'], ['g1', 'p3'], ['g2', 'p4'], ['g1', 'p7']].map(([group_id, user_id]) => ({ group_id, user_id })) };
   // everyone already gave their player names, so the preview opens on the tools
   if (!kept.mine) for (const [user_id, c, a] of [['me', 'Sample Lyra', 'Sample Altan'], ['p1', 'Sample Rigel', 'Sample Birch'], ['p2', 'Sample Nova', ''], ['p3', 'Sample Kite', ''], ['p4', '', 'Sample Altan'], ['p6', 'Recruit C', '']]) {
-    const names = { ...(c ? { Cosmos: { me: c } } : {}), ...(a ? { Altair: { me: a } } : {}) };
+    const names = { ...(c ? { Cosmos: { me: c, bi: { 'C01:20:30:10': { owner: c, at: now, fl: [] } } } } : {}), ...(a ? { Altair: { me: a } } : {}) };
     T.private_records.push({ user_id, coll: 'doc', id: 'targets', data: { servers: names } }, { user_id, coll: 'doc', id: 'techasked', data: {} });
   }
   if (!kept.mine) T.private_records.push({ user_id: 'p7', coll: 'doc', id: 'invasion', data: { me: 'Sample Ally', debrisOn: '1', extras: [], guilds: {}, savedAt: now, reports: [['C01:23:40:21', 1, 'Sample Rigel', 'DEMO', 60, 25], ['C01:32:47:21', 2, 'Sample Vega', 'SMP', 40, 12]].map(([location, d, name, guild, a, b], i) => ({ id: 'r' + i, location, time: day(d) + ' 14:20', pillage: 4200 * d, debris: 900 * d, players: [{ id: 'a' + i, name: 'Sample Ally', guild: '', side: 'attacker', units: [{ name: 'Cruisers', start: 80, end: 71 }, { name: 'Heavy Cruisers', start: 20, end: 18 }] }, { id: 'd' + i, name, guild, side: 'defender', units: [{ name: 'Cruisers', start: a, end: b }, { name: 'Fighters', start: 900, end: 0 }] }] })) } });
@@ -64,11 +64,11 @@
   add('gate', 'Cosmos|C01:77:15:30', { srv: 'Cosmos', loc: 'C01:77:15:30', b: { jg: '', wh: '300', lc: '', t: 'wh' } });
   // your own fleets on the way, so that Events has something before and after a night
   const own = [['Sample haulers', 3], ['Sample raiders', 9], ['Sample freighters', 20], ['Sample wing', 31]].map(([n, h], i) => [n, 'Sample port (C01:20:3' + i + ':10)', 'Sample harbor (C01:21:4' + i + ':20)', h + ':12:00', '6,' + i + '00'].join('\t'));
-  // two recycler fleets parked, one with its debris entered, and the haulers above carry recyclers too
-  own.push('Sample recyclers\tSample port (C01:20:30:10)\t\t\t2,400', 'Sample sweepers\tSample moon (C01:25:14:11)\t\t\t800');
-  const kinds = ['FT', 'BO', 'HB', 'IB', 'CV', 'RC'], made = [['Sample haulers', 'C01:20:30:10*', 150, '6,000'], ['Sample recyclers', 'C01:20:30:10', 300, '2,400'], ['Sample sweepers', 'C01:25:14:11', 100, '800']]
+  // recyclers parked at the member's own base (the port) stay out of the panel; the two parked elsewhere and the haulers on their way are listed
+  own.push('Sample recyclers\tSample port (C01:20:30:10)\t\t\t2,400', 'Sample sweepers\tSample moon (C01:25:14:11)\t\t\t800', 'Sample scrappers\tNova capital (C01:59:40:21)\t\t\t1,600');
+  const kinds = ['FT', 'BO', 'HB', 'IB', 'CV', 'RC'], made = [['Sample haulers', 'C01:20:30:10*', 150, '6,000'], ['Sample recyclers', 'C01:20:30:10', 300, '2,400'], ['Sample sweepers', 'C01:25:14:11', 100, '800'], ['Sample scrappers', 'C01:59:40:21', 200, '1,600']]
     .map(([n, at, rc, size]) => [n, at, ...kinds.map(k => k === 'RC' ? rc : k === 'FT' && n === 'Sample haulers' ? 960 : ''), size].join('\t'));
-  const comp = { raw: 'Server: Cosmos\nFleet\tLocation\n' + kinds.join('\t') + '\n' + made.join('\n') + '\n', at: now }, deb = { 'L:C01:20:30:10': { deb: '21000', at: now } };
+  const comp = { raw: 'Server: Cosmos\nFleet\tLocation\n' + kinds.join('\t') + '\n' + made.join('\n') + '\n', at: now }, deb = { 'L:C01:59:40:21': { deb: '21000', at: now } };
   // attacks at every stage: about to launch, tomorrow, on its way, without fleets, switched off and landed
   const H = 36e5, places = [['Home port', 'C01:20:30:10'], ['Sample moon', 'C01:25:14:11'], ['Nova capital', 'C01:59:40:21']].map(([name, loc], i) => ({ id: 'place' + i, name, loc })), bonus = { 'C01:20:30:10': { jg: '5', wh: '', lc: '10' }, 'C01:25:14:11': { jg: '3', wh: '', lc: '' } };
   const plan = (id, name, target, o, ...rows) => ({ id, name, target, type: 'invasion', active: true, tick: 0, auto: false, before: 300, gap: 120, ...o, rows: rows.map(([from, ship, role = 'main', dur = ''], i) => ({ id: id + i, fleet: '', from, ship, role, dur })) });
