@@ -1,4 +1,4 @@
-// Boxes on the Invasion report for repair costs and trade route income typed by hand, in place of reading them from a credits page screenshot.
+// One box each on the Invasion report for the total repair costs and trade route income, typed by hand, in place of reading them from a credits page screenshot.
 // build.js runs this last, on the files it just wrote. It stops with an error if the source page changed too much.
 const fs = require('fs'), path = require('path');
 module.exports = root => {
@@ -20,20 +20,16 @@ module.exports = root => {
   swap(I, 'if(q==1)pending=keep;else pending2=keep;', 'pending=keep;');
   swap(I, '(q==1?pending:pending2).map', 'pending.map');
   swap(I, '$(q==1?"msg":"msg2")', '$("msg")');
-  // the boxes: one card each, above the battles
-  const card = (k, title, about, eg) => `<section class="card"><h2>${title}</h2><p class="muted" style="margin:-8px 0 10px">${about}</p><form class="xadd" data-xadd="${k}" novalidate><div><label for="inv-${k}Amt">Credits</label><input id="inv-${k}Amt" inputmode="numeric" autocomplete="off" placeholder="0" aria-describedby="inv-${k}Msg"></div><div><label for="inv-${k}Note">Note (optional)</label><input id="inv-${k}Note" autocomplete="off" placeholder="${eg}"></div><button type="submit" aria-label="Add ${title.toLowerCase()}">Add</button></form><p id="inv-${k}Msg" class="xmsg" role="status"></p><div id="inv-${k}List"></div></section>`;
-  swap(H, '<section class="card" style="margin-top:16px"><h2>Battles</h2>', `<div class="grid2" style="margin-top:16px">
-${card('repair', 'Repair costs', 'Lowers your profit.', 'What was repaired')}
-${card('tr', 'Trade route income', 'Raises your profit.', 'e.g. A12 to B34')}
-</div>
-<section class="card" style="margin-top:16px"><h2>Battles</h2>`);
+  // the boxes: one total each, in the row above the results
+  const box = (k, title) => `<label>${title}<input id="inv-${k}Sum" data-xsum="${k}" inputmode="numeric" autocomplete="off" placeholder="0"></label>`;
+  swap(H, '<span id="inv-shotMsg" class="muted"', `<div class="xsum">${box('tr', 'Total trade routes')}${box('repair', 'Total repair costs')}</div><span id="inv-shotMsg" class="muted"`);
   swap(H, '<div class="grid2" style="margin-top:16px">\n<section class="card"><h2>Repair costs</h2><div id="inv-repTotal"></div></section>\n</div>\n', '');
   swap(H, '<section class="card"><h2>Trade routes and other income</h2>', '<section class="card"><h2>Other income</h2>');
   swap(H, '<button id="inv-addTR">Add trade route</button>', '');
   swap(H, '\n<section class="card"><h2>Repair costs</h2><div id="inv-repairs"></div><button id="inv-addRep" style="margin-top:8px">Add repair cost</button></section>', '');
   swap(I, '$("addTR").onclick=()=>{S.extras.push({id:uid(),kind:"tr",name:"",amount:""});render2()};$("addRep").onclick=()=>{S.extras.push({id:uid(),kind:"repair",name:"",amount:""});render2()};', '');
   swap(I, 'S.extras.push({id:uid(),kind:"other",name:"",amount:""})', 'S.extras.push({id:uid(),kind:"other",name:"",amount:"",srv:GUILD.server()})');
-  // an amount belongs to the server picked when it was typed; one from before that counts on both, as it did
+  // typing a total replaces what was saved for that server. An amount belongs to the server picked when it was typed; one from before that counts on both, as it did
   swap(I, 'const invSrv=()=>', 'let xEdit=false;const exOn=x=>!x.srv||!invSrv()||x.srv===invSrv();const invSrv=()=>');
   swap(I, 'const tr=S.extras.filter(x=>x.kind==="tr"&&', 'const ex=S.extras.filter(exOn);const tr=ex.filter(x=>x.kind==="tr"&&');
   swap(I, 'const rep=S.extras.filter(', 'const rep=ex.filter(');
@@ -41,10 +37,10 @@ ${card('tr', 'Trade route income', 'Raises your profit.', 'e.g. A12 to B34')}
   // the copied summary counted the battles of both servers; it now matches the screen
   swap(I, '$("copy").onclick=async()=>{const t=totals2();', '$("copy").onclick=async()=>{const t=withSrv2(totals2);');
   cut(I, 'const inc=S.extras.filter(x=>x.kind!=="repair")', 'const lk=[...new Set(S.reports.map(locKey))];',
-    `const xlist=(id,k,none)=>{const L=S.extras.filter(x=>x.kind===k&&exOn(x)),b=$(id),ids=L.map(x=>x.id).join();if(xEdit&&b.dataset.ids===ids)return;b.dataset.ids=ids;b.innerHTML=L.length?L.map(xrow).join(""):none};xlist("extras","other",'<p class="muted">Anything else you earned.</p>');xlist("repairList","repair","");xlist("trList","tr","");`);
+    `const oth2=S.extras.filter(x=>x.kind==="other"&&exOn(x)),xb=$("extras"),ids=oth2.map(x=>x.id).join();if(!xEdit||xb.dataset.ids!==ids){xb.dataset.ids=ids;xb.innerHTML=oth2.length?oth2.map(xrow).join(""):'<p class="muted">Anything else you earned.</p>'}for(const[k,n]of[["tr",t.tr],["repair",t.rep]]){const b=$(k+"Sum");if(xEdit||b!==document.activeElement)b.value=n?fmt(n):""}`);
   swap(I, 'data-k="amount" inputmode="numeric" value="${esc(x.amount)}"', 'data-k="amount" inputmode="numeric" value="${num(x.amount)?fmt(num(x.amount)):esc(x.amount)}"');
   swap(I, 'if(x){x[el.dataset.k]=el.value;render2()}', 'if(x){if(el.dataset.k==="amount"){const n=credits(el.value);if(n==null){el.value=num(x.amount)?fmt(num(x.amount)):"";return}x.amount=n;el.value=fmt(n)}else x.name=el.value;xEdit=true;try{render2()}finally{xEdit=false}}');
-  swap(I, '$("addOther").onclick', `const credits=v=>{let s=String(v||"").replace(/credits?|cr\\b/ig,"").replace(/[\\s,'’+-]/g,"");if(/^\\d{1,3}(\\.\\d{3})+$/.test(s))s=s.replace(/\\./g,"");return/^\\d+(\\.\\d+)?$/.test(s)&&+s>0?Math.round(+s):null};for(const f of document.querySelectorAll("#tab-inv form[data-xadd]"))f.addEventListener("submit",e=>{e.preventDefault();const k=f.dataset.xadd,a=$(k+"Amt"),t=$(k+"Note"),n=credits(a.value);if(n==null){$(k+"Msg").textContent="Type the credits as a number, like 12,500.";a.focus();return}S.extras.push({id:uid(),kind:k,name:t.value.trim(),amount:n,srv:GUILD.server()});a.value=t.value="";$(k+"Msg").textContent="";render2();a.focus()});$("addOther").onclick`);
+  swap(I, '$("addOther").onclick', `const credits=v=>{let s=String(v||"").replace(/credits?|cr\\b/ig,"").replace(/[\\s,'’+-]/g,"");if(/^\\d{1,3}(\\.\\d{3})+$/.test(s))s=s.replace(/\\./g,"");return/^\\d+(\\.\\d+)?$/.test(s)&&+s>0?Math.round(+s):null};for(const b of document.querySelectorAll("#tab-inv [data-xsum]"))b.addEventListener("change",()=>{const k=b.dataset.xsum,s=GUILD.server(),none=!b.value.trim()||/^\\s*0+\\s*$/.test(b.value),n=none?0:credits(b.value);$("shotMsg").textContent=n==null?"Type the credits as a number, like 12,500.":"";if(n!=null){S.extras=S.extras.flatMap(x=>x.kind!==k||isPillLine(x)||x.srv&&x.srv!==s?[x]:x.srv?[]:GUILD.servers.filter(q=>q!==s).map(q=>({...x,id:uid(),srv:q})));if(n)S.extras.push({id:uid(),kind:k,name:"",amount:n,srv:s})}xEdit=true;try{render2()}finally{xEdit=false}});$("addOther").onclick`);
   swap(H, '<link rel="stylesheet" href="css/history.css">', '<link rel="stylesheet" href="css/history.css">\n<link rel="stylesheet" href="css/costs.css">');
   for (const [f, s] of files) fs.writeFileSync(path.join(root, f), s);
 };

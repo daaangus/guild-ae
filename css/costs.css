@@ -1,4 +1,5 @@
-/* Repair costs and trade route income on the Invasion report */
-#tab-inv .xadd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) auto;gap:8px;align-items:end}
-#tab-inv .xmsg{margin:6px 0;min-height:0;font-size:14px;color:#ffb46b}
-#tab-inv .xmsg:empty{margin:6px 0 0}
+/* Total trade routes and repair costs on the Invasion report */
+#tab-inv main>div:has(>.xsum){align-items:flex-end!important}
+#tab-inv .xsum{display:flex;gap:8px;margin-right:auto}
+#tab-inv .xsum input{display:block;width:136px}
+@media(max-width:700px){#tab-inv .xsum{display:grid;grid-template-columns:1fr 1fr;grid-column:1/-1;margin:0}#tab-inv .xsum input{width:100%}}
