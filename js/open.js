@@ -14,10 +14,12 @@
     clearTimeout(slow);
     if (r.go === 'group') return noGroup(r.me);
     if (r.go) return location.replace('./');
-    document.documentElement.classList.toggle('lead', r.lead); document.documentElement.classList.toggle('owner', r.me.role === 'owner');
-    if (location.search === '?add' && r.lead) return add();
-    if (!window.GUILD.named()) await askName(r.me.name);
-    await window.GUILD.techPage.ask(box); window.GUILD.techPage.fill();
+    document.documentElement.classList.toggle('lead', window.GUILD.can('delete')); document.documentElement.classList.toggle('owner', r.me.role === 'owner');
+    if (location.search === '?add' && r.add) return add();
+    // the player name and tech are for the guild tools: without those there is nothing to ask
+    const tools = window.GUILD.can('tools');
+    if (tools && !window.GUILD.named()) await askName(r.me.name);
+    if (tools) await window.GUILD.techPage.ask(box); window.GUILD.techPage.fill();
     // the tools expect to start while the page is still being read
     Object.defineProperty(document, 'readyState', { configurable: true, get: () => 'loading' });
     for (const f of files) await load(f);
@@ -34,14 +36,16 @@
     const names = () => window.AETF && AETF.me ? Object.fromEntries(G.servers.map(s => [s, AETF.me(s)])) : G.names();
     const server = () => { const b = bar.querySelector('div:not([hidden])>button' + on) || bar.querySelector('#tf-srv>button' + on); return b ? b.dataset.v || b.dataset.s || '' : ''; };
     const o = {
-      who: r.me.name, signin: r.me.signin, role: r.me.role, waiting: r.waiting, names, server,
+      who: r.me.name, signin: r.me.signin, role: r.me.role, title: G.title(r.me), waiting: r.waiting, names, server,
       out: async sure => { if (!await G.leave() && !sure) return false; location.href = './#out'; },
-      page: () => AEMODE.go(AEMODE.byId('me')), admin: () => AEMODE.go(AEMODE.byId('members')),
+      page: () => AEMODE.go(AEMODE.byId('me')), admin: G.adminTab() ? () => AEMODE.go(AEMODE.byId(G.adminTab())) : null,
     }, draw = G.account(host, o);
-    // new names need a reload, because the open Target finder holds its own copy of them
-    G.accountPage({ names, who: r.me.name, signin: r.me.signin, role: r.me.role, save: async v => { await G.setNames(v); await G.leave(); location.reload(); } });
-    if (r.lead) adminPage(n => { o.waiting = n; draw(); });
-    if (r.me.role === 'owner') groupsPage();
+    // new names need a reload, because the open Target finder holds its own copy of them, and so does a new time zone
+    const again = async () => { await G.leave(); location.reload(); };
+    G.accountPage({ names, who: r.me.name, signin: r.me.signin, role: G.title(r.me), save: async v => { await G.setNames(v); await again(); }, zone: async zone => { await G.setDisplay({ zone }); await again(); } });
+    if (G.can('members')) adminPage(n => { o.waiting = n; draw(); });
+    if (G.can('groups')) groupsPage();
+    if (r.me.role === 'owner') catsPage();
     new MutationObserver(draw).observe(bar, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-pressed', 'hidden'] });
     document.addEventListener('input', e => { if (e.target.id === 'tf-me') draw(); });
   }
@@ -50,7 +54,18 @@
     const out = el('button', 'Sign out', { type: 'button', onclick: () => { location.href = './#out'; } });
     box.replaceChildren(el('h1', 'You\u2019re in. One step left.'), el('p', 'Welcome, ' + me.name + '. The guild\u2019s owner still has to put you in a group for the server you play on. Until then there is nothing to see here.'), el('button', 'Check again', { type: 'button', onclick: () => location.reload() }), out);
   }
-  // the Groups tab of the Admin page, for the owner only
+  // the Categories tab of the Admin page, for the owner only
+  function catsPage() {
+    const G = window.GUILD, tab = document.getElementById('tab-cats'), box = document.getElementById('ct-list'), msg = document.getElementById('ct-msg'); let run = 0;
+    const load = async (said = '') => {
+      const mine = ++run; let m; try { m = await G.members(); } catch (e) { console.error(e); if (mine === run) msg.textContent = said || 'The guild database did not answer. Check your connection, then open this tab again.'; return; }
+      if (mine !== run) return; msg.textContent = said;
+      G.catList(box, { all: m.all, act: async f => { let no = ''; try { await f(); } catch (e) { no = 'That change was not saved: ' + e.message; } await load(no); return !no; } });
+    };
+    new MutationObserver(() => { if (!tab.hidden) load(); }).observe(tab, { attributes: true, attributeFilter: ['hidden'] });
+    if (!tab.hidden) load();
+  }
+  // the Groups tab of the Admin page, for the owner and whoever may manage groups
   function groupsPage() {
     const G = window.GUILD, tab = document.getElementById('tab-groups'), box = document.getElementById('gr-list'), msg = document.getElementById('gr-msg'); let run = 0;
     const load = async (said = '') => {
@@ -67,8 +82,8 @@
     const load = async (said = '') => {
       const mine = ++run; let r; try { r = await G.members(); r.groups = await G.groups(); } catch (e) { console.error(e); if (mine === run) { msg.textContent = said || 'The guild database did not answer. Check your connection, then open this tab again.'; for (const b of box.querySelectorAll('button,select')) { b.disabled = false; if (b.dataset.now) b.value = b.dataset.now; } } return; }
       if (mine !== run) return;
-      if (!['owner', 'officer', 'admin'].includes(r.me.role)) return location.reload();
-      msg.textContent = said; waiting(G.gives(r.me.role).length ? r.all.filter(m => m.role === 'pending').length : 0);
+      if (!G.can('members')) return location.reload();
+      msg.textContent = said; waiting(G.can('approve') ? r.all.filter(m => m.role === 'pending').length : 0);
       G.memberList(box, { ...r, change: async (m, role) => { let no = ''; try { await G.setRole(m.user_id, role); } catch (e) { no = 'That change was not saved: ' + e.message; } await load(no); }, reset: m => G.resetPassword(m.user_id) });
     };
     new MutationObserver(() => { if (!tab.hidden) load(); }).observe(tab, { attributes: true, attributeFilter: ['hidden'] });

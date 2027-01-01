@@ -19,10 +19,10 @@ for(const w of [1280,390])for(const i of [1,2,3]){
   assert.equal(await p.locator('#acct-b b').isVisible(),i<3);
   await p.click('#acct-b');assert.deepEqual((await p.getByRole('menuitem').allTextContents()).map(t=>t.replace(/\d+ waiting/,'')),['Account','Admin','Sign out']);
   await p.getByRole('menuitem',{name:/Admin/}).click();await p.waitForSelector('#mb-list .row');
-  assert.deepEqual(await rail(p),i===1?['Members','Groups','Name changes']:['Members','Name changes']);assert.equal(await p.textContent('#rail [aria-current=page]>span'),'Members');assert.equal(await p.locator('#modes [aria-current]').count(),0);
+  assert.deepEqual(await rail(p),i===1?['Members','Categories','Groups','Name changes']:['Members','Name changes']);assert.equal(await p.textContent('#rail [aria-current=page]>span'),'Members');assert.equal(await p.locator('#modes [aria-current]').count(),0);
   assert.deepEqual(await acts(p,'P5'),i<3?['Approve','Turn away']:[]);
   assert.deepEqual(await acts(p,'P4'),i===1?['Remove']:i===2?['Remove']:[]);
-  assert.deepEqual(await acts(p,'P3'),i===1?['Remove']:[]);for(const [n,r] of [['P2','officer'],['P3','admin'],['P4','member']])assert.deepEqual(await picks(p,n),i===1?[r,'Officer','Admin','Member']:[]);for(const n of ['P1','P5'])assert.deepEqual(await picks(p,n),[]);assert.deepEqual(await acts(p,'P1'),[]);
+  assert.deepEqual(await acts(p,'P3'),i===1?['Remove']:[]);for(const [n,r] of [['P2','officer'],['P3','admin'],['P4','member']])assert.deepEqual(await picks(p,n),i===1?[r,'Officer','Admin','Member']:[]);assert.deepEqual(await picks(p,'P1'),[]);assert.deepEqual(await picks(p,'P5'),i===1?['member','Officer','Admin','Member']:[]);assert.deepEqual(await acts(p,'P1'),[]);
   assert.equal(await p.getByText('Waiting for approval').isVisible(),i<3);
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await p.screenshot({path:`/tmp/shots/admin-${i}-${w}.png`});
   await p.locator('#rail a',{hasText:'Name changes'}).click();assert(await p.isVisible('#nm-form'));assert.equal(await p.textContent('#rail [aria-current=page]>span'),'Name changes');await p.screenshot({path:`/tmp/shots/names-${i}-${w}.png`});
@@ -38,11 +38,11 @@ let m=await open(4,1280);assert.equal(await m.evaluate(()=>AEN.canon('Old Bob'))
 console.log('ok  name changes still work for every member');
 // the owner and an officer change people, and the list and badge follow
 const O=await open(1,1280,'#members');await O.waitForSelector('#mb-list .row');await choose(O,'P4','admin');await until(()=>role(4)==='admin');await row(O,'P4').getByText('Admin, Discord, first').waitFor();
-assert.equal(await O.evaluate(()=>document.activeElement.getAttribute('aria-label')),'Role for P4');await choose(O,'P4','officer');await until(()=>role(4)==='officer');await row(O,'P4').getByText('Officer, Discord').waitFor();await choose(O,'P4','member');await until(()=>role(4)==='member');
+assert.equal(await O.evaluate(()=>document.activeElement.getAttribute('aria-label')),'Category for P4');await choose(O,'P4','officer');await until(()=>role(4)==='officer');await row(O,'P4').getByText('Officer, Discord').waitFor();await choose(O,'P4','member');await until(()=>role(4)==='member');
 const F=await open(2,390,'tools.html#members');await F.waitForSelector('#mb-list .row');await press(F,'P5','Approve');await until(()=>role(5)==='member');await F.waitForFunction(()=>document.querySelector('#acct-b b').hidden);
 await press(F,'P5','Remove');await row(F,'P5').getByText('Press again').click();await until(()=>role(5)==='removed');await F.getByText('Add back').waitFor();
 // a change the database refuses is said, and one from someone who just lost the level closes the page
-sql(`update members set role='admin' where user_id='${u(5)}'`);await F.getByText('Add back').click();await F.getByText('Only the owner can change').waitFor();
+sql(`update members set role='admin' where user_id='${u(5)}'`);await F.getByText('Add back').click();await F.getByText('have permission to do that').waitFor();
 sql(`update members set role='member' where user_id='${u(2)}'`);await F.locator('#rail a',{hasText:'Name'}).click();await F.locator('#rail a',{hasText:'Members'}).click();await F.waitForFunction(()=>window.AEN&&AEN.tab==='home'&&document.getElementById('acct-b'));
 sql("update members set role=case name when 'P2' then 'officer' when 'P5' then 'pending' else 'member' end where role<>'owner'");
 for(const p of [A,O,F])assert.deepEqual(p.errs,[]);

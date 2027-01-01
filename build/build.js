@@ -91,4 +91,14 @@ if (tf.length !== 1 || fs.readFileSync(tf[0], 'utf8').split('window.open(').leng
 fs.writeFileSync(tf[0], fs.readFileSync(tf[0], 'utf8').replace(btn, 'openGame(mapUrl(locs[i]))'));
 require('./rename.js')();
 require('./guild-only.js')(root);
+require('./no-open-base.js')(root);
+require('./no-top-reports.js')(root);
+require('./one-server.js')(root);
+require('./attack-list.js')(root);
+require('./attack-history.js')(root);
+require('./keep-galaxy.js')(root);
+require('./gate-guilds.js')(root);
+require('./invasion-costs.js')(root);
+require('./attack-names.js')(root);
+require('./keep-tabs.js')(root);
 console.log(files.length + ' scripts, ' + Math.round(fs.statSync(path.join(root, 'tools.html')).size / 1024) + ' KB page');

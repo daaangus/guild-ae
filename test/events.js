@@ -28,6 +28,13 @@ for(const w of [1280,390]){
   const i=box.locator('input').first();await i.fill('5000');await i.press('Enter');await p.waitForTimeout(400);
   assert.match(await p.locator('#ev-rows').innerText(),/Move recyclers off/);
   assert.match(await p.locator('#ev-recSum').innerText(),/\(2\)/);assert.match(await box.locator('.row').first().innerText(),/^\d+:\d\d:\d\d[^]*All collected at/);
+  // recyclers parked at your own base are left out, known from the Empire page; ones on their way there stay until they land
+  const put=async t=>{await p.evaluate(t=>{const e=document.getElementById('ev-in');e.value=t;e.dispatchEvent(new Event('input',{bubbles:true}))},t);await p.waitForTimeout(400)},emp=(n,l)=>`Server: Cosmos\nBase\tLocation\tEconomy\tConstruction\tProduction\tResearch\n${n}\t${l}\t60 / 60\tCommand Centers (0)\n9:00:00\n`;
+  await put(emp('Mill','C10:44:12:20'));assert.match(await p.locator('#ev-recSum').innerText(),/\(2\)/);assert.match(await box.innerText(),/Condors to Mill/);
+  await put(emp('Depot','C10:22:33:10'));assert.match(await p.locator('#ev-recSum').innerText(),/\(1\)/);assert(!/Vultures/.test(await box.innerText()));assert.match(await box.innerText(),/Condors to Mill/);
+  await put(emp('Mill','C10:44:12:20'));await put(fleets.replace(/\tMill \(C10:44:12:20\)\t4:00:00/,'\t\t').replace(/Condors\tDepot \(C10:22:33:10\)/,'Condors\tMill (C10:44:12:20)'));assert.match(await p.locator('#ev-recSum').innerText(),/\(1\)/);assert(!/Condors/.test(await box.innerText()));assert.match(await box.innerText(),/Vultures/);
+  // the same from pages that only name a base's owner, where the newer page wins
+  assert.deepEqual(await p.evaluate(()=>['C01:20:30:10','C01:23:40:21','C01:99:99:10'].map(l=>{const o=GUILD.baseOwner('Cosmos',l);return o&&o.mine})),[true,false,null]);
   for(const [m,id] of [['plan','plan'],['act','today']]){await p.click(`#modes [data-mode=${m}]`);assert.equal(await p.locator('#rail [aria-current=page]').getAttribute('data-i'),id)}
   await p.click('#modes [data-mode=home]');await p.locator('#hm-body [title="Open Events for Cosmos"]').click();assert.equal(await p.locator('#rail [aria-current=page]').getAttribute('data-i'),'today');
   assert(!/\bToday\b/.test(await p.locator('#rail').innerText()));

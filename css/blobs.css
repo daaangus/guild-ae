@@ -19,8 +19,8 @@
 .bl-nums dt{color:var(--mute);font-size:14px}
 .bl-nums dd{margin:0;font-size:22px;font-weight:600;line-height:1.3;font-variant-numeric:tabular-nums}
 .bl-nums small{display:block;font-size:14px;font-weight:400;color:var(--mute)}
-.bl-card .up{color:#ffb45c}.bl-card .down{color:#7fe0b0}.bl-card .flat{color:var(--mute);font-weight:400}
-.bl-nums .flat{font-size:16px}
+.bl-card .bl-up{color:#ffb45c}.bl-card .bl-down{color:#7fe0b0}.bl-card .bl-flat{color:var(--mute);font-weight:400}
+.bl-nums .bl-flat{font-size:16px}
 .bl-scroll{overflow-x:auto}
 .bl-card table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 .bl-card :is(th,td){padding:7px 10px 7px 0;text-align:left;border-top:1px solid var(--line);font-size:15px;overflow-wrap:anywhere}

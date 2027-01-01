@@ -55,16 +55,16 @@
   const when = t => { const d = new Date(t); return MON[d.getMonth()] + ' ' + d.getDate() + ', ' + p2(d.getHours()) + ':' + p2(d.getMinutes()); };
   const span = ms => { const m = Math.round(ms / 60000); return m < 1 ? 'under a minute' : m < 60 ? many(m, 'minute') : m < 2880 ? many(Math.round(m / 60), 'hour') : many(Math.round(m / 1440), 'day'); };
   const ago = t => Date.now() - t < 60000 ? 'just now' : span(Date.now() - t) + ' ago';
-  const change = (d, was) => `<b class="${d > 0 ? 'up' : d < 0 ? 'down' : 'flat'}">${d ? plus(d) + (was ? ' (' + plus(Math.round(d / was * 100)) + '%)' : '') : 'No change'}</b>`;
+  const change = (d, was) => `<b class="${d > 0 ? 'bl-up' : d < 0 ? 'bl-down' : 'bl-flat'}">${d ? plus(d) + (was ? ' (' + plus(Math.round(d / was * 100)) + '%)' : '') : 'No change'}</b>`;
   const link = l => `<a href="https://${G.serverOf(l).toLowerCase()}.astroempires.com/map.aspx?loc=${encodeURIComponent(l)}" target="_blank" rel="noopener">${l}</a>`;
   let srv = '', sort = 'size'; const open = new Set(), against = new Map();
   const says = { new: 'New', gone: 'Gone', same: 'No change', '': '' };
   function card(loc, list, now) {
     const r = list[0], pick = list.find(x => x.at === against.get(loc)) || list[1], size = sum(r.f), was = pick ? sum(pick.f) : 0, P = diff(r, pick), T = guilds(P), here = P.filter(p => p.n).length, o = open.has(loc);
     const coming = r.in.slice().sort((a, b) => a[3] - b[3]), next = coming.find(f => f[3] > now), landed = coming.filter(f => f[3] && f[3] <= now);
-    const row = (name, p, note) => `<tr${p.kind === 'gone' ? ' class="gone"' : ''}><td>${name}</td><td class="n">${fmt(p.size)}</td><td class="n">${!pick ? '' : p.kind === 'new' || p.kind === 'gone' ? `<b class="${p.kind === 'new' ? 'up' : 'down'}">${says[p.kind]}, ${plus(p.size - p.was)}</b>` : change(p.size - p.was)}</td>${note == null ? '' : `<td class="n">${note}</td>`}</tr>`;
+    const row = (name, p, note) => `<tr${p.kind === 'gone' ? ' class="gone"' : ''}><td>${name}</td><td class="n">${fmt(p.size)}</td><td class="n">${!pick ? '' : p.kind === 'new' || p.kind === 'gone' ? `<b class="${p.kind === 'new' ? 'bl-up' : 'bl-down'}">${says[p.kind]}, ${plus(p.size - p.was)}</b>` : change(p.size - p.was)}</td>${note == null ? '' : `<td class="n">${note}</td>`}</tr>`;
     return `<section class="bl-card" data-loc="${loc}"><div class="bl-head"><h2>${esc(r.name || 'Base')} <span>${link(loc)}</span></h2><p>${r.owner ? 'Base of ' + esc(canon(r.owner)) + '. ' : ''}Last read ${ago(r.at)}, ${when(r.at)}.</p></div>
-<dl class="bl-nums"><div><dt>Size</dt><dd>${fmt(size)}</dd></div><div><dt>${pick ? 'Change in ' + span(r.at - pick.at) : 'Change'}</dt><dd>${pick ? change(size - was, was) : '<span class="flat">Needs a second paste</span>'}</dd></div><div><dt>Fleets</dt><dd>${fmt(r.f.length)} <small>from ${many(here, 'player')}</small></dd></div>${coming.length ? `<div><dt>On the way</dt><dd>${plus(sum(coming))} <small>${next ? 'next lands ' + when(next[3]) : landed.length === coming.length ? 'should have landed' : many(coming.length, 'fleet')}</small></dd></div>` : ''}</dl>
+<dl class="bl-nums"><div><dt>Size</dt><dd>${fmt(size)}</dd></div><div><dt>${pick ? 'Change in ' + span(r.at - pick.at) : 'Change'}</dt><dd>${pick ? change(size - was, was) : '<span class="bl-flat">Needs a second paste</span>'}</dd></div><div><dt>Fleets</dt><dd>${fmt(r.f.length)} <small>from ${many(here, 'player')}</small></dd></div>${coming.length ? `<div><dt>On the way</dt><dd>${plus(sum(coming))} <small>${next ? 'next lands ' + when(next[3]) : landed.length === coming.length ? 'should have landed' : many(coming.length, 'fleet')}</small></dd></div>` : ''}</dl>
 <div class="bl-scroll"><table><thead><tr><th>Guild</th><th class="n">Size</th><th class="n">Change</th></tr></thead><tbody>${T.map(t => row(t.tag ? '[' + esc(t.tag) + ']' + (t.n ? ' <small>' + many(t.n, 'player') + '</small>' : '') : 'No guild tag', { ...t, kind: !pick ? '' : !t.was ? 'new' : !t.size ? 'gone' : '' })).join('') || '<tr><td colspan="3">No fleets were there.</td></tr>'}</tbody></table></div>
 <button type="button" data-more="${loc}" aria-expanded="${o}">${o ? 'Hide' : 'Show'} players and earlier readings</button>${o ? more(loc, list, pick, P, coming, row, now) : ''}</section>`;
   }
@@ -88,7 +88,7 @@ ${coming.length ? `<h3>On the way at the last reading</h3><div class="bl-scroll"
   // this comes twice: from the browser, and from js/open.js once the guild data is here
   let begun = false;
   document.addEventListener('DOMContentLoaded', () => {
-    const tab = $('tab-blob'); if (begun || !tab || !G.servers) return; begun = true;
+    const tab = $('tab-blob'); if (begun || !tab || !window.AEN) return; begun = true;
     $('bl-srv').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { srv = b.dataset.v; draw(); } });
     $('bl-sort').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { sort = b.dataset.s; draw(); } });
     $('bl-list').addEventListener('change', e => { const l = e.target.dataset.against; if (l) { against.set(l, +e.target.value); draw(); const s = tab.querySelector(`[data-against="${l}"]`); if (s) s.focus(); } });

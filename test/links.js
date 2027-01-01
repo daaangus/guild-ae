@@ -11,11 +11,11 @@ let {c,p,urls,wait}=await start({viewport:{width:1300,height:800}});
 await p.click('#t0');await wait();assert.deepEqual(urls(),['A10:10:10:10']);
 await p.click('#t1');await wait();assert.deepEqual(urls(),['C20:20:20:20'],'reused');
 await p.click('#t2 rect');await wait();assert.deepEqual(urls(),['C30'],'map dots');
-// real links and the button that opens a player's bases, wherever the page draws them
-let real=0,button=0;for(const h of ['home','events','target-finder','tech-reader','player-profiles','scouts','jump-gates']){await p.evaluate(h=>{location.hash=h},h);await wait();const all=p.getByText('Expand all players');if(await all.isVisible().catch(()=>0)){await all.click();await wait()}
+// real links, wherever the page draws them; the Target finder has no buttons that open bases
+let real=0;for(const h of ['home','events','target-finder','tech-reader','player-profiles','scouts','jump-gates']){await p.evaluate(h=>{location.hash=h},h);await wait();const all=p.getByText('Expand all players');if(await all.isVisible().catch(()=>0)){await all.click();await wait()}
   const l=p.locator('a[target="_blank"][href*="astroempires.com"]:visible:not([id^=t])');if(await l.count()){const u=await l.first().getAttribute('href');await l.first().click();await wait();assert.deepEqual(c.pages().slice(1).map(x=>x.url()),[new URL(u).href],h);real++;console.log('  link on',h)}
-  const b=p.locator('button[data-tabs]:visible');if(await b.count()){await b.first().click();await wait();assert.equal(urls().length,1);button++;console.log('  button on',h,urls())}}
-assert(real&&button,'no real link or button was tried');
+  assert.equal(await p.locator('button[data-tabs]').count(),0,'no open base buttons')}
+assert(real,'no real link was tried');
 await p.click('#t0',{modifiers:['Control']});await wait();assert.equal(urls().length,2,'ctrl opens a new tab');await c.pages()[2].close();
 await p.click('#t0',{button:'middle'});await wait();assert.equal(urls().length,2,'middle click opens a new tab');await c.pages()[2].close();
 await p.click('#t3');await wait();assert.equal(urls().length,2,'other sites open a new tab');assert.equal(await c.pages()[2].evaluate(()=>window.opener),null);await c.pages()[2].close();
