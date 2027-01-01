@@ -9,6 +9,8 @@ module.exports = root => {
     ['n:"Blobwatch",t:"blob"', 'n:"Blobwatch (Beta)",t:"blob"'], [TODAY, '{id:"hist",m:"plan",n:"Attack history (Beta)",t:"hist"},' + TODAY],
     // after a base page, the paste box offers Blobwatch only to those who can open it
     ['.test(what)?{...DEST[k],also:"blob"}', '.test(what)&&GUILD.canTab("blob")?{...DEST[k],also:"blob"}'],
+    // moving over a player's name before its first tip has opened caused an error
+    ['if(tipFor===p.id&&!$("ptip").hidden)return;', 'if(tipFor===p.id&&!$("ptip")?.hidden)return;'],
   ]);
   edit('js/tools/02.js', [['blob:"blobwatch",', 'blob:"blobwatch",hist:"attack-history",']]);
   edit('tools.html', [
