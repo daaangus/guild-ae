@@ -1,0 +1,45 @@
+/* Blobwatch, under Scout */
+#tab-blob :is(header,main){max-width:1240px;margin:0 auto;padding:24px 18px}
+#tab-blob main{padding-top:0}
+#tab-blob h1{font-weight:300;font-size:clamp(32px,6vw,52px);line-height:1.05;margin:0}
+#bl-filter{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:end;margin:0 0 14px}
+#bl-filter[hidden],#bl-count:empty{display:none}
+#bl-filter label{display:grid;gap:4px;color:var(--mute);font-size:14px;flex:0 1 210px;min-width:0}
+/* one size for every box, the button too */
+#tab-blob #bl-filter :is(input,select,button){width:100%;height:46px;margin:0;box-sizing:border-box;font-size:16px}
+#tab-blob #bl-filter button{flex:0 1 210px}
+#bl-count{margin:0 0 14px;color:var(--mute);font-size:15px}
+#tab-blob :is(main button,select,main input){min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--sky);font:600 15px/1.2 "Hanken Grotesk",system-ui,sans-serif;cursor:pointer}
+#tab-blob :is(select,main input){background:#071c33;color:var(--ink);max-width:100%}
+#tab-blob main input{cursor:text;font-size:16px;font-weight:400}
+#bl-min[aria-invalid=true]{border-color:var(--pink)}
+#tab-blob main button.sure{border-color:var(--pink);color:var(--pink)}
+#tab-blob :is(button,select,input,a,summary):focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+.bl-card{margin:0 0 14px;padding:16px 18px;background:var(--card);border-radius:12px}
+.bl-head h2{margin:0;font-size:20px;overflow-wrap:anywhere}
+.bl-head h2 span{font-weight:400;font-size:16px;white-space:nowrap}
+.bl-card a{color:var(--sky)}
+.bl-head p{margin:2px 0 0;color:var(--mute);font-size:15px}
+.bl-nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 18px;margin:14px 0}
+.bl-nums dt{color:var(--mute);font-size:14px}
+.bl-nums dd{margin:0;font-size:22px;font-weight:600;line-height:1.3;font-variant-numeric:tabular-nums}
+.bl-nums small{display:block;font-size:14px;font-weight:400;color:var(--mute)}
+.bl-card .bl-up{color:#ffb45c}.bl-card .bl-down{color:#7fe0b0}.bl-card .bl-flat{color:var(--mute);font-weight:400}
+.bl-nums .bl-flat{font-size:16px}
+.bl-scroll{overflow-x:auto}
+.bl-card table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.bl-card :is(th,td){padding:7px 10px 7px 0;text-align:left;border-top:1px solid var(--line);font-size:15px;overflow-wrap:anywhere}
+.bl-card th{border-top:0;color:var(--mute);font-weight:400;font-size:14px}
+.bl-card .n{text-align:right;padding-right:0;padding-left:12px;overflow-wrap:normal}
+.bl-card td small{color:var(--mute);font-size:14px}
+.bl-card tr.gone td:first-child{color:var(--mute)}
+.bl-card>button{margin-top:12px}
+.bl-more{margin-top:16px}
+.bl-more h3{margin:18px 0 4px;font-size:16px}
+#tab-blob summary{cursor:pointer;padding:12px 0;color:var(--sky);font-weight:600}
+.bl-none{padding:18px;background:var(--card);border-radius:12px;max-width:none}
+.bl-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:700px){#tab-blob h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#tab-blob header{padding:6px 16px}#tab-blob main{padding:0 16px 20px}.bl-card{padding:14px}.bl-nums{grid-template-columns:1fr 1fr}.bl-card>button{width:100%}}
+.bl-card td.d{overflow-wrap:normal}.bl-more td button{padding:0 10px!important}
+@media(max-width:700px){.bl-more .n{padding-left:8px}.bl-more th{padding-right:0}}
+@media(max-width:700px){#bl-filter{display:grid;grid-template-columns:1fr 1fr}}

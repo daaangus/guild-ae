@@ -4,7 +4,8 @@ const fs = require('fs'), path = require('path');
 module.exports = root => {
   const edit = (f, list) => { const p = path.join(root, f); let t = fs.readFileSync(p, 'utf8'); for (const [a, b] of list) { const n = t.split(a).length - 1; if (n !== 1) throw new Error(n + ' matches in ' + f + ' for ' + a); t = t.replace(a, () => b); } fs.writeFileSync(p, t); };
   const find = s => { const l = fs.readdirSync(path.join(root, 'js/tools')).filter(f => fs.readFileSync(path.join(root, 'js/tools', f), 'utf8').includes(s)); if (l.length !== 1) throw new Error(l.length + ' files with ' + s); return 'js/tools/' + l[0]; };
-  const BASE = 'S.bi[loc]={at:Date.now(),', STAY = '`<span class="warn">Not changed for ${esc(o.loc)}: a newer copy is already here.</span>`';
+  // bw is what Blobwatch says about the page; it keeps older readings too (blobs in build/guild-only.js)
+  const BASE = 'S.bi[loc]={at:Date.now(),', STAY = '`<span class="warn">Not changed for ${esc(o.loc)}: a newer copy is already here.${esc(bw)}</span>`';
   const TF = find(BASE);
   edit(TF, [[BASE, 'S.bi[loc]={at:GUILD.readAt(),'], ['m[k]={at:Date.now(),player:', 'm[k]={at:GUILD.readAt(),player:'],
     ['putFleet(o.loc,o,"text")}else{', '{const x=((S.fi||{})[o.loc]||{})[keyOf(o.player||"")||"?"];if(x&&GUILD.older(x.at))return' + STAY + '}putFleet(o.loc,o,"text")}else{'],

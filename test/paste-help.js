@@ -16,7 +16,8 @@ const PAGES={
   'Empire > Technologies':[['Server: Cosmos\n'+[['Energy',inc('all bases energy output'),'1,200',1,'',20,'+100%'],['Armour',inc('units and defenses armour'),'900',2,'',12,'+60%'],['Laser',inc('laser weapons power'),'800',2,'Energy 2',11,'+55%'],['Plasma',inc('plasma weapons power'),'821',6,'Energy 6 + Laser 4',7,'+35%']].map(r=>r.join('\t')).join('\n'),/your Technologies page and sent to your settings/]],
   'Combat ticker':[['12:00:00 Sample Vega vs. Sample Cedar losses: 1,200 / 3,400',/in-game ticker text and sent to Sleep Profile/]],
 };
-const ALL=Object.keys(PAGES),PLAIN=ALL.slice(0,-1);
+// Blobwatch lists two pages again
+const NAMES=Object.keys(PAGES),BLOB=['A base\u2019s page','An astro\u2019s page, from the map'],ALL=NAMES.flatMap(n=>n===BLOB[1]?[n,...BLOB]:[n]),PLAIN=ALL.slice(0,-1);
 (async()=>{const br=await chromium.launch({executablePath:process.argv[2],args:['--no-sandbox']});
 const open=async(w,h,touch)=>{const c=await br.newContext({viewport:{width:w,height:h},hasTouch:touch,isMobile:touch}),p=await c.newPage();p.setDefaultTimeout(8000);p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));await p.goto('http://localhost:8200/');await ready(p);return p};
 const ready=p=>p.waitForFunction(()=>!document.getElementById('gload')&&window.AEMODE&&document.getElementById('acct-b')).then(async()=>{const t=p.locator('#tour button',{hasText:'Skip tour'});if(await t.count())await t.click()});
@@ -34,8 +35,9 @@ for(const [w,h,touch] of [[320,568,true],[320,640,false],[390,844,true],[701,800
   await p.click('#ph-b');await p.click('#ph .px');assert(!await p.isVisible('#ph'));await p.click('#ph-b');await p.click('#ph-b');assert(!await p.isVisible('#ph'));await p.click('#ph-b');await (touch?p.click('#gim button:nth-child(2)'):p.click('#gpaste',{position:{x:12,y:12}}));assert(!await p.isVisible('#ph'));assert.equal(await p.evaluate(()=>document.activeElement.id),touch?'':'gpaste');
   await p.click('#ph-b');await paste(p,'Server: Cosmos\nRank\tPlayer\tLevel\n1\t[SMP] Vega\t33.10');assert(!await p.isVisible('#ph'));await p.click('#ph-b');assert(!await p.isVisible('#gpp'));assert.deepEqual(p.errs,[]);await p.context().close();console.log('ok',w)}
 // every page in the list is read, and goes where the list says
-const p=await open(1280,800,false);await p.click('#ph-b');const under=await p.evaluate(()=>Object.fromEntries([...document.querySelectorAll('#ph h3')].flatMap(h=>[...h.nextElementSibling.querySelectorAll('b')].map(b=>[b.textContent,h.textContent.slice(4)]))));
-for(const n of ALL)for(const [t,want] of PAGES[n]){const said=await paste(p,t);assert.match(said,want,n+': '+said);if(n!=='Empire > Technologies')assert(said.includes('sent to '+under[n]),n+': '+said)}
+const p=await open(1280,800,false);await p.click('#ph-b');const under=await p.evaluate(()=>Object.fromEntries([...document.querySelectorAll('#ph h3')].flatMap(h=>[...h.nextElementSibling.querySelectorAll('b')].map(b=>[b.textContent,h.textContent.slice(4)])).reverse()));
+for(const n of NAMES)for(const [t,want] of PAGES[n]){const said=await paste(p,t);assert.match(said,want,n+': '+said);if(n!=='Empire > Technologies')assert(said.includes('sent to '+under[n]),n+': '+said)}
+assert.match(await paste(p,PAGES[BLOB[1]][0][0].replace(/C01:23:40:21/g,'C01:23:40:22')),/Blobwatch: 1 fleet, size 66,900/);
 // nobody is told about pages they can't use
 const sleepy=/sleep|ticker|AE Bits|awake/i;
 for(const [who,want,br1] of [['Sample pilot (member)',PLAIN,'For Battle History and Invasion report'],['Sample captain (officer)',PLAIN,'For Battle History and Invasion report'],['Sample ally (invasion only)',['Messages'],'For Invasion report'],['Sample scout (trusted)',ALL,'For Battle History and Invasion report']]){

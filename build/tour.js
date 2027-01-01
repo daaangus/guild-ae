@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path');
 module.exports = root => {
   const f = path.join(root, 'tools.html'); let t = fs.readFileSync(f, 'utf8');
   for (const [a, b] of [
-    ['<link rel="stylesheet" href="css/soon.css">', '<link rel="stylesheet" href="css/soon.css">\n<link rel="stylesheet" href="css/tour.css">'],
+    ['<link rel="stylesheet" href="css/costs.css">', '<link rel="stylesheet" href="css/costs.css">\n<link rel="stylesheet" href="css/tour.css">'],
     ['<script src="js/gates.js"></script>', '<script src="js/gates.js"></script>\n<script src="js/tour.js"></script>'],
     ['<p>Only you can see your tech and settings.</p>', '<p>Only you can see your tech and settings.</p><button type="button" id="tour-again" hidden>Show the quick tour</button>'],
   ]) { const n = t.split(a).length - 1; if (n !== 1) throw new Error(n + ' matches in tools.html for ' + a); t = t.replace(a, () => b); }

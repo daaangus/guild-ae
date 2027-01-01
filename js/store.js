@@ -366,6 +366,37 @@
     for (const n of NAMED) if (n in names && !names[n] && priv.get('myguild-' + n)) savePrivate('myguild-' + n, {}); // a removed account takes its typed guild along
     savePrivate('targets', v); tidy(); await flush();
   };
+  // ---- Blobwatch: each pasted base page with fleets is one reading, kept as its own row (coll 'blob')
+  const serverOf = window.GUILD.serverOf = l => LETTER[String(l || '')[0]] || '';
+  const readings = srv => {
+    const m = new Map(live('blob').map(r => [r.id, { id: r.id, can: r.added_by === uid || lead(), ...r.data }]));
+    for (const [k, c] of queue) { const [coll, id] = unK(k); if (coll === 'blob') { if (c.del) m.delete(id); else m.set(id, { id, can: true, ...c.data }); } }
+    return [...m.values()].filter(r => r.srv === srv);
+  };
+  // newest first per base
+  window.GUILD.blobs = srv => {
+    const by = {};
+    for (const r of readings(srv)) (by[r.loc] = by[r.loc] || []).push(r);
+    for (const l of Object.values(by)) l.sort((a, b) => b.at - a.at);
+    return by;
+  };
+  // the member's own fleets and bases count only where it is a blob, now or at the reading before: anyone who opens that base in the game
+  // sees them there. Anywhere else they stay private.
+  window.GUILD.addBlob = (srv, o, blob, same) => {
+    const own = mine(), list = window.GUILD.blobs(srv)[o.loc] || [], before = list.find(r => r.at < o.at), d = { srv, loc: o.loc, at: o.at, name: o.name, owner: o.owner, f: o.f, in: o.in };
+    if (!blob(o) && !(before && blob(before))) {
+      if (own.base(o.loc, o)) return { own: true };
+      d.f = o.f.filter(f => !own.name(f[1])); d.in = o.in.filter(f => !own.name(f[1]));
+    }
+    if (!d.f.length && !d.in.length && (o.part || !before)) return {};
+    if (list.some(r => r.at === o.at)) return { repeat: true };
+    if (before && same(d, before, o.old)) return { same: before };
+    want(K('blob', srv + '|' + d.loc + '|' + d.at), { data: d }); flush().catch(() => {});
+    return { saved: d, before };
+  };
+  window.GUILD.dropBlob = id => { if (!remove(K('blob', id))) tell('Only an officer or admin can delete what someone else added.'); flush().catch(() => {}); };
+  // the Blob tags this member set in the Target finder: 1 is a blob, 'q' maybe, 'n' not
+  window.GUILD.blobMarks = srv => obj(obj(obj(priv.get('targets')).servers)[srv]).blob || {};
   // the member's own technology levels, one private record per server, and whether they were asked for them
   window.GUILD.tech = srv => { const v = priv.get('mytech-' + srv); return v && v.t ? copy(v) : null; };
   window.GUILD.setTech = async (srv, v) => { savePrivate('mytech-' + srv, v || {}); document.dispatchEvent(new Event('guild-tech')); await flush(); };

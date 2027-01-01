@@ -36,6 +36,10 @@ for(const w of [320,390,820]){const now=Date.now(),L='C01:10:11:12',L2='C02:20:2
   const A='C03:30:31:32',put=async(n,t)=>{await p.setInputFiles('#gim input',[file('astro.webarchive',arc(astro(A,n,t)))]);await p.getByText('Read 1 of 1 page.').waitFor();return p.innerText('#gim-out')};
   let a=await put('Newer astro',now-3600e3);assert(/the base at C03:30:31:32/.test(a),a);a=await put('Older astro',now-7200e3);assert(/Not changed for C03:30:31:32/.test(a),a);
   const all=await p.evaluate(()=>JSON.stringify(Object.values({...localStorage})));assert(all.includes('Newer astro')&&!all.includes('Older astro'));
+  // Blobwatch gets saved pages too, each at its own moment: one older than the base's newest copy still counts there
+  const BL='C04:40:41:42',crowd=(n,t)=>arc(base(BL,60,t).replace('</body>','<table><tr><th>Fleet</th><th>Player</th><th>Arrival</th><th>Size</th></tr>'+['Ash','Birch','Cedar'].map(x=>`<tr><td>Raid</td><td>[AA] ${x}</td><td></td><td>${n}</td></tr>`).join('')+'</table></body>'));
+  for(const [n,h,want] of [[900000,1,/Base page saved for C04.*Blobwatch: 3 fleets/],[500000,2,/Not changed for C04.*Blobwatch: 3 fleets/]]){await p.setInputFiles('#gim input',[file('blob.webarchive',crowd(n,now-h*3600e3))]);await p.getByText('Read 1 of 1 page.').waitFor();a=(await p.innerText('#gim-out')).replace(/\s+/g,' ');assert(want.test(a),a)}
+  const at=await p.evaluate(()=>{const r=GUILD.blobs('Cosmos')['C04:40:41:42'];return r.map(x=>[x.at,x.f[0][2]])});assert.deepEqual(at.map(x=>x[1]).sort(),[500000,900000],JSON.stringify(at));for(const [t,n] of at)assert(Math.abs(t-(now-(n>6e5?1:2)*3600e3))<5000,String(now-t));
   // the text: styles from the file are used, accents survive, nothing in the page runs
   const t=await p.evaluate(async a=>GUILD.savedPage.asCopied(GUILD.savedPage.readArchive(new Uint8Array(a).buffer)),[...arc(base(L,1,now))]);assert(/Base Name\tLocation\nMédée ▼\tC01:10:11:12/.test(t),t);assert(!/Hidden menu/.test(t));assert.equal(await p.evaluate(()=>window.HACK),undefined);assert.equal(await p.locator('iframe[title="Saved page"]').count(),0);
   // one list at a time: Paste help closes the result

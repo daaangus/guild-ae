@@ -27,7 +27,6 @@ module.exports = root => {
   invasion(edit, find);
   pastes(edit, find);
   range(edit, find);
-  blobSoon(edit, find);
   settingTabs(edit, find);
   alerts(edit, find);
   settings(edit, find);
@@ -134,6 +133,23 @@ const times = (edit, find) => {
   const EV = 'foot.push("Times are in your time zone.");';
   edit(find(EV), [[EV, ''], ['when you want the fleets to land, in server time, and', 'when you want the fleets to land, and']]);
 };
+// Blobwatch under Scout (js/blobs.js): its page, and every pasted page of a base or its astro handed to it. build.js runs this last, after
+// build/keep-galaxy.js, which adds the reader of astro pages.
+const blobs = (edit, find) => {
+  const JW = '{id:"jw",m:"scout"', TABS = 'names:"names",members:"members",', PUT = 'if(!o.def.length&&!o.tr.length&&o.eco==null)return`<span class="warn">I couldn\'t read the defenses', SAVED = '${fp?"Fleet":"Base page"} saved for ${esc(o.loc)}.';
+  edit(find(JW), [[JW, '{id:"blob",m:"scout",n:"Blobwatch",t:"blob"},' + JW],
+    // after a base page, the paste box at the top also offers Blobwatch
+    ['function send(k,what,t,jwn){const d=DEST[k];', 'function send(k,what,t,jwn){const d=/^(a base page|the page of one astro)$/.test(what)?{...DEST[k],also:"blob"}:DEST[k];']]);
+  edit(find(TABS), [[TABS, TABS + 'blob:"blobwatch",']]);
+  edit(find(PUT), [['else{' + PUT, 'else{bw=GUILD.blobPage(t);' + PUT], ['function addPage(t,want){', 'function addPage(t,want){let bw="";'], [SAVED, SAVED + '${esc(bw)}'],
+    ['function addAstro(t){const o=parseAstro(t),', 'function addAstro(t){const bw=GUILD.blobPage(t),o=parseAstro(t),'], ['Everything else saved in ${g} was kept.', 'Everything else saved in ${g} was kept.${esc(bw)}']]);
+  // its set of the header's server buttons: js/server.js keeps every set on one server
+  edit('tools.html', [['<div data-for="tf" id="tf-srv"', '<div data-for="blob" id="bl-srv" role="group" aria-label="Server" hidden></div><div data-for="tf" id="tf-srv"'],
+    ['<div id="tab-members" class="tool" hidden>', '<div id="tab-blob" class="tool" hidden>\n<header><h1>Blobwatch</h1></header>\n<main><div id="bl-filter" role="group" aria-label="Filters" hidden><label>Minimum total fleet<input id="bl-min" inputmode="text" autocomplete="off" placeholder="500k or 2m"></label><label>Galaxy<select id="bl-gal"></select></label><label>Guild<select id="bl-guild"></select></label><button type="button" id="bl-clear" hidden>Clear filters</button></div><p id="bl-count" role="status"></p><div id="bl-list"></div></main>\n</div>\n<div id="tab-members" class="tool" hidden>'],
+    ['<link rel="stylesheet" href="css/tech.css">', '<link rel="stylesheet" href="css/tech.css">\n<link rel="stylesheet" href="css/blobs.css">'],
+    ['<script src="js/links.js"></script>', '<script src="js/blobs.js"></script>\n<script src="js/links.js"></script>']]);
+};
+module.exports.blobs = root => blobs(...tools(root));
 // the member's own time zone and ages for colors, set on the Account page (js/zone.js and js/display.js)
 const display = (edit, find) => {
   edit('tools.html', [['<script src="js/times.js"></script>', '<script src="js/zone.js"></script>\n<script src="js/display.js"></script>\n<script src="js/times.js"></script>'],
@@ -230,16 +246,6 @@ const range = (edit, find) => {
     ['under Your range at the bottom of the page to see', 'under Your range at the top of the page to see'], ['Check Your range at the bottom of the page.', 'Check Your range at the top of the page.']]);
 };
 module.exports.range = root => range(...tools(root));
-// a placeholder for Blobwatch under Scout. The real page (branch blobwatch) uses the same tab id and link: when it comes, it takes this
-// whole function's place, its call above and css/soon.css.
-const blobSoon = (edit, find) => {
-  const JW = '{id:"jw",m:"scout"', TABS = 'names:"names",members:"members",';
-  edit(find(JW), [[JW, '{id:"blob",m:"scout",n:"Blobwatch",t:"blob"},' + JW]]);
-  edit(find(TABS), [[TABS, TABS + 'blob:"blobwatch",']]);
-  edit('tools.html', [['<div id="tab-members" class="tool" hidden>', '<div id="tab-blob" class="tool" hidden>\n<header><h1>Blobwatch</h1></header>\n<main><section><h2>Coming soon</h2><p>Blobwatch will track blobs: big groups of fleets gathered at one base. Paste a base page with fleets on it, and it will show how big the blob is and how much it has grown or shrunk since the last paste.</p></section></main>\n</div>\n<div id="tab-members" class="tool" hidden>'],
-    ['<link rel="stylesheet" href="css/tech.css">', '<link rel="stylesheet" href="css/tech.css">\n<link rel="stylesheet" href="css/soon.css">']]);
-};
-module.exports.blobSoon = root => blobSoon(...tools(root));
 module.exports.times = root => times(...tools(root));
 module.exports.groups = root => groups(...tools(root), root);
 module.exports.account = root => account(...tools(root));

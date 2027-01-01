@@ -4,6 +4,7 @@
 // A line that gives away the 'sleep' permission is written as { sleep: 'the line' }: only people who have that permission see it (build/sleep-access.js).
 window.GUILD.notes = [
   ['1.5', '', ['On phones and tablets, a Paste button at the top takes the page you copied.', 'On phones and tablets, Saved pages reads game pages you saved as files, several at once.']],
+  ['1.4', '2027-01-01', ['Blobwatch, under Scout: paste a base\u2019s page, or its astro\u2019s page from the map, to see how big the blob there is and how it changed since an earlier paste.', 'Filter blobs by minimum total fleet, galaxy and guild.', 'Your own fleets count in Blobwatch only at bases with fleets from 3 or more players. Everywhere else they stay private.']],
   ['1.34', '2027-01-01', ['The version number under the name at the top left, and this About page with patch notes.']],
   ['1.33', '2027-01-01', ['A quick tour of the Target finder, the Attack planner and Execute for new members. The button on the Settings page shows it again.', 'The Paste help button at the paste box lists every game page you can paste there.', 'Your own bedtime and wake time on Events are now one small line under the list.']],
   ['1.32', '2027-01-01', ['Shorter notifications: two lines on a phone, three at most on a computer.']],

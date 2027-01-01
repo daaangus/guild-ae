@@ -60,6 +60,16 @@
     for (const [k, ev] of Object.entries(days)) add('days', k + '|other', { day: k, ev }); }
   add('tflv', 'Cosmos|other', { srv: 'Cosmos', m: lv });
   add('tfgal', 'Cosmos-C01-b', { srv: 'Cosmos', gal: 'C01', kind: 'b', d: { at: now - 36e5, l: bases } }); add('tfgal', 'Cosmos-C01-f', { srv: 'Cosmos', gal: 'C01', kind: 'f', d: { at: now - 36e5, l: fleets } });
+  // Blobwatch: one group that grows, one that has mostly left, and a small one
+  const blob = (srv, loc, name, owner, h, f, coming = []) => { const at = now - Math.round(h * 36e5); add('blob', srv + '|' + loc + '|' + at, { srv, loc, at, name, owner, f, in: coming.map(([a, b, c, m]) => [a, b, c, at + m * 6e4]) }); };
+  const [O, V, , R, N, K] = names;
+  blob('Cosmos', 'C01:44:32:20', 'Sample stronghold', O, 52, [['Alpha', O, 410000], ['Beta', V, 265000]]);
+  blob('Cosmos', 'C01:44:32:20', 'Sample stronghold', O, 27, [['Alpha', O, 410000], ['Beta', V, 390000], ['Wall', N, 520000]]);
+  blob('Cosmos', 'C01:44:32:20', 'Sample stronghold', O, 2, [['Alpha', O, 610000], ['Escort', O, 85000], ['Wall', N, 520000], ['Hammer', R, 740000]], [['Reserve', V, 415000, 190], ['Late wing', K, 60000, 560]]);
+  blob('Cosmos', 'C02:62:15:10', 'Sample outpost', N, 30, [['First', N, 330000], ['Second', K, 480000], ['Third', R, 295000]]);
+  blob('Cosmos', 'C02:62:15:10', 'Sample outpost', N, 5, [['First', N, 330000]]);
+  blob('Cosmos', 'C01:71:50:30', 'Sample yard', K, 8, [['Guard', K, 42000]]);
+  blob('Altair', 'A40:52:18:20', 'Sample keep', '[OAK] Sample Cedar', 20, [['Oak one', '[OAK] Sample Cedar', 900000], ['Oak two', '[ALT] Sample Birch', 350000]]);
   // jump gates, some with their guild picked, and a wormhole
   [['Cosmos', 'C01:23:40:21', '7', 'SMP'], ['Cosmos', 'C01:32:47:21', '5', 'SMP'], ['Cosmos', 'C01:41:40:21', '9', 'DEMO'], ['Cosmos', 'C01:59:54:21', '4', ''], ['Altair', 'A40:31:52:11', '6', 'ALT'], ['Altair', 'A40:47:52:11', '3', '']].forEach(([srv, loc, jg, g]) => {
     add('gate', srv + '|' + loc, { srv, loc, b: { jg, wh: '', lc: '', t: 'jg' } }); if (g) add('gateguild', srv + '|' + loc, { srv, loc, g, at: now - 864e5 });
