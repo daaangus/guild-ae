@@ -20,7 +20,7 @@ for(const [w,h,touch] of [[1280,850,false],[320,640,false],[390,844,true]]){
   const p=await open(3),press=t=>p.locator('#tour').getByRole('button',{name:t}).click();await first(p);
   await card(p,1,'Target finder','tf','scout');assert.equal(await p.locator('#tour button').count(),2);await press('Next');await card(p,2,'Attack planner','plan','plan');await press('Back');await card(p,1,'Target finder','tf','scout');await press('Next');
   // a reload in the middle starts it again
-  await until(()=>/due/.test(saved(3)));await p.reload();await up(p);await card(p,1,'Target finder','tf','scout');await press('Next');await press('Next');await card(p,3,'Execute','today','act');assert(/Invasion report/.test(await p.innerText('#tour')));assert(/Empire > Events, Empire > Fleets and Fleets pages/.test(await p.innerText('#tour')));
+  await until(()=>/due/.test(saved(3)));await p.reload();await up(p);await card(p,1,'Target finder','tf','scout');await press('Next');await press('Next');await card(p,3,'Execute','today','act');assert(/paste your messages too[^]*battle reports[^]*Invasion report/.test(await p.innerText('#tour')));assert(/Empire > Events, Empire > Fleets and Fleets pages/.test(await p.innerText('#tour')));
   await press('Done');assert.equal(await p.locator('#tour').count(),0);await until(()=>p.isVisible('#tab-home'));await until(()=>/"at"/.test(saved(3))&&!/due/.test(saved(3)));
   await p.reload();await up(p);await p.waitForTimeout(400);assert.equal(await p.locator('#tour').count(),0);
   // the button on the Settings page; Escape ends it there
