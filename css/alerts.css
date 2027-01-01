@@ -14,11 +14,19 @@
 #mt-alerts fieldset:disabled{opacity:.55}
 #mt-alerts legend{padding:0;font-size:16px;font-weight:600}
 .al-cats{display:grid;grid-template-columns:minmax(0,1fr);}
-.al-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 0;border-bottom:1px solid var(--line)}
-.al-row .al-t{flex:1 1 auto;min-width:0}
-.al-min{flex:none;display:flex;align-items:center;gap:8px;color:var(--mute);font-size:14px;white-space:nowrap}
-.al-min input{box-sizing:border-box;width:60px;min-height:44px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:#071c33;color:var(--ink);font:700 16px "Hanken Grotesk",system-ui,sans-serif;text-align:right;font-variant-numeric:tabular-nums}
-.al-min input:disabled{opacity:.5}
+.al-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 12px;padding:6px 0;border-bottom:1px solid var(--line)}
+.al-row .al-t{flex:1 1 200px;min-width:0}
+/* the times: a box each, with its remove button inside, then the plus */
+.al-min{flex:0 1 auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:2px 0;color:var(--mute);font-size:14px}
+.al-one{display:inline-flex;align-items:stretch;min-height:44px;border:1px solid var(--line);border-radius:8px;background:#071c33;overflow:hidden}
+.al-one:focus-within{outline:2px solid var(--sky);outline-offset:1px}
+.al-min input{box-sizing:border-box;width:58px;padding:0 10px;border:0;background:none;color:var(--ink);font:700 16px "Hanken Grotesk",system-ui,sans-serif;text-align:right;font-variant-numeric:tabular-nums}
+.mt-card .al-min input:focus-visible{outline:none}
+.mt-card .al-min button{min-height:44px;padding:0;font-size:20px;line-height:1}
+.mt-card .al-one button{width:40px;min-height:0;border:0;border-left:1px solid var(--line);border-radius:0;color:var(--mute)}
+.mt-card .al-plus{width:44px;border-radius:8px}
+.al-min :disabled{opacity:.5}
+@media(max-width:699px){.al-row .al-t{flex-basis:100%}.al-min{padding:0 0 6px 34px}}
 /* the offer under the top bar */
 #al-ask{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;max-width:1204px;margin:10px auto 0;padding:8px 14px;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;background:var(--band)}
 #al-ask[hidden]{display:none}

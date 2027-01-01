@@ -30,16 +30,27 @@ for(const w of [1280,390]){
   if(w>1000){await ask.getByRole('button',{name:'Turn on here'}).click();await ask.getByText('This device gets your alerts now.').waitFor();await ask.getByRole('button',{name:'Close'}).click();assert(!await ask.isVisible());await go('my-settings');await card.locator('li').waitFor()}
   else{await ask.getByRole('button',{name:'Not now'}).click();assert(!await ask.isVisible());await p.reload();await up();await p.waitForTimeout(500);assert(!await ask.isVisible());await go('my-settings');await card.getByRole('button',{name:'Add this device'}).click();await says('This device gets your alerts now.')}
   assert.equal(sql('select label from alert_devices'),'Chrome on Linux');await until(()=>list().split(' ').length>=3);
-  let l=list();assert(/f\|early\|C10:23:33:10@1/.test(l)&&/f\|night/.test(l)&&/\|w\|\S+@1/.test(l)&&!/late/.test(l),l);assert.equal(sql("select round(extract(epoch from ends_at-fire_at)) from alerts where id like '%early%'"),'60');await fits();await shot('on');
+  let l=list();assert(/f\|early\|C10:23:33:10\|1@1/.test(l)&&/f\|night/.test(l)&&/\|w\|\S+@1/.test(l)&&!/late/.test(l),l);assert.equal(sql("select round(extract(epoch from ends_at-fire_at)) from alerts where id like '%early%'"),'60');await fits();await shot('on');
   // categories
-  await p.locator('#al-land').uncheck();await says('Fleet landings: alerts off.');l=list();assert(!/early|night/.test(l)&&/\|w\|/.test(l),l);assert.equal(await p.locator('#al-m-land').isDisabled(),true);
-  await p.locator('#al-land').check();await says('Fleet landings: alerts on.');await p.fill('#al-m-land','15');await p.locator('#al-m-land').press('Enter');await says('Fleet landings: 15 minutes before.');assert(/early\S+@15/.test(list()));
-  await p.fill('#al-m-land','soon');await p.locator('#al-m-land').blur();await says('Fleet landings: type a number of minutes from 0 to 1440.');assert.equal(await p.locator('#al-m-land').inputValue(),'15');
+  await p.locator('#al-land').uncheck();await says('Fleet landings: alerts off.');l=list();assert(!/early|night/.test(l)&&/\|w\|/.test(l),l);assert.equal(await p.locator('#al-m-land-1').isDisabled(),true);assert.equal(await p.locator('#al-p-land').isDisabled(),true);
+  await p.locator('#al-land').check();await says('Fleet landings: alerts on.');await p.fill('#al-m-land-1','15');await p.locator('#al-m-land-1').press('Enter');await says('Fleet landings: 15 minutes before.');assert(/early\S+@15/.test(list()));
+  await p.fill('#al-m-land-15','soon');await p.locator('#al-m-land-15').blur();await says('Fleet landings: type a number of minutes from 0 to 1440.');assert.equal(await p.locator('#al-m-land-15').inputValue(),'15');
+  // several alerts for one category
+  const vals=k=>p.locator('#al-p-'+k).locator('xpath=..').locator('input').evaluateAll(l=>l.map(i=>i.value).join());
+  assert.equal(await p.getByRole('button',{name:/^Remove the/}).count(),0);await p.locator('#al-p-land').click();await says('Fleet landings: 30 and 15 minutes before.');assert.equal(await vals('land'),'30,15');
+  assert.equal(await p.evaluate(()=>document.activeElement.id),'al-m-land-30');l=list();assert(/early\S+@30/.test(l)&&/early\S+@15/.test(l),l);
+  await p.fill('#al-m-land-30','15');await p.locator('#al-m-land-30').press('Enter');await says('Fleet landings: you already have an alert at 15.');assert.equal(await vals('land'),'30,15');
+  // a number still being typed is kept when the plus is pressed
+  await p.fill('#al-m-land-30','20');await p.locator('#al-p-land').click();await says('Fleet landings: 30, 20 and 15 minutes before.');
+  await p.fill('#al-m-land-20','0');await p.locator('#al-m-land-20').press('Enter');await says('Fleet landings: 30 and 15 minutes before, and when the time is up.');
+  await p.locator('#al-p-land').click();await p.locator('#al-m-land-60').waitFor();await p.locator('#al-p-land').click();await p.locator('#al-m-land-120').waitFor();assert.equal(await p.locator('#al-p-land').count(),0);await fits();await shot('several');
+  for(const n of [120,60,30,0]){await p.getByRole('button',{name:'Remove the Fleet landings alert at '+n,exact:true}).click();await p.locator('#al-m-land-'+n).waitFor({state:'detached'})}await says('Fleet landings: 15 minutes before.');
+  await until(()=>!/early\S+@(?!15)/.test(list()));await p.locator('#al-p-launch').click();await says('Fleet launches: 10 and 5 minutes before.');
   // an attack plan's launches
   const cats=await p.evaluate(()=>{const keep=GUILD.push.save;let out;GUILD.push.save=async x=>{out=x};const end=Date.now()+36e5;GUILD.alertsFrom([{id:'l|a|b',server:'Cosmos',title:'Launch',end,type:'atk',launch:true},{id:'a|a',server:'Cosmos',title:'Lands',end,type:'atk'},{id:'d|L|x',server:'Altair',title:'Rec',end,type:'fleet'},{id:'q|res|x',server:'Cosmos',title:'Laser',end,type:'res'},{id:'q|con|x',server:'Cosmos',title:'Con',end,type:'con'},{id:'pg|x',server:'Cosmos',title:'Prod',end,type:'prod'}]);return new Promise(r=>setTimeout(()=>{GUILD.push.save=keep;r(out.map(x=>x.title+x.lead))},1700))});
-  assert.deepEqual(cats,['Cosmos: Launch5','Cosmos: Lands15','Altair: Rec1','Cosmos: Laser1','Cosmos: Con1','Cosmos: Prod1']);
+  assert.deepEqual(cats,['Cosmos: Lands15','Cosmos: Launch10','Cosmos: Launch5','Altair: Rec1','Cosmos: Laser1','Cosmos: Con1','Cosmos: Prod1']);
   // after a reload everything is as it was
-  await p.reload();await up();await until(()=>/night/.test(list()));await go('my-settings');await card.locator('li').waitFor();assert.equal(await p.locator('#al-m-land').inputValue(),'15');
+  await p.reload();await up();await until(()=>/night/.test(list()));await go('my-settings');await card.locator('li').waitFor();assert.equal(await p.locator('#al-m-land-15').inputValue(),'15');assert.equal(await vals('launch'),'10,5');
   // the test button: the sender answers, or it doesn't
   await card.getByRole('button',{name:'Send a test'}).click();await until(()=>sql("select count(*) from alerts where id='test'")==='1');got.length=0;await call(token);assert.equal(got.length,1);await says('Sent. It should show up in a few seconds.');
   // what the device shows, and a tap on it
@@ -47,8 +58,8 @@ for(const w of [1280,390]){
     const k=await c.newCDPSession(p);let reg;k.on('ServiceWorker.workerRegistrationUpdated',x=>{for(const r of x.registrations)reg=r.registrationId});await k.send('ServiceWorker.enable');await until(()=>reg);
     const notes=()=>p.evaluate(async()=>(await (await navigator.serviceWorker.getRegistration()).getNotifications()).map(n=>[n.title,n.body,n.tag]));
     const sw=c.serviceWorkers()[0]||await c.waitForEvent('serviceworker');await sw.evaluate(()=>{self.shown=[];self.registration.showNotification=async(t,o)=>{self.shown.push([t,o.body,o.tag])}});
-    const at=Date.now()+60000;for(const d of [JSON.stringify({id:'x',title:'Early lands',body:'From Port',at,zone:'Asia/Tokyo'}),JSON.stringify({id:'test',title:'Test alert',body:'Alerts work on this device.',at:Date.now()}),'not json'])await k.send('ServiceWorker.deliverPushMessage',{origin:'http://localhost:8123',registrationId:reg,data:d});
-    await until(async()=>(await sw.evaluate(()=>self.shown)).length===3);const n=await sw.evaluate(()=>self.shown);assert.match(n[0][1],/^In 1 minute, at \d+:\d\d\s[AP]M\nFrom Port$/);assert(n[0][1].replace(/\s/g,' ').includes(new Date(at).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Tokyo'}).replace(/\s/g,' ')));assert.equal(n[1][1],'Alerts work on this device.');assert.equal(n[2][0],'A timer is up');
+    const at=Date.now()+60000;for(const d of [JSON.stringify({id:'f|C10:23:33:10|5',title:'Early lands',body:'From Port',at,zone:'Asia/Tokyo'}),JSON.stringify({id:'test',title:'Test alert',body:'Alerts work on this device.',at:Date.now()}),'not json'])await k.send('ServiceWorker.deliverPushMessage',{origin:'http://localhost:8123',registrationId:reg,data:d});
+    await until(async()=>(await sw.evaluate(()=>self.shown)).length===3);const n=await sw.evaluate(()=>self.shown);assert.match(n[0][1],/^In 1 minute, at \d+:\d\d\s[AP]M\nFrom Port$/);assert(n[0][1].replace(/\s/g,' ').includes(new Date(at).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Tokyo'}).replace(/\s/g,' ')));assert.equal(n[1][1],'Alerts work on this device.');assert.equal(n[2][0],'A timer is up');assert.equal(n[0][2],'f|C10:23:33:10');
     assert.equal(await sw.evaluate(async()=>{const l=await clients.matchAll({type:'window'});l[0].postMessage('events');return l.length}),1);await until(()=>p.locator('#tab-ev').isVisible());await go('my-settings');
   }
   // the main switch calls everything off; removing the device; blocked notifications

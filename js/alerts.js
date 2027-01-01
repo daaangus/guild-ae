@@ -3,9 +3,10 @@
 (() => {
   const G = window.GUILD, el = (tag, text, props) => Object.assign(document.createElement(tag), { textContent: text }, props);
   // Everything is on until the member turns it off. Each device still has to be allowed once, with a tap: askHere() offers that on every page.
-  // the categories, and how many minutes before the end each one goes out unless the member changes it
-  const CATS = [['res', 'Research', 1], ['prod', 'Production', 1, 'When a base runs out of it'], ['con', 'Construction', 1], ['land', 'Fleet landings', 1], ['launch', 'Fleet launches', 5, 'From your attack plans'], ['own', 'Other timers', 1, 'Your own, and recyclers done']];
-  const prefs = () => { const v = G.alertPrefs(), c = v.cats || {}; return { on: v.on !== false, cats: Object.fromEntries(CATS.map(([k, , lead]) => { const x = c[k] || {}; return [k, { on: x.on !== false, lead: Number.isInteger(x.lead) && x.lead >= 0 && x.lead <= 1440 ? x.lead : lead }]; })) }; };
+  // the categories, and how many minutes before the end each one goes out unless the member changes it. A category can have up to MOST times, kept longest first.
+  const CATS = [['res', 'Research', 1], ['prod', 'Production', 1, 'When a base runs out of it'], ['con', 'Construction', 1], ['land', 'Fleet landings', 1], ['launch', 'Fleet launches', 5, 'From your attack plans'], ['own', 'Other timers', 1, 'Your own, and recyclers done']], MOST = 5;
+  const tidy = l => [...new Set(l)].filter(n => Number.isInteger(n) && n >= 0 && n <= 1440).sort((a, b) => b - a).slice(0, MOST);
+  const prefs = () => { const v = G.alertPrefs(), c = v.cats || {}; return { on: v.on !== false, cats: Object.fromEntries(CATS.map(([k, , lead]) => { const x = c[k] || {}, l = Array.isArray(x.leads) ? tidy(x.leads) : []; return [k, { on: x.on !== false, leads: l.length ? l : [lead] }]; })) }; };
   // which category a line on Events belongs to
   const catOf = e => e.launch ? 'launch' : e.type === 'atk' ? 'land' : e.type === 'fleet' ? (String(e.id).startsWith('d|') ? 'own' : 'land') : ['res', 'prod', 'con'].includes(e.type) ? e.type : 'own';
 
@@ -13,11 +14,14 @@
   let last = null, sent = '', wait = 0, tried = 0, any = null; // any: whether some device of the member gets alerts, once known. Without one the list stays here.
   const list = () => {
     const p = prefs(), now = Date.now(); if (!p.on || !last) return [];
-    return last.filter(e => e.end > now && p.cats[catOf(e)].on).sort((a, b) => a.end - b.end).slice(0, 300)
-      .map(e => ({ id: (e.server + '|' + e.id).slice(0, 200), title: ((G.servers.length > 1 ? e.server + ': ' : '') + e.title).slice(0, 180), body: String(e.sub || '').slice(0, 280), at: Math.round(e.end), lead: p.cats[catOf(e)].lead, ...(G.zone ? { zone: G.zone } : {}) }));
+    // One alert per time, each with its own id. A time that passed is left out, or the database would send it at the end instead; the shortest one may do that.
+    // One that passed just now stays, because it can still be waiting for the sender, which comes by every minute.
+    return last.filter(e => e.end > now && p.cats[catOf(e)].on).flatMap(e => p.cats[catOf(e)].leads.filter((n, i, l) => i === l.length - 1 || e.end - n * 6e4 > now - 9e4)
+      .map(lead => ({ id: (e.server + '|' + e.id).slice(0, 190) + '|' + lead, title: ((G.servers.length > 1 ? e.server + ': ' : '') + e.title).slice(0, 180), body: String(e.sub || '').slice(0, 280), at: Math.round(e.end), lead, ...(G.zone ? { zone: G.zone } : {}) })))
+      .sort((a, b) => (a.at - a.lead * 6e4) - (b.at - b.lead * 6e4)).slice(0, 300);
   };
-  // Compared without the timers that ran out meanwhile, so a page left open on another device sends nothing until something is changed there.
-  const mark = (l, now) => JSON.stringify(l.filter(x => x.at > now));
+  // Compared without the alerts whose time came meanwhile, so a page left open on another device sends nothing until something is changed there.
+  const mark = (l, now) => JSON.stringify(l.filter(x => x.at - x.lead * 6e4 > now));
   async function push() {
     clearTimeout(wait); const now = Date.now(), l = list(), m = mark(l, now); if (any === false && l.length) return; if (sent && mark(JSON.parse(sent), now) === m) return; const was = sent; sent = JSON.stringify(l);
     try { await G.push.save(l); tried = 0; } catch (e) { sent = was; if (++tried < 10) wait = setTimeout(() => push().catch(() => {}), 30000); throw e; }
@@ -59,15 +63,16 @@
   };
 
   // ---- the card
-  const tab = document.getElementById('tab-set'), box = document.getElementById('mt-alerts'); let devices = null, here = '', busy = false, said = ['', false], run = 0;
+  const tab = document.getElementById('tab-set'), box = document.getElementById('mt-alerts'); let devices = null, here = '', busy = false, said = ['', false], run = 0, next = ''; // next: what gets the focus when the card is drawn again
   const say = (t, bad) => { said = [t, !!bad]; const p = box.querySelector('[role=status]'); if (p) { p.textContent = t; p.classList.toggle('bad', !!bad); } };
   const why = e => e.say || (e.refused ? 'The guild database didn\u2019t accept that: ' + e.message : 'That didn\u2019t work. Check your connection and try again.');
   // one thing at a time; the card is drawn again after it
   const act = async (f, doing = '') => { if (busy) return; busy = true; say(doing); for (const b of box.querySelectorAll('button,input')) b.disabled = true; let t = '', bad = false; try { t = await f() || ''; } catch (e) { console.error(e); t = why(e); bad = true; } busy = false; await load(); say(t, bad); };
   const save = async p => { await G.setAlertPrefs(p); await push(); };
   const tick = (id, on, text, more, big) => { const l = el('label', '', { className: 'al-t' + (big ? ' big' : ''), htmlFor: id }), i = el('input', '', { type: 'checkbox', id, checked: on }), s = el('span', text); if (more) s.append(el('small', more)); l.append(i, s); return [l, i]; };
+  const when = l => { const a = l.filter(n => n).map(String), s = a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0]; return (a.length ? s + (s === '1' ? ' minute' : ' minutes') + ' before' : '') + (a.length < l.length ? (a.length ? ', and ' : '') + 'when the time is up' : '') + '.'; };
   function draw() {
-    const p = prefs(), no = phone.no(), mine = devices && devices.find(d => d.endpoint === here), c = el('section', '', { className: 'mt-card' }), focus = box.contains(document.activeElement) && document.activeElement.id;
+    const p = prefs(), no = phone.no(), mine = devices && devices.find(d => d.endpoint === here), c = el('section', '', { className: 'mt-card' }), focus = next || (box.contains(document.activeElement) && document.activeElement.id); next = '';
     c.append(el('h3', 'Alerts'), el('p', 'A notification for every timer on Events before it runs out, even when this page is closed. It can come up to a minute late, and only you get yours.'));
     const [main, sw] = tick('al-on', p.on, 'Send me alerts', !p.on ? 'Off on every device' : devices && !devices.length ? 'On, but no device gets them yet' : 'On for all your devices listed below', true);
     // turning alerts on also adds this device, so one tap is enough
@@ -89,11 +94,25 @@
     if (no && !mine) c.append(el('p', no, { className: 'al-no' }));
     const f = el('fieldset', '', { disabled: !p.on }), t = el('div', '', { className: 'al-cats' }); f.append(el('legend', 'What to alert me about'), t);
     for (const [k, name, , more] of CATS) {
-      const x = p.cats[k], r = el('div', '', { className: 'al-row' }), [l, i] = tick('al-' + k, x.on, name, more), m = el('input', '', { type: 'text', inputMode: 'numeric', maxLength: 4, value: String(x.lead), id: 'al-m-' + k, disabled: !x.on, ariaLabel: name + ', minutes before', autocomplete: 'off' }), n = el('span', '', { className: 'al-min' }), set = v => ({ ...p, cats: { ...p.cats, [k]: { ...x, ...v } } });
-      i.onchange = () => act(async () => { await save(set({ on: i.checked })); return name + ': alerts ' + (i.checked ? 'on.' : 'off.'); });
-      m.onfocus = () => m.select(); m.onkeydown = e => { if (e.key === 'Enter') m.blur(); };
-      m.onchange = () => { const v = m.value.trim(); if (!/^\d+$/.test(v) || +v > 1440) { say(name + ': type a number of minutes from 0 to 1440.', true); m.value = String(x.lead); return; } act(async () => { await save(set({ lead: +v })); return name + ': ' + (+v ? v + (+v === 1 ? ' minute' : ' minutes') + ' before.' : 'when the time is up.'); }); };
-      n.append(m, el('span', 'min before')); r.append(l, n); t.append(r);
+      const x = p.cats[k], r = el('div', '', { className: 'al-row' }), [l, i] = tick('al-' + k, x.on, name, more), n = el('div', '', { className: 'al-min' }), id = v => 'al-m-' + k + '-' + v;
+      const keep = (v, text, at) => act(async () => { const q = prefs(); next = at; await save({ ...q, cats: { ...q.cats, [k]: { ...q.cats[k], ...v } } }); return name + text; });
+      // what the boxes say now, also one that is still being typed in; nothing when one of them can't be read
+      const boxes = () => [...n.querySelectorAll('input')], read = skip => { const l = boxes().filter(m => m !== skip).map(m => m.value.trim()); if (l.every(v => /^\d+$/.test(v) && +v <= 1440)) return l.map(Number); say(name + ': type a number of minutes from 0 to 1440.', true); return null; };
+      const times = (v, at) => keep({ leads: tidy(v) }, ': ' + when(tidy(v)), at), hold = b => { b.onmousedown = e => e.preventDefault(); return b; };
+      i.onchange = () => keep({ on: i.checked }, ': alerts ' + (i.checked ? 'on.' : 'off.'), i.id);
+      for (const lead of x.leads) {
+        const s = el('span', '', { className: 'al-one' }), m = el('input', '', { type: 'text', inputMode: 'numeric', maxLength: 4, value: String(lead), id: id(lead), disabled: !x.on, ariaLabel: name + ', minutes before', autocomplete: 'off' }); s.append(m);
+        m.onfocus = () => m.select(); m.onkeydown = e => { if (e.key === 'Enter') m.blur(); };
+        m.onchange = () => { if (busy) return; const v = read(); if (!v) { m.value = String(lead); return; } if (new Set(v).size < v.length) { say(name + ': you already have an alert at ' + m.value.trim() + '.', true); m.value = String(lead); return; } times(v); };
+        if (x.leads.length > 1) { const b = hold(el('button', '\u00d7', { type: 'button', disabled: !x.on, ariaLabel: 'Remove the ' + name + ' alert at ' + lead })); b.onclick = () => { const v = read(m); if (v) times(v, 'al-p-' + k); }; s.append(b); }
+        n.append(s);
+      }
+      if (x.leads.length < MOST) {
+        const b = hold(el('button', '+', { type: 'button', className: 'al-plus', id: 'al-p-' + k, disabled: !x.on, ariaLabel: 'Add another ' + name + ' alert', title: 'Add another alert' }));
+        b.onclick = () => { const v = read(); if (!v) return; const top = Math.max(...v), STEPS = [1, 5, 10, 15, 30, 60, 120, 240, 480, 720, 1440], add = STEPS.find(s => s > top) || STEPS.find(s => !v.includes(s)); times([...v, add], id(add)); };
+        n.append(b);
+      }
+      n.append(el('span', 'min before')); r.append(l, n); t.append(r);
     }
     c.append(f); box.replaceChildren(c); if (focus && document.getElementById(focus)) document.getElementById(focus).focus({ preventScroll: true });
   }
