@@ -110,6 +110,7 @@ require('./about.js')(root);
 require('./paste-help.js')(root);
 require('./no-plan-landing.js')(root);
 require('./event-colors.js')(root);
+require('./idle-bases.js')(root);
 require('./guild-only.js').blobs(root);
 require('./beta.js')(root);
 console.log(files.length + ' scripts, ' + Math.round(fs.statSync(path.join(root, 'tools.html')).size / 1024) + ' KB page');

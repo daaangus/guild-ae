@@ -9,7 +9,7 @@ await Promise.all([1280,390].map(async w=>{
   const count=()=>p.evaluate(()=>{const s={};for(const b of document.querySelectorAll('#ev-srv [data-s]'))s[b.dataset.s]=(b.dataset.n||'')+(b.dataset.w||'');const a=document.getElementById('act-n');s.act=a.hidden?'':a.textContent+(a.classList.contains('due')?'due':'late');return s});
   const color=t=>p.locator('#ev-need li',{hasText:t}).evaluate(e=>e.className+'|'+getComputedStyle(e).borderLeftColor+'|'+getComputedStyle(e.querySelector('.cd')).color);
   const add=async(n,t)=>{await p.fill('#ev-manN',n);await p.fill('#ev-manT',t);await p.click('#ev-man [type=submit]');await wait()};
-  const clear=async()=>{for(const s of ['Cosmos','Altair']){await p.click(`#ev-srv [data-s=${s}]`);await wait(500);for(let i=0;i<60&&await p.locator('#ev-need [data-dk]').count();i++){await p.locator('#ev-need [data-dk]').first().click();await wait(50)}}await wait()};
+  const clear=async()=>{for(const s of ['Cosmos','Altair']){await p.click(`#ev-srv [data-s=${s}]`);await wait(500);for(let i=0;i<60&&await p.locator('#ev-need [data-dk]').count();i++){await p.locator('#ev-need [data-dk]').first().click();await wait(50);if(await p.locator('#idle-ask').count())await p.keyboard.press('Escape')}}await wait()};
   await p.click('#modes [data-mode=act]');await wait();await shot('colors-sample');
   // every item in the sample guild has the color its time calls for, and nothing else is colored
   const bad=await p.evaluate(()=>[...document.querySelectorAll('#ev-need li')].filter(l=>{const e=l.querySelector('[data-end]'),t=e?+e.dataset.end-Date.now():null,want=t==null?(/Idle/.test(l.textContent)?'late':''):t<=0?'late':t<=36e5?'due':'';return l.className!==want}).map(l=>l.className+' '+l.textContent));assert.deepEqual(bad,[]);
