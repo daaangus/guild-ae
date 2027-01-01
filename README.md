@@ -36,7 +36,7 @@ Shared Astro Empires tools for one guild. The page is static and runs on GitHub 
 - `js/display.js`: the time zone and color age settings on the Settings page. Color anything by age with `GUILD.colorTone(kind, ms)`, never with fixed limits.
 - `js/notes.js`: the version and the patch notes. **Every release adds an entry on top**; the first entry is the version the page shows. `js/about.js` shows it under the name at the top left and on the About page, where the patch notes need the `notes` permission. `db/release-1.34.sql` lets categories have it, to run before this page goes live. `test/about.js` and `test/notes.sh` check them.
 - `js/server.js`: the server buttons in the top bar are one switch for the whole page. A tool asks `GUILD.server()` and never has server buttons of its own. `build/one-server.js` puts this in the tools.
-- `js/links.js`: on a computer, opens links to the game in one shared window.
+- `js/links.js`: on a computer, opens links to the game in one shared browser tab.
 - `js/attacks.js`: the front page of the Attack planner: every attack on the picked server, as a list by stage or as a timeline. `build/attack-list.js` puts it in the tools, in place of a tab for each attack. `test/attacks.js` checks it.
 - `build/attack-names.js`: an attack without a typed name is called "Base owner - coordinates" (`GUILD.ownerName` in `js/store.js`), or the coordinates alone while no page has shown the owner. The name is never saved, so it follows the target until one is typed. `test/attack-names.js` checks it.
 - `build/keep-tabs.js`: the Target finder opens on the tab used last (list, map or threats), kept per member as `ae-tf-view`, and Execute always opens Events, or the first Execute page the member can see. `test/keep-tabs.js` checks it.
