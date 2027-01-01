@@ -19,7 +19,7 @@ for(const w of [1280,390])for(const i of [1,2,3]){
   assert.equal(await p.locator('#acct-b b').isVisible(),i<3);
   await p.click('#acct-b');assert.deepEqual((await p.getByRole('menuitem').allTextContents()).map(t=>t.replace(/\d+ waiting/,'')),['Account','Settings','Admin','Sign out']);
   await p.getByRole('menuitem',{name:/Admin/}).click();await p.waitForSelector('#mb-list .row');
-  assert.deepEqual(await rail(p),i===1?['Members','Categories','Groups','Name changes']:['Members','Name changes']);assert.equal(await p.textContent('#rail [aria-current=page]>span'),'Members');assert.equal(await p.locator('#modes [aria-current]').count(),0);
+  assert.deepEqual(await rail(p),i===1?['Members','Permissions','Data Access','Name changes']:['Members','Name changes']);assert.equal(await p.textContent('#rail [aria-current=page]>span'),'Members');assert.equal(await p.locator('#modes [aria-current]').count(),0);
   assert.deepEqual(await acts(p,'P5'),i<3?['Approve','Turn away']:[]);
   assert.deepEqual(await acts(p,'P4'),i===1?['Remove']:i===2?['Remove']:[]);
   assert.deepEqual(await acts(p,'P3'),i===1?['Remove']:[]);for(const [n,r] of [['P2','officer'],['P3','admin'],['P4','member']])assert.deepEqual(await picks(p,n),i===1?[r,'Officer','Admin','Member']:[]);assert.deepEqual(await picks(p,'P1'),[]);assert.deepEqual(await picks(p,'P5'),i===1?['member','Officer','Admin','Member']:[]);assert.deepEqual(await acts(p,'P1'),[]);

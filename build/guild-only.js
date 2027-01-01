@@ -84,13 +84,13 @@ const sleep = (edit, find) => {
   edit('tools.html', [[page.slice(a, z), ''], ['<div id="ev-mainv" style="display:grid;gap:18px">\n', '<div id="ev-mainv" style="display:grid;gap:18px">\n<div id="ev-sleep"></div>\n'], ['<p>Only you can see your tech.</p>', '<p>Only you can see your tech and sleep times.</p>'], ['<div id="mt-list"></div>', '<div id="mt-sleep"></div><div id="mt-list"></div>']]);
 };
 module.exports.sleep = root => sleep(...tools(root));
-// the Groups tab on the Admin page, and only the servers of the member's own groups everywhere in the tools
+// the Data Access tab (groups) on the Admin page, and only the servers of the member's own groups everywhere in the tools
 const groups = (edit, find, root) => {
   const MEMBERS = '{id:"members",m:"admin",n:"Members",t:"members"}';
   edit(find(MEMBERS), [[MEMBERS, MEMBERS + ',...(document.documentElement.classList.contains("owner")?[{id:"groups",m:"admin",n:"Groups",t:"groups"}]:[])'],
     ['if(!t.trim())return;const r=sortOut(t);', 'if(!t.trim())return;const no=GUILD.notMine(t);if(no){show("<p>"+esc(no)+"</p>");return}const r=sortOut(t);']]);
   edit(find('names:"names",members:"members",'), [['names:"names",members:"members",', 'names:"names",members:"members",groups:"groups",'], ['t="home";', 't="home";if(t==="groups"&&!document.documentElement.classList.contains("owner"))t="home";']]);
-  edit('tools.html', [['<div id="tab-members" class="tool" hidden>', '<div id="tab-groups" class="tool" hidden>\n<header><h1>Groups</h1></header>\n<main><div id="gr-list"><p>Loading\u2026</p></div><p id="gr-msg" role="status"></p></main>\n</div>\n<div id="tab-members" class="tool" hidden>'],
+  edit('tools.html', [['<div id="tab-members" class="tool" hidden>', '<div id="tab-groups" class="tool" hidden>\n<header><h1>Data Access</h1></header>\n<main><div id="gr-list"><p>Loading\u2026</p></div><p id="gr-msg" role="status"></p></main>\n</div>\n<div id="tab-members" class="tool" hidden>'],
     ['<script src="js/members.js"></script>', '<script src="js/members.js"></script>\n<script src="js/groups.js"></script>']]);
   { const H = 'Where things stand on both servers. The server buttons above pick which galaxy map shows.', f = fs.readFileSync(path.join(root, 'tools.html'), 'utf8').includes(H) ? 'tools.html' : find(H); edit(f, [[H, 'Where things stand on your servers.']]); }
   // every tool keeps its own list of servers and falls back to Cosmos: use the member's list and its first server instead
@@ -172,11 +172,11 @@ const flags = (edit, find) => {
   edit('tools.html', [['<section class="panel" style="margin-top:18px">\n<h2>Changes so far ', '<section class="panel" id="nf-box" style="margin-top:18px"></section>\n<section class="panel" style="margin-top:18px">\n<h2>Changes so far '],
     ['<script src="js/links.js"></script>', '<script src="js/nameflags.js"></script>\n<script src="js/links.js"></script>']]);
 };
-// the Categories tab, and every page, button and paste only for those whose category opens it (GUILD.can and GUILD.canTab in js/store.js)
+// the Permissions tab (categories), and every page, button and paste only for those whose category opens it (GUILD.can and GUILD.canTab in js/store.js)
 const cats = (edit, find) => {
   const GROUPS = '...(document.documentElement.classList.contains("owner")?[{id:"groups",m:"admin",n:"Groups",t:"groups"}]:[])';
   const all = 'Object.entries(DEST).map(([k,d])=>', BR = 'br:{n:"Battle History and Invasion report",send:t=>{const a=$("tech-rep");a.value=t;a.dispatchEvent(new Event("paste"));const b=$("inv-paste");b.value=t;$("inv-pasteGo").click()},msg:["tech-saved","inv-pasteMsg"],open:"tech",also:"inv"}';
-  edit(find(GROUPS), [[GROUPS, '{id:"cats",m:"admin",n:"Categories",t:"cats"},{id:"groups",m:"admin",n:"Groups",t:"groups"}'],
+  edit(find(GROUPS), [[GROUPS, '{id:"cats",m:"admin",n:"Permissions",t:"cats"},{id:"groups",m:"admin",n:"Data Access",t:"groups"}'],
     ['ITEMS.filter(x=>x.m===m&&!x.hide)', 'ITEMS.filter(x=>x.m===m&&!x.hide&&GUILD.canTab(x.t))'],
     ['go(byId(last[m])&&byId(last[m]).m===m?byId(last[m]):ITEMS.find(x=>x.m===m))', 'const ok=x=>x&&x.m===m&&GUILD.canTab(x.t);go(ok(byId(last[m]))?byId(last[m]):ITEMS.find(ok))'],
     ['if(!it||!window.AEN)return;document', 'if(!it||!window.AEN||!GUILD.canTab(it.t))return;document'],
@@ -190,7 +190,7 @@ const cats = (edit, find) => {
   ]);
   const GATE = 'if((t==="names"||t==="members")&&!document.documentElement.classList.contains("lead"))t="home";if(t==="groups"&&!document.documentElement.classList.contains("owner"))t="home";';
   edit(find(GATE), [[GATE, 'if(!GUILD.canTab(t))t=GUILD.firstTab();'], ['groups:"groups",', 'groups:"groups",cats:"categories",']]);
-  edit('tools.html', [['<div id="tab-groups" class="tool" hidden>', '<div id="tab-cats" class="tool" hidden>\n<header><h1>Categories</h1></header>\n<main><div id="ct-list"><p>Loading\u2026</p></div><p id="ct-msg" role="status"></p></main>\n</div>\n<div id="tab-groups" class="tool" hidden>'],
+  edit('tools.html', [['<div id="tab-groups" class="tool" hidden>', '<div id="tab-cats" class="tool" hidden>\n<header><h1>Permissions</h1></header>\n<main><div id="ct-list"><p>Loading\u2026</p></div><p id="ct-msg" role="status"></p></main>\n</div>\n<div id="tab-groups" class="tool" hidden>'],
     ['<script src="js/groups.js"></script>', '<script src="js/groups.js"></script>\n<script src="js/categories.js"></script>']]);
 };
 // The Invasion report draws itself empty, stamped with the current time, before the saved one arrives, and then took the saved one for older: a reload lost it.

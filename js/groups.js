@@ -1,4 +1,4 @@
-// The Groups tab of the Admin page, for the owner and whoever may manage groups (only those for servers they see themselves): which people see which server. The database checks the same rules.
+// The Data Access tab (groups) of the Admin page, for the owner and whoever may manage groups (only those for servers they see themselves): which people see which server. The database checks the same rules.
 (() => {
   const el = (tag, text, cls, props) => { const e = Object.assign(document.createElement(tag), props); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
   const btn = (text, cls, onclick) => el('button', text, cls, { type: 'button', onclick });

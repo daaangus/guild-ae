@@ -12,7 +12,7 @@ const run=async(br,w)=>{const p=await br.newPage({viewport:{width:w,height:900}}
   const paste=async t=>{await p.fill('#gpaste',t);await p.locator('#gpaste').dispatchEvent('paste');await p.waitForTimeout(900);return p.innerText('#gpp')};
   await p.goto('http://localhost:8200/');await p.waitForSelector('#acct-b');assert.equal(await open(),EVERY.join());
   // the Categories tab
-  await hash('categories');await p.waitForSelector('.ct-can');assert.deepEqual(await rail(),['Members','Categories','Groups','Name changes']);assert.equal(await card('Member').getByRole('button',{name:'Delete'}).count(),0);await fits();await shot('cats');
+  await hash('categories');await p.waitForSelector('.ct-can');assert.deepEqual(await rail(),['Members','Permissions','Data Access','Name changes']);assert.equal(await card('Member').getByRole('button',{name:'Delete'}).count(),0);await fits();await shot('cats');
   await card('Invasion only').getByRole('button',{name:'Delete'}).click();await p.getByText('Move 1 person to another category').waitFor();
   await p.click('.gr-new');await p.click('.gr-form .go');assert(/name/.test(await p.innerText('.gr-bad')));await p.fill('.gr-form [type=text]','Recruiters');await p.click('.gr-form .go');assert(/Tick/.test(await p.innerText('.gr-bad')));
   await p.check('[value=approve]');assert(await p.isChecked('[value=members]'));assert(await p.isDisabled('[value=members]'));await p.uncheck('[value=approve]');assert(!await p.isChecked('[value=members]'));

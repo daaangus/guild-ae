@@ -1,4 +1,4 @@
-// The Categories tab of the Admin page, for the owner: what each kind of member can do. The database checks the same rules.
+// The Permissions tab (categories) of the Admin page, for the owner: what each kind of member can do. The database checks the same rules.
 (() => {
   const el = (tag, text, cls, props) => { const e = Object.assign(document.createElement(tag), props); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
   const btn = (text, cls, onclick) => el('button', text, cls, { type: 'button', onclick });
