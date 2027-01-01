@@ -1,4 +1,4 @@
-/* your own tech: the second page of the first visit, and the Account page */
+/* your own tech: the second page of the first visit, and the Settings page */
 .mt-in{width:100%;box-sizing:border-box;min-height:64px;padding:12px;border-radius:10px;border:1px solid var(--sky);background:#071c33;color:var(--ink);font:16px/1.4 "Hanken Grotesk",system-ui,sans-serif;resize:none}
 .mt-in::placeholder{color:var(--mute);opacity:1}
 #gtech{width:min(520px,100%);display:grid;gap:6px;margin:auto;padding:28px;background:var(--card);border-radius:14px}
@@ -12,18 +12,17 @@
 #gtech button{min-height:48px}
 #gtech button[type=submit]{background:var(--sky);border-color:var(--sky);color:#06223d}
 #gtech button:disabled{opacity:.5;cursor:default}
-:is(#tab-me,#tab-set) :is(header,main){max-width:1240px;margin:0 auto;padding:24px 18px}
-:is(#tab-me,#tab-set) main{padding-top:0}
-:is(#tab-me,#tab-set) h1{font-weight:300;font-size:clamp(32px,6vw,52px);line-height:1.05;margin:0}
-:is(#tab-me,#tab-set) header p{margin:8px 0 0}
+#tab-me :is(header,main){max-width:1240px;margin:0 auto;padding:24px 18px}
+#tab-me main{padding-top:0}
+#tab-me h1{font-weight:300;font-size:clamp(32px,6vw,52px);line-height:1.05;margin:0}
+#tab-me header p{margin:8px 0 0}
 #mt-msg{margin:0 0 12px}#mt-msg:empty{display:none}
-/* every setting on a line of its own, in two groups */
-:is(#tab-me,#tab-set) main>*{max-width:760px}
-#mt-set{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+/* every setting on a line of its own, in groups */
+#tab-me main>*{max-width:760px}
 :is(.mt-group,#mt-list){display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
 .mt-group+.mt-group{margin-top:40px}
 .mt-group>h2{margin:0;font-size:30px;font-weight:300;line-height:1.2}.mt-group>h2:focus{outline:none}
-/* their tabs: indented under Account in the side list, and after it where the list is a row */
+/* their tabs: indented under Settings in the side list, and after it where the list is a row */
 #rail a.kid[aria-current=true]{color:var(--sky);background:var(--band)}
 @media(max-width:1179px){#rail a.kid{font-size:14px}#rail a[data-i=me]+.kid{position:relative;margin-left:16px}#rail a[data-i=me]+.kid::before{content:"";position:absolute;left:-11px;top:10px;bottom:10px;width:1px;background:var(--line)}}
 .mt-card .mt-line{display:flex;align-items:center;gap:12px;margin:0;padding:8px 0;border-top:1px solid var(--line);font-size:16px}
@@ -52,7 +51,7 @@
 .mt-card button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--sky);font:600 15px "Hanken Grotesk",system-ui,sans-serif;cursor:pointer}
 :is(#gtech,.mt-card) :is(button,textarea,input):focus-visible{outline:2px solid var(--sky);outline-offset:2px}
 @media(max-width:480px){#gtech{padding:20px 16px}}
-@media(max-width:700px){:is(#tab-me,#tab-set) h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}:is(#tab-me,#tab-set) header{padding:8px 16px 0}:is(#tab-me,#tab-set) main{padding:12px 16px 20px}}
+@media(max-width:700px){#tab-me h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#tab-me header{padding:8px 16px 0}#tab-me main{padding:12px 16px 20px}}
 .mt-tech td:nth-child(2){padding-block:3px}
 .mt-tech td input{box-sizing:border-box;width:64px;min-height:44px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:#071c33;color:var(--ink);font:700 16px "Hanken Grotesk",system-ui,sans-serif;text-align:right;font-variant-numeric:tabular-nums}
 .mt-tech td input::placeholder{color:var(--mute);opacity:1}
@@ -60,7 +59,7 @@
 .pp-ask{padding:12px 14px;border:1px solid var(--pink);border-radius:10px}
 /* a plan's wide tables scroll inside their card on a phone */
 #ev-pp .scroll{overflow-x:auto}
-/* sleep times on the Account page, and the box with them at the top of Events */
+/* sleep times on the Settings page, and the box with them at the top of Events */
 #mt-sleep .mt-row{margin:8px 0 0}
 #mt-sleep input{box-sizing:border-box;width:150px;height:48px;margin-left:auto;padding:0 12px;border-radius:10px;border:1px solid var(--sky);background:#071c33;color:var(--ink);font:16px "Hanken Grotesk",system-ui,sans-serif}
 #mt-sleep input::placeholder{color:var(--mute);opacity:1}
@@ -76,7 +75,7 @@
 #tab-ev input.no{color:var(--mute)}
 #tab-ev input.no::-webkit-datetime-edit-year-field,#tab-ev input.no::-webkit-datetime-edit-month-field,#tab-ev input.no::-webkit-datetime-edit-day-field,#tab-ev input.no::-webkit-datetime-edit-hour-field,#tab-ev input.no::-webkit-datetime-edit-minute-field,#tab-ev input.no::-webkit-datetime-edit-second-field,#tab-ev input.no::-webkit-datetime-edit-ampm-field{color:var(--mute)}
 #tab-ev .unset{display:none}#tab-ev label:has(.no) .unset{display:inline;color:var(--pink)}
-/* time zone and color ages on the Account page */
+/* time zone and color ages on the Settings page */
 :is(#mt-zoneb,#mt-colors) .mt-ok{margin:10px 0 0;color:var(--ink)}:is(#mt-zoneb,#mt-colors) .mt-ok:empty{display:none}:is(#mt-zoneb,#mt-colors) .bad{color:var(--pink)}
 :is(#mt-zoneb,#mt-colors) input.bad{border-color:var(--pink);color:var(--ink)}
 .mt-hits{display:grid;gap:6px}.mt-hits:not(:empty){margin-bottom:10px}

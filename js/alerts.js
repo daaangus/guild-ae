@@ -63,7 +63,7 @@
   };
 
   // ---- the card
-  const tab = document.getElementById('tab-set'), box = document.getElementById('mt-alerts'); let devices = null, here = '', busy = false, said = ['', false], run = 0, next = ''; // next: what gets the focus when the card is drawn again
+  const tab = document.getElementById('tab-me'), box = document.getElementById('mt-alerts'); let devices = null, here = '', busy = false, said = ['', false], run = 0, next = ''; // next: what gets the focus when the card is drawn again
   const say = (t, bad) => { said = [t, !!bad]; const p = box.querySelector('[role=status]'); if (p) { p.textContent = t; p.classList.toggle('bad', !!bad); } };
   const why = e => e.say || (e.refused ? 'The guild database didn\u2019t accept that: ' + e.message : 'That didn\u2019t work. Check your connection and try again.');
   // one thing at a time; the card is drawn again after it
@@ -73,7 +73,7 @@
   const when = l => { const a = l.filter(n => n).map(String), s = a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0]; return (a.length ? s + (s === '1' ? ' minute' : ' minutes') + ' before' : '') + (a.length < l.length ? (a.length ? ', and ' : '') + 'when the time is up' : '') + '.'; };
   function draw() {
     const p = prefs(), no = phone.no(), mine = devices && devices.find(d => d.endpoint === here), c = el('section', '', { className: 'mt-card' }), focus = next || (box.contains(document.activeElement) && document.activeElement.id); next = '';
-    c.append(el('h3', 'Alerts'), el('p', 'A notification for every timer on Events before it runs out, even when this page is closed. It can come up to a minute late, and only you get yours.'));
+    c.append(el('h3', 'Notifications'), el('p', 'A notification for every timer on Events before it runs out, even when this page is closed. It can come up to a minute late, and only you get yours.'));
     const [main, sw] = tick('al-on', p.on, 'Send me alerts', !p.on ? 'Off on every device' : devices && !devices.length ? 'On, but no device gets them yet' : 'On for all your devices listed below', true);
     // turning alerts on also adds this device, so one tap is enough
     sw.onchange = () => { const on = sw.checked; act(async () => { if (on && !no && !mine) await join(); await save({ ...p, on }); return !on ? 'Alerts are off.' : no && !(devices || []).length ? 'Alerts are on, but none of your devices gets them yet.' : 'Alerts are on.'; }, on ? 'Turning alerts on\u2026' : 'Turning alerts off\u2026'); };
@@ -116,7 +116,7 @@
     }
     c.append(f); box.replaceChildren(c); if (focus && document.getElementById(focus)) document.getElementById(focus).focus({ preventScroll: true });
   }
-  async function load() { const mine = ++run; let d = null; try { d = await check(); const s = await phone.sub(); here = s ? s.endpoint : ''; } catch (e) { console.error(e); } if (mine !== run || busy) return; devices = d; draw(); askHere(); }
+  async function load() { const mine = ++run; let d = null; try { d = await check(); const s = await phone.sub(); here = s ? s.endpoint : ''; } catch (e) { console.error(e); } if (mine !== run || busy) return; devices = d; draw(); G.holdSetting(); askHere(); }
   // sends one now and waits to hear what became of it
   async function test() {
     await G.push.test();
