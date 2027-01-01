@@ -9,15 +9,15 @@ const letter=p=>p.textContent('#acct-b span'),items=p=>p.getByRole('menuitem').a
 const open=async(i,w,h=850)=>{const c=await br.newContext({viewport:{width:w,height:h}}),p=await c.newPage();p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));
   const exp=Math.floor(Date.now()/1e3)+9e4,s={access_token:[b({alg:'HS256',typ:'JWT'}),b({sub:u(i),exp}),'x'].join('.'),refresh_token:'r',expires_at:exp,expires_in:9e4,token_type:'bearer',user:{id:u(i)}};
   await c.addInitScript(v=>{if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('sb-localhost-auth-token',v)}},JSON.stringify(s));
-  sql(`delete from private_records where id in('targets','techasked') and user_id='${u(i)}'`);await p.goto(URL0+'tools.html');
-  const N=n=>p.locator('#gname .names-row input').nth(n);await N(0).fill('[ABC] orion '+i);await p.click('.names-add');await N(1).fill('Vega '+i);await p.click('#gname button[type=submit]');await p.click('#gtech button[type=button]');await up(p);return p};
+  sql(`delete from private_records where id in('targets','techasked','tour') and user_id='${u(i)}'`);await p.goto(URL0+'tools.html');
+  const N=n=>p.locator('#gname .names-row input').nth(n);await N(0).fill('[ABC] orion '+i);await p.click('.names-add');await N(1).fill('Vega '+i);await p.click('#gname button[type=submit]');await p.click('#gtech button[type=button]');await up(p);await p.locator('#tour').getByRole('button',{name:'Skip tour'}).click();return p};
 const corner=async(p,w)=>{const r=await p.locator('#acct-b').boundingBox();assert(r.x+r.width<=w&&r.x+r.width>w-40-Math.max(0,(w-1600)/2)&&r.y<30,`not in the corner at ${w}: ${JSON.stringify(r)}`);assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'page scrolls sideways')};
 for(const [w,i] of [[1440,2],[390,3],[320,3],[768,2],[1024,2]]){
   const p=await open(i,w,w<700?740:850);
   await p.screenshot({path:`/tmp/shots/acct-${w}.png`});assert.equal(await letter(p),'O');await corner(p,w);
   for(const h of ['events','player-profiles','scouts','target-finder','tech-reader','trade-routes','home']){await p.evaluate(h=>{location.hash=h},h);await p.waitForTimeout(120);await p.evaluate(()=>scrollTo(0,600));await corner(p,w);
     const hit=await p.evaluate(()=>{const r=document.getElementById('acct-b').getBoundingClientRect();return !!document.elementFromPoint(r.x+r.width/2,r.y+r.height/2).closest('#acct-b')});assert(hit,'covered on '+h)}
-  await p.click('#acct-b');assert.deepEqual((await items(p)).map(t=>t.replace(/\d+ waiting/,'')),['Settings',...(i===2?['Admin']:[]),'Sign out']);
+  await p.click('#acct-b');assert.deepEqual((await items(p)).map(t=>t.replace(/\d+ waiting|v[\d.]+$/,'')),['Settings',...(i===2?['Admin']:[]),'About','Sign out']);
   const m=await p.locator('#acct-m').boundingBox();assert(m.x>=0&&m.x+m.width<=w);await p.screenshot({path:`/tmp/shots/menu-${w}.png`});
   await p.keyboard.press('ArrowUp');assert.equal(await p.evaluate(()=>document.activeElement.textContent),'Sign out');await p.keyboard.press('Escape');assert(!await p.isVisible('#acct-m'));assert.equal(await p.evaluate(()=>document.activeElement.id),'acct-b');
   await p.click('#acct-b');await p.mouse.click(5,400);assert(!await p.isVisible('#acct-m'));

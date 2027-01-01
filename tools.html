@@ -22,11 +22,14 @@
 <link rel="stylesheet" href="css/attacks.css">
 <link rel="stylesheet" href="css/history.css">
 <link rel="stylesheet" href="css/costs.css">
+<link rel="stylesheet" href="css/tour.css">
+<link rel="stylesheet" href="css/about.css">
+<link rel="stylesheet" href="css/paste-help.css">
 </head>
 <body class="starting">
 <div id="gload" role="status"><p>Loading guild data…</p></div>
 <div class="appbar"><div class="in">
-<span class="brand">Guild AE</span>
+<div id="bname"><span class="brand">Guild AE</span><a id="ver" href="#about"></a></div>
 <nav id="modes" aria-label="Modes"><button type="button" data-mode="home">Home</button><button type="button" data-mode="scout">Scout</button><button type="button" data-mode="plan">Plan</button><button type="button" data-mode="act">Execute<span class="mb" id="act-n" hidden></span></button></nav>
 <nav class="apptabs" aria-label="Tools">
 <a href="#events" data-t="ev">Events</a>
@@ -37,7 +40,7 @@
 <a href="#trade-routes" data-t="trade">Trade routes</a>
 </nav>
 <div id="srvbar"><div data-for="ev" id="ev-srv" role="group" aria-label="Server" hidden></div><div data-for="blob" id="bl-srv" role="group" aria-label="Server" hidden></div><div data-for="tf" id="tf-srv" role="group" aria-label="Server" hidden></div><div data-for="tech" id="tech-srv" role="group" aria-label="Server" hidden></div><div data-for="prof" id="pp-srv" role="group" aria-label="Server" hidden></div><div data-for="home" id="hm-srv" role="group" aria-label="Server" hidden></div><div data-for="tz" id="cert-srv" role="group" aria-label="Server" hidden></div><div data-for="inv" id="inv-srv" role="group" aria-label="Server" hidden></div></div>
-<div id="gtools"><div id="gshot" role="button" tabindex="0" title="Drop a screenshot here, or press to choose one" aria-label="Drop a screenshot here, or press to choose one">Drop a screenshot</div><input id="gshotF" type="file" accept="image/*" multiple hidden><div id="gbox"><textarea id="gpaste" rows="1" spellcheck="false" placeholder="Paste anything" aria-label="Paste anything"></textarea><div id="gpp" role="status" hidden></div></div></div>
+<div id="gtools"><div id="gshot" role="button" tabindex="0" title="Drop a screenshot here, or press to choose one" aria-label="Drop a screenshot here, or press to choose one">Drop a screenshot</div><input id="gshotF" type="file" accept="image/*" multiple hidden><div id="gbox"><textarea id="gpaste" rows="1" spellcheck="false" placeholder="Paste anything" aria-label="Paste anything"></textarea><button type="button" id="ph-b" aria-label="Paste help" title="Paste help" aria-expanded="false" aria-controls="ph"><i aria-hidden="true">?</i><span>Paste help</span></button><div id="ph" role="dialog" aria-labelledby="ph-h" tabindex="-1" hidden></div><div id="gpp" role="status" hidden></div></div></div>
 </div>
 <div id="ptabs" class="stabs" hidden><nav aria-label="Player Profiling">
 <a href="#player-profiles" data-t="prof">Player Profiles</a>
@@ -293,7 +296,7 @@
 </main>
 </div>
 <div id="tab-me" class="tool" hidden>
-<header><h1>Settings</h1><p id="mt-who"></p><p>Only you can see your tech and settings.</p></header>
+<header><h1>Settings</h1><p id="mt-who"></p><p>Only you can see your tech and settings.</p><button type="button" id="tour-again" hidden>Show the quick tour</button></header>
 <main><p id="mt-msg" role="status"></p><section id="mt-push" class="mt-group" aria-labelledby="mt-push-h"><h2 id="mt-push-h" tabindex="-1">Alerts</h2><div id="mt-alerts"></div></section><section id="mt-time" class="mt-group" aria-labelledby="mt-time-h"><h2 id="mt-time-h" tabindex="-1">Time</h2><div id="mt-sleep"></div><div id="mt-zoneb"></div><div id="mt-colors"></div></section><section id="mt-account" class="mt-group" aria-labelledby="mt-account-h"><h2 id="mt-account-h" tabindex="-1">Account</h2><div id="mt-list"></div></section></main>
 </div>
 <div id="tab-cats" class="tool" hidden>
@@ -303,6 +306,10 @@
 <div id="tab-groups" class="tool" hidden>
 <header><h1>Data Access</h1></header>
 <main><div id="gr-list"><p>Loading…</p></div><p id="gr-msg" role="status"></p></main>
+</div>
+<div id="tab-about" class="tool" hidden>
+<header><h1>About</h1><p id="ab-by">Built by daangus</p><p id="ab-v"></p><p id="ab-d" hidden>Shared Astro Empires tools for the guild. What you paste here helps everyone find targets, plan attacks and keep track of timers.</p></header>
+<main><div id="ab-notes" hidden></div></main>
 </div>
 <div id="tab-blob" class="tool" hidden>
 <header><h1>Blobwatch</h1></header>
@@ -401,12 +408,12 @@
 <main>
 <div class="evbar"><div class="evpaste"><textarea id="ev-in" rows="1" spellcheck="false" aria-label="Paste a game page"></textarea><div class="msg" id="ev-msg" aria-live="polite"></div></div></div>
 <div id="ev-mainv" style="display:grid;gap:18px">
-<div id="ev-sleep"></div>
 <div class="evcols">
 <section class="evneed"><h2 id="ev-needH">Needs you</h2><ul class="need" id="ev-need"></ul></section>
 <section class="evup"><div class="uphead"><h2 id="ev-upH">Coming up</h2><div class="seg mini" id="ev-filt" role="group" aria-label="Show"><button type="button" data-f="all">All</button><button type="button" data-f="fleet">Fleets</button><button type="button" data-f="con">Construction</button><button type="button" data-f="prod">Production</button><button type="button" data-f="res">Research</button><button type="button" data-f="atk">Attacks</button><button type="button" data-f="watch">Care about</button></div></div>
 <div class="tbl"><div class="rowh" aria-hidden="true"><span>In</span><span>What</span><span>Ends</span><span></span><span></span></div><div class="rows" id="ev-rows"></div></div>
 <div class="disbar" id="ev-disbar" hidden></div>
+<div id="ev-sleep"></div>
 </section>
 </div>
 <section class="panel" id="ev-shotP">
@@ -536,6 +543,10 @@
 <script src="js/attacks.js"></script>
 <script src="js/history.js"></script>
 <script src="js/gates.js"></script>
+<script src="js/tour.js"></script>
+<script src="js/notes.js"></script>
+<script src="js/about.js"></script>
+<script src="js/paste-help.js"></script>
 <script src="js/open.js" data-sleep="03.js 04.js" data-files="01.js 02.js 03.js 04.js 05.js 06.js 07.js 08.js 09.js 10.js 11.js 12.js 13.js 14.js 15.js 16.js 17.js"></script>
 </body>
 </html>

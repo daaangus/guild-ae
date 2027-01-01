@@ -105,5 +105,8 @@ require('./invasion-costs.js')(root);
 require('./attack-names.js')(root);
 require('./keep-tabs.js')(root);
 require('./sleep-access.js')(root);
+require('./tour.js')(root);
+require('./about.js')(root);
+require('./paste-help.js')(root);
 require('./guild-only.js').blobs(root);
 console.log(files.length + ' scripts, ' + Math.round(fs.statSync(path.join(root, 'tools.html')).size / 1024) + ' KB page');

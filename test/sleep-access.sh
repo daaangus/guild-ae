@@ -38,7 +38,8 @@ t 1 ok "select save_category('admin','Admin','{tools,invasion,members,names,dele
 t 1 ok "select save_category('admin','Admin','{tools,invasion,members,names,delete,assign,reset,approve,sleep}')"; t 6 3 "$N"; t 6 2 "$H"; t 6 no "select set_role('$(u 4)','$T')"; t 6 "{admin}" "select sleep_categories()"
 # taking it away counts at once, and a page that doesn't know it takes it away too
 t 1 ok "select save_category('$T','Trusted','{tools,invasion}')"; shut 3; t 1 ok "select save_category('admin','Admin','{tools,invasion,members,names,delete}')"; t 6 0 "$N"; t 1 ok "select drop_category(null)"
-# the whole setup gives the same as the move
+# the whole setup gives the same as the move, once the later releases are in too
+for r in 1.31 1.34; do $P -f db/release-$r.sql >/dev/null 2>&1; check ok $? "" release-$r.sql; done
 psql -qAtX -d postgres -c "drop database if exists ${DB}2" -c "create database ${DB}2"; Q="psql -qAtX -v ON_ERROR_STOP=1 -d ${DB}2"; sed '/^create role/d' test/fake-supabase.sql | $Q -f - ; $Q -f db/setup.sql >/dev/null; check ok $? "" setup.sql; $Q -f db/setup.sql >/dev/null; check ok $? "" "setup.sql again"
 S="select md5(string_agg(x,'' order by x)) from (select pg_get_functiondef(oid) x from pg_proc where pronamespace='public'::regnamespace union all select tablename||policyname||coalesce(qual,'')||coalesce(with_check,'') from pg_policies) y"; is "$S" "$($Q -c "$S")"
 echo "passed $pass, failed $bad"; [ $bad = 0 ]

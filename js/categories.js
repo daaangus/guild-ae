@@ -8,6 +8,7 @@
       ['tools', 'Guild tools', 'See and add guild data: Home, Scout, Plan and Events'],
       ['invasion', 'Invasion report', 'Their own reports. Works without the guild tools'],
       ['sleep', 'Sleep data', 'When other players are likely asleep. Anyone without it sees no sign of it, and only you can put people in a category that has it', 'tools'],
+      ['notes', 'Patch notes', 'What changed in each version, on the About page'],
     ]],
     ['Admin permissions', [
       ['members', 'See the member list', 'Everyone\u2019s name, category and groups'],

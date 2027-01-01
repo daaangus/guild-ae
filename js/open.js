@@ -28,8 +28,9 @@
     for (const f of list.split(' ')) if (!no.includes(f)) await load(f);
     delete document.readyState; document.dispatchEvent(new Event('DOMContentLoaded'));
     if (window.AEN && AEN.tab === 'home') AEN.show('home', true);
-    account(r);
+    window.GUILD.aboutPage(); account(r);
     document.body.classList.remove('starting'); box.remove();
+    window.GUILD.tourReady();
   }
   // the account button at the top right. Its letter follows the server in view.
   function account(r) {
@@ -42,6 +43,7 @@
       who: r.me.name, signin: r.me.signin, role: r.me.role, title: G.title(r.me), waiting: r.waiting, names, server,
       out: async sure => { if (!await G.leave() && !sure) return false; location.href = './#out'; },
       settings: () => AEMODE.go(AEMODE.byId('me')), admin: G.adminTab() ? () => AEMODE.go(AEMODE.byId(G.adminTab())) : null,
+      about: () => AEMODE.go(AEMODE.byId('about')),
     }, draw = G.account(host, o);
     // new names need a reload, because the open Target finder holds its own copy of them, and so does a new time zone
     const again = async () => { await G.leave(); location.reload(); };
@@ -103,7 +105,7 @@
     f.onsubmit = async e => {
       e.preventDefault(); let names; try { names = list.read(); } catch (x) { msg.textContent = x.message; return; }
       go.disabled = true; go.textContent = 'Saving…'; msg.textContent = '';
-      try { await window.GUILD.setNames(names); box.classList.remove('form'); box.replaceChildren(el('p', 'Opening the tools…')); done(); } catch (x) {
+      try { window.GUILD.tourDue(); await window.GUILD.setNames(names); box.classList.remove('form'); box.replaceChildren(el('p', 'Opening the tools…')); done(); } catch (x) {
         console.error(x); go.disabled = false; go.textContent = 'Save and continue'; msg.textContent = 'Your name wasn\u2019t saved. Check your connection and try again.';
       }
     };
