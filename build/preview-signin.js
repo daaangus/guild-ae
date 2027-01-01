@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path'), root = path.join(__dirname, '.
 if (out.startsWith(root)) throw new Error('Choose a folder outside the repository, so the preview can never be published as the real page.');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8'), put = (f, t) => { fs.mkdirSync(path.dirname(path.join(out, f)), { recursive: true }); fs.writeFileSync(path.join(out, f), t); };
 const swap = (t, a, b) => { if (t.split(a).length !== 2) throw new Error('the page changed: check build/preview-signin.js for ' + a); return t.replace(a, () => b); };
-let h = read('index.html');
+let h = read('index.html').replace(/<link rel="(manifest|icon|apple-touch-icon)"[^>]*>\n/g, '');
 h = swap(h, '<title>Guild AE</title>', '<title>PREVIEW Guild AE sign-in</title>\n<meta name="claude:search" content="A preview of the Guild AE sign-in page for the browser game Astro Empires, with a made-up guild and sample data. Sign in or create an account with a made-up username and password, then switch to the owner view to approve it. Dark navy page with a bright yellow preview banner.">');
 h = swap(h, '</head>', `<link rel="stylesheet" href="css/members.css">
 <style>#pvw{position:sticky;top:0;min-height:44px;z-index:1000;display:flex;align-items:center;justify-content:center;gap:12px;padding:4px 10px;background:#ffd84a;color:#101418;font:700 14px/1.2 system-ui,sans-serif;text-align:center}#pvw button{flex:none;min-height:36px;padding:0 10px;border:1px solid #101418;border-radius:8px;background:none;color:inherit;font:inherit}.bar{top:44px}.try{max-width:560px;margin:0 auto 24px;color:var(--mute)}#pv-own{max-width:1240px;margin:0 auto;padding:24px 18px}</style>

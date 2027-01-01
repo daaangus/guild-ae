@@ -83,6 +83,8 @@
   });
   // signing out also clears the guild data kept in this browser
   const leave = async () => {
+    // and stops this member's alerts on this device
+    try { const r = await navigator.serviceWorker.getRegistration(), s = r && await r.pushManager.getSubscription(); if (s) await s.unsubscribe(); } catch (e) { /* no alerts here */ }
     await sb.auth.signOut({ scope: 'local' });
     for (const k of Object.keys(localStorage)) if (/^(ae-|cosmos-tz-|guild-)/.test(k)) localStorage.removeItem(k);
     await new Promise(r => { try { const q = indexedDB.deleteDatabase('guild-ae'); q.onsuccess = q.onerror = q.onblocked = r; } catch (e) { r(); } });
