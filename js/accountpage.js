@@ -1,4 +1,4 @@
-// The Account page, every setting on a line of its own, in two groups with shortcut tabs that jump to them. Time: sleep times, time zone and the ages for colors (js/display.js). Server: player name, guild and tech, one server below the other.
+// The Account page, every setting on a line of its own, in two groups, each with a tab under Account that jumps to it. Time: sleep times, time zone and the ages for colors (js/display.js). Server: player name, guild and tech, one server below the other.
 // the small box a tool shows with the times it uses, or that they aren't set; its link opens this page at the times
 window.GUILD.clock = t => new Date(2000, 0, 1, ...t.split(':')).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 window.GUILD.sleepBox = (box, bed, wake) => {
@@ -149,17 +149,16 @@ window.GUILD.accountPage = o => {
     const n = name(s), p = part[s]; p.h.replaceChildren(s, el('span', n ? ' ' + n : ' No account yet'));
     p.box.replaceChildren(p.h, p.msg, nameCard(s), ...(n ? [guildCard(s)] : []), ...(n || G.tech(s) ? [techCard(s)] : []));
   }
-  // The shortcut tabs stay under the top bar, whose height depends on the screen, and mark the group in view.
-  const tabs = $('mt-tabs'), jumps = [...tabs.children], bar = document.querySelector('.appbar'), mark = id => { for (const b of jumps) if (b.dataset.to === id) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); };
-  const spy = () => { if (tab.hidden) return; const d = document.documentElement, line = tabs.getBoundingClientRect().bottom + 40, end = scrollY > 0 && scrollY + innerHeight >= d.scrollHeight - 2; mark(end || $('mt-server').getBoundingClientRect().top <= line ? 'mt-server' : 'mt-time'); };
-  const under = () => document.documentElement.style.setProperty('--mt-top', (parseFloat(getComputedStyle(bar).top) || 0) + bar.offsetHeight + 'px');
-  for (const b of jumps) b.onclick = () => { const g = $(b.dataset.to); g.scrollIntoView({ block: 'start' }); g.querySelector('h2').focus({ preventScroll: true }); requestAnimationFrame(() => mark(b.dataset.to)); };
-  new ResizeObserver(under).observe(bar); under(); addEventListener('scroll', spy, { passive: true }); mark('mt-time');
+  // Time and Server under Account, in the list of tools, jump to their group (js/tools/16.js); the one in view is marked there.
+  const rail = $('rail'), groups = ['mt-time', 'mt-server'], mark = id => { G.settingsAt = id; for (const g of groups) { const a = rail.querySelector('[data-i="' + g.replace('mt', 'me') + '"]'); if (!a) continue; if (g === id) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); } };
+  const spy = () => { if (tab.hidden) return; const d = document.documentElement, line = (parseFloat(getComputedStyle(d).scrollPaddingTop) || 0) + 40, end = scrollY > 0 && scrollY + innerHeight >= d.scrollHeight - 2; mark(end || $('mt-server').getBoundingClientRect().top <= line ? 'mt-server' : 'mt-time'); };
+  rail.addEventListener('click', e => { const a = e.target.closest('[data-i^="me-"]'), id = a && a.dataset.i.replace('me', 'mt'); if (id) requestAnimationFrame(() => requestAnimationFrame(() => { $(id + '-h').focus({ preventScroll: true }); mark(id); })); });
+  addEventListener('scroll', spy, { passive: true }); mark('mt-time');
   const shown = () => { if (!kept) hush(); kept = false; $('mt-sleep').replaceChildren(sleepCard()); showZone(); showColors(); G.servers.forEach(draw); spy(); if (G.toSleep) showSleep(); };
   $('mt-who').textContent = (HOW[o.signin] || 'Discord') + ': ' + o.who + ', ' + o.role;
   new MutationObserver(() => { if (!tab.hidden) shown(); }).observe(tab, { attributes: true, attributeFilter: ['hidden'] });
   try { const v = JSON.parse(sessionStorage.getItem('guild-said') || 'null'); sessionStorage.removeItem('guild-said'); if (v) { Object.assign(draft, v[2]); Object.assign(levels, v[3]); Object.assign(night, v[4]); Object.assign(colors, v[5]); Object.assign(guilds, v[6]); if (v[0] === 'zone') zoneSaid = v[1]; else tell(v[0], v[1]); kept = true; } } catch (e) { /* no message */ }
   // without the guild tools only the time zone means anything
-  if (!G.can('tools')) for (const i of ['mt-tabs', 'mt-server', 'mt-sleep', 'mt-colors']) $(i).hidden = true;
+  if (!G.can('tools')) for (const i of ['mt-server', 'mt-sleep', 'mt-colors']) $(i).hidden = true;
   if (!tab.hidden) shown();
 };

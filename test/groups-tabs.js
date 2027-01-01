@@ -1,4 +1,4 @@
-// The Account page: every setting on a line of its own, in the groups Time and Server, with tabs that jump to each.
+// The Account page: every setting on a line of its own, in the groups Time and Server, each with a tab under Account that jumps to it.
 //   node test/groups-tabs.js <chrome> [screenshot folder]    (test/fake-server.js must be running; users 3 and 4 are members)
 const {chromium}=require('playwright-core'),assert=require('assert'),{execFileSync}=require('child_process'),shots=process.argv[3];
 const u=i=>'00000000-0000-0000-0000-00000000000'+i,b=o=>Buffer.from(JSON.stringify(o)).toString('base64url'),sql=q=>execFileSync('psql',['-qAtX','-d','guild','-c',q]).toString().trim();
@@ -16,14 +16,17 @@ for(const [w,h,i] of [[1440,900,3],[1000,800,3],[700,800,4],[390,780,4],[320,600
   // no two boxes side by side, and nothing wider than the screen
   const rows=await p.evaluate(()=>[...document.querySelectorAll('#tab-me main :is(input,textarea)')].map(e=>{const r=e.getBoundingClientRect();return [e.id||e.ariaLabel,r.top,r.bottom,r.left,r.right]}).sort((a,b)=>a[1]-b[1]));
   assert(rows.length>40);for(let k=1;k<rows.length;k++)assert(rows[k][1]>=rows[k-1][2],rows[k-1][0]+' and '+rows[k][0]+' share a line');assert(rows.every(r=>r[3]>=0&&r[4]<=w));assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-  const tab=n=>p.locator('#mt-tabs').getByRole('button',{name:n}),on=()=>p.locator('#mt-tabs [aria-current]').allInnerTexts(),head=g=>p.evaluate(g=>{const t=document.getElementById('mt-tabs').getBoundingClientRect(),b=document.querySelector('.appbar').getBoundingClientRect(),h=document.getElementById(g+'-h').getBoundingClientRect();return {bar:t.top-b.bottom,gap:h.top-t.bottom,y:h.top}},g);
+  const tab=n=>p.locator('#rail').getByRole('link',{name:n,exact:true}),on=()=>p.locator('#rail .kid[aria-current]').allInnerTexts(),head=g=>p.evaluate(g=>{const b=innerWidth>=1180?61:document.querySelector('.appbar').getBoundingClientRect().bottom,h=document.getElementById(g+'-h').getBoundingClientRect();return {gap:h.top-b,y:h.top}},g);
   const shot=async n=>{if(shots)await p.screenshot({path:`${shots}/${n}-${w}.png`})};
-  assert.deepEqual(await on(),['Time']);await shot('tabs-time');
-  await tab('Server').click();await p.waitForTimeout(150);let r=await head('mt-server');assert(Math.abs(r.bar)<2&&r.gap>=0&&r.gap<40&&r.y<h/2,JSON.stringify(r));assert.deepEqual(await on(),['Server']);await shot('tabs-server');
+  assert.deepEqual(await on(),['Time']);await shot('tabs-time');assert.deepEqual(await p.locator('#rail a>span:first-child').allInnerTexts(),['Account','Time','Server']);assert.equal(await p.locator('#rail [aria-current=page]').getAttribute('data-i'),'me');
+  const at=await p.evaluate(()=>[...document.querySelectorAll('#rail a>span:first-child')].map(e=>{const r=e.getBoundingClientRect();return [r.left,r.top]}));if(w>=1180)assert(at[1][0]>at[0][0]+10&&at[2][0]===at[1][0]&&at[1][1]>at[0][1]&&at[2][1]>at[1][1],'not indented: '+at);else assert(at[1][0]>at[0][0]&&at[2][0]>at[1][0]);
+  await tab('Server').click();await p.waitForTimeout(150);let r=await head('mt-server');assert(r.gap>=0&&r.gap<40&&r.y<h/2,JSON.stringify(r));assert.deepEqual(await on(),['Server']);await shot('tabs-server');
   await tab('Time').click();await p.waitForTimeout(150);r=await head('mt-time');assert(r.gap>=0&&r.gap<40,JSON.stringify(r));assert.deepEqual(await on(),['Time']);
-  // scrolling by hand moves the mark too, and the keyboard never lands under the tabs
+  // scrolling by hand moves the mark too, and the keyboard never lands under the top bar
   await p.evaluate(()=>scrollTo(0,1e6));await p.waitForTimeout(150);assert.deepEqual(await on(),['Server']);await p.evaluate(()=>scrollTo(0,0));await p.waitForTimeout(150);assert.deepEqual(await on(),['Time']);
-  await p.locator('#mt-name-Altair').focus();for(let k=0;k<12;k++){await p.keyboard.press('Shift+Tab');assert(await p.evaluate(()=>{const e=document.activeElement;return !!e.closest('#mt-tabs,.appbar')||e.getBoundingClientRect().top>=document.getElementById('mt-tabs').getBoundingClientRect().bottom-1}),'hidden under the tabs')}
+  await p.locator('#mt-name-Altair').focus();for(let k=0;k<12;k++){await p.keyboard.press('Shift+Tab');assert(await p.evaluate(()=>{const e=document.activeElement;return !!e.closest('.appbar')||e.getBoundingClientRect().top>=(innerWidth>=1180?61:document.querySelector('.appbar').getBoundingClientRect().bottom)-1}),'hidden under the top bar')}
+  // from another page, and back to one without them
+  await p.evaluate(()=>{location.hash='events'});await p.waitForTimeout(150);assert.equal(await p.locator('#rail .kid').count(),0);await p.evaluate(()=>{location.hash='account'});await p.waitForTimeout(150);assert.deepEqual(await on(),['Time']);
   if(shots){await p.evaluate(()=>scrollTo(0,0));await p.screenshot({path:`${shots}/account-${w}.png`,fullPage:true})}
   assert.deepEqual(errs,[]);await c.close();console.log('ok  '+w+' wide')}
 for(const i of [3,4])sql(`delete from private_records where user_id='${u(i)}'`);

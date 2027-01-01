@@ -17,17 +17,14 @@
 #tab-me h1{font-weight:300;font-size:clamp(32px,6vw,52px);line-height:1.05;margin:0}
 #tab-me header p{margin:8px 0 0}
 #mt-msg{margin:0 0 12px}#mt-msg:empty{display:none}
-/* every setting on a line of its own, in two groups, with tabs that jump to them */
+/* every setting on a line of its own, in two groups */
 #tab-me main>*{max-width:760px}
 :is(.mt-group,#mt-list){display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
 .mt-group+.mt-group{margin-top:40px}
 .mt-group>h2{margin:0;font-size:30px;font-weight:300;line-height:1.2}.mt-group>h2:focus{outline:none}
-#mt-tabs{position:sticky;top:var(--mt-top,64px);z-index:5;display:flex;gap:8px;margin-bottom:16px;padding:8px 0;background:var(--bg)}
-#mt-tabs[hidden]{display:none}
-#mt-tabs button{flex:1 1 0;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:10px;background:var(--band);color:var(--ink);font:600 16px "Hanken Grotesk",system-ui,sans-serif;cursor:pointer}
-#mt-tabs button[aria-current]{background:var(--sky);border-color:var(--sky);color:#06223d}
-#mt-tabs button:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
-html:has(#tab-me:not([hidden])){scroll-padding-top:calc(var(--mt-top,64px) + 72px)!important}
+/* their tabs: indented under Account in the side list, and after it where the list is a row */
+#rail a.kid[aria-current=true]{color:var(--sky);background:var(--band)}
+@media(max-width:1179px){#rail a.kid{font-size:14px}#rail a[data-i=me]+.kid{position:relative;margin-left:16px}#rail a[data-i=me]+.kid::before{content:"";position:absolute;left:-11px;top:10px;bottom:10px;width:1px;background:var(--line)}}
 .mt-card .mt-line{display:flex;align-items:center;gap:12px;margin:0;padding:8px 0;border-top:1px solid var(--line);font-size:16px}
 .mt-srv{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}
 .mt-srv>h3{margin:0;font-size:24px;font-weight:600;overflow-wrap:anywhere}
