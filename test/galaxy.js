@@ -32,7 +32,7 @@ CASES.push(['astro page', NEAR, 18, 11, false], ['astro page, coded arrows', NEA
     if (/not saved yet/.test(name)) assert.equal(now['tfgal Cosmos-C05-b'].l.length, 2);
     if (/^astro page(, coded arrows)?$/.test(name)) {
       assert.deepEqual(B.l.find(r => r[0] === 'C01:23:40:21'), ['C01:23:40:21', 'Rock 13', '[TEST] Sample Nova', '', 163]);
-      assert.deepEqual(F.l.filter(r => r[0] === 'C01:23:40:21').map(r => r.slice(1)), [['3 hour(s) ago', '[TEST] Sample Nova', 20000, 0, 1], ['Raid', '[TEST] Sample Kite', 66900, 1, 0]]); assert(/Everything else saved in C01 was kept/.test(msg));
+      assert.deepEqual(F.l.filter(r => r[0] === 'C01:23:40:21').map(r => r.slice(1)), [['3 hour(s) ago', '[TEST] Sample Nova', 20000, 0, 1], ['Raid', '[TEST] Sample Kite', 66900, 1, 0, Date.UTC(2026, 11, 31, 23) + 18068e3]]); assert(/Everything else saved in C01 was kept/.test(msg));
     }
     // still there after opening the page again is the same thing: these rows are what gets loaded
     assert.deepEqual(errs, [], name); await p.close(); console.log('ok ', name);

@@ -47,11 +47,13 @@
   const crowd = r => new Set([...r.f, ...r.in].map(f => bare(f[1]).toLowerCase())).size;
   const isBlob = (list, mark) => mark === 1 || mark !== 'n' && (mark === 'q' || list.slice(0, 5).some(r => crowd(r) >= PLAYERS || sum(r.f) + sum(r.in) >= SIZE));
 
+  const lands = (s, now) => { const m = CLOCK.exec(s || ''); return m ? now + ((+m[1] || 0) * 86400 + m[2] * 3600 + m[3] * 60 + +m[4]) * 1000 : 0; };
+  G.lands = (text, cell) => { const at = lands(cell, moment(text, Date.now())); return at ? [at] : []; };
   // ---- the fleets a galaxy's list names at one place, as one reading. A list can leave fleets out, so less in it never counts as gone
   G.blobOf = (l, now) => {
     const ages = l.filter(f => f.rec).map(f => { const m = /(\d+)\s*(min|hour|hr|day|week)/i.exec(f.name); return m ? m[1] * { min: 6e4, hou: 36e5, hr: 36e5, day: 864e5, wee: 6048e5 }[m[2].toLowerCase().slice(0, 3)] : 0; }), old = Math.max(0, ...ages);
     const o = { at: now - old, old, f: [], in: [], part: true, list: true, rec: ages.includes(0) };
-    for (const f of l) { const m = CLOCK.exec(f.arr || ''), row = [f.name.slice(0, 60), f.owner.slice(0, 60), f.size]; if (f.mv) o.in.push([...row, m ? now + ((+m[1] || 0) * 86400 + m[2] * 3600 + m[3] * 60 + +m[4]) * 1000 : 0]); else o.f.push(row); }
+    for (const f of l) { const row = [f.name.slice(0, 60), f.owner.slice(0, 60), f.size]; if (f.mv) o.in.push([...row, f.at || lands(f.arr, now)]); else o.f.push(row); }
     o.big = crowd(o) >= PLAYERS || sum(o.f) + sum(o.in) >= SIZE; return o;
   };
   // a galaxy's fleets list was pasted: a reading for every blob in it, and for the places Blobwatch already follows

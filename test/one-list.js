@@ -12,7 +12,7 @@ for(const w of [1280,390]){const p=await br.newPage({viewport:{width:w,height:90
   await p.goto('http://localhost:8200/');await p.waitForSelector('#acct-b');await p.evaluate(()=>{location.hash='blobwatch'});await card(A).waitFor();
   // a base's page fills the galaxy's list, with what is on its way, and an empty one clears only that base
   const others=async()=>(await rows('tfgal')).find(x=>x.gal==='C01'&&x.kind==='f').d.l.filter(f=>f[0]!==T).length; // the first save moves the member's own fleets out of the shared list
-  await paste(base(T,N,[['Guard',N,'','42,000'],['Late',K,'2:00:00','5,000']]));assert.deepEqual((await saved(T)).map(f=>f.slice(1,5)),[['Guard',N,42000,0],['Late',K,5000,1]]);const rest=await others();
+  await paste(base(T,N,[['Guard',N,'','42,000'],['Late',K,'2:00:00','5,000']]));assert.deepEqual((await saved(T)).map(f=>f.slice(1,5)),[['Guard',N,42000,0],['Late',K,5000,1]]);{const f=(await saved(T))[1];assert(Math.abs(f[6]-Date.now()-72e5)<864e5&&(await saved(T))[0].length===6)}const rest=await others();
   await paste(base(T,N,[]));assert.deepEqual(await saved(T),[]);assert.equal(await others(),rest);
   // your own base stays out of the shared list
   const me=await p.evaluate(()=>GUILD.names().Cosmos);await paste(base(T,me,[['Visitor',K,'','9,000']]));assert.deepEqual(await saved(T),[]);

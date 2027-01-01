@@ -386,7 +386,7 @@
     for (const { data: g } of live('tfgal')) if (g.srv === srv && g.kind === 'f') {
       const at = {}; for (const f of g.d.l) (at[f[0]] = at[f[0]] || []).push(f);
       for (const [loc, l] of Object.entries(at)) {
-        const x = window.GUILD.blobOf(l.map(f => ({ name: f[1], owner: f[2], size: f[3], mv: f[4], rec: f[5] })), g.d.at), was = by[loc], last = was && was[0], had = last && new Set([...last.f, ...last.in].map(key));
+        const x = window.GUILD.blobOf(l.map(f => ({ name: f[1], owner: f[2], size: f[3], mv: f[4], rec: f[5], at: f[6] })), g.d.at), was = by[loc], last = was && was[0], had = last && new Set([...last.f, ...last.in].map(key));
         if (!was && !x.big || last && (last.at >= x.at || [...x.f, ...x.in].every(f => had.has(key(f))))) continue;
         const b = (window.GUILD.galBase || (() => null))(srv, loc) || [];
         (by[loc] = was || []).unshift({ id: '', can: false, listed: true, srv, loc, name: b[1] || '', owner: b[2] || '', at: x.at, f: x.f, in: x.in, list: 1, ...(x.rec ? { rec: 1 } : {}) });

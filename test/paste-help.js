@@ -8,7 +8,7 @@ const PAGES={
   'Empire > Fleets':[['Server: Cosmos\nFleet\tLocation\nFT\tBO\tHB\tIB\tCV\tRC\nVultures\tC10:22:33:10\t90\t\t\t\t\t\t450',/Empire > Fleets page and sent to Events/]],
   'Fleets':[['Server: Cosmos\nFleet\tLocation\tDestination\tArrival\tSize\nCondors\tDepot (C10:22:33:10)\tMill (C10:44:12:20)\t4:00:00\t400',/the Fleets page and sent to Events/]],
   'Ranks > Players > Level':[['Server: Cosmos\nRank\tPlayer\tLevel\n1\t[SMP] Vega\t33.10',/a ranking page and sent to Target finder.*level of 1 player/s],['Server: Cosmos\nRank\tPlayer\tEconomy\n1\t[SMP] Vega\t3,310',/a ranking page and sent to Target finder.*economy of 1 player/s],['Server: Cosmos\nRank\tBase\tOwner\tOccupier\tEconomy\n1\tRock\t[SMP] Vega\t\t210',/a ranking page and sent to Target finder.*economy of 1 base/s]],
-  'Empire > Scanners > Galaxy':[['Base\tLocation\tOwner\tOccupier\nOne\tC01:23:40:21\tSample Vega\t\nTwo\tC01:32:47:21\tSample Vega\t',/galaxy scanner page and sent to Target finder/],['Fleet\tPlayer\tLocation\tArrival\tSize\nRaid\tSample Kite\tC01:23:40:21\t\t700\nRaid\tSample Kite\tC01:32:40:21\t\t700',/galaxy scanner page and sent to Target finder/]],
+  'Empire > Reports > Galaxy':[['Base\tLocation\tOwner\tOccupier\nOne\tC01:23:40:21\tSample Vega\t\nTwo\tC01:32:47:21\tSample Vega\t',/galaxy scanner page and sent to Target finder/],['Fleet\tPlayer\tLocation\tArrival\tSize\nRaid\tSample Kite\tC01:23:40:21\t\t700\nRaid\tSample Kite\tC01:32:40:21\t\t700',/galaxy scanner page and sent to Target finder/]],
   'A base\u2019s page':[[base,/a base page and sent to Target finder/],[base+'\nStructures\tLevel\nJump Gate\t7',/Jump gates & wormholes.*jump gate level 7/s]],
   'A fleet\u2019s page':[['Player\tLocation\tDestination\tArrival\n[X] Y\tC01:23:40:21\t\t\nFleet Size: 500\nFighters\t100',/a fleet page and sent to Target finder/]],
   'An astro\u2019s page, from the map':[['Server: Cosmos\nGalaxy C01 > Region 23 > System 40 > Astro 21 (C01:23:40:21) Bookmark\nAstro Type: Planet\nBase\tOwner\tOccupier\tEconomy\nRock 13\t[TEST] Sample Nova\t\t163 / 170\nFleet\tPlayer\tArrival\tSize\nRaid\t[TEST] Sample Kite\t\t66,900',/page of one astro and sent to Target finder/]],
@@ -17,7 +17,7 @@ const PAGES={
   'Combat ticker':[['12:00:00 Sample Vega vs. Sample Cedar losses: 1,200 / 3,400',/in-game ticker text and sent to Sleep Profile/]],
 };
 // Blobwatch lists three pages again, for beta testers
-const NAMES=Object.keys(PAGES),BLOB=['A base\u2019s page','An astro\u2019s page, from the map','Empire > Scanners > Galaxy'],ALL=NAMES.flatMap(n=>n===BLOB[1]?[n,...BLOB]:[n]),PLAIN=ALL.slice(0,-1),NOBLOB=NAMES.slice(0,-1);
+const NAMES=Object.keys(PAGES),BLOB=['A base\u2019s page','An astro\u2019s page, from the map','Empire > Reports > Galaxy'],ALL=NAMES.flatMap(n=>n===BLOB[1]?[n,...BLOB]:[n]),PLAIN=ALL.slice(0,-1),NOBLOB=NAMES.slice(0,-1);
 (async()=>{const br=await chromium.launch({executablePath:process.argv[2],args:['--no-sandbox']});
 const open=async(w,h,touch)=>{const c=await br.newContext({viewport:{width:w,height:h},hasTouch:touch,isMobile:touch}),p=await c.newPage();p.setDefaultTimeout(8000);p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));await p.goto('http://localhost:8200/');await ready(p);return p};
 const ready=p=>p.waitForFunction(()=>!document.getElementById('gload')&&window.AEMODE&&document.getElementById('acct-b')).then(async()=>{const t=p.locator('#tour button',{hasText:'Skip tour'});if(await t.count())await t.click()});
