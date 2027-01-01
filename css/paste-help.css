@@ -1,0 +1,31 @@
+/* the Paste help button at the paste box, and its list (js/paste-help.js). Below 1180px there is no room beside the box, so it is a ? inside the box's right end */
+#ph-b{all:unset;box-sizing:border-box;position:absolute;right:1px;top:1px;bottom:1px;z-index:1;width:38px;display:grid;place-items:center;border-radius:9px;color:var(--sky);font:700 15px/1 "Hanken Grotesk",system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#ph-b i{display:grid;place-items:center;width:24px;height:24px;border:1.5px solid currentColor;border-radius:50%;font-style:normal}
+#ph-b span{display:none}
+#ph-b:is(:hover,[aria-expanded=true]) i{background:var(--sky);border-color:var(--sky);color:#06223d}
+#ph-b:focus-visible,#ph .px:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+body #gbox #gpaste{padding-right:38px;padding-left:8px}
+@media(min-width:1180px){
+body #gbox{display:flex;gap:8px;align-items:center}
+body #gbox #gpaste{padding-inline:14px}
+#ph-b{order:-1;position:static;flex:none;display:flex;gap:7px;width:auto;height:44px;padding:0 10px;white-space:nowrap;font-weight:600}
+#ph-b i{width:22px;height:22px;font-size:14px}
+#ph-b span{display:inline}
+}
+#ph{position:absolute;right:0;top:calc(100% + 6px);z-index:46;box-sizing:border-box;width:min(440px,calc(100vw - 24px));max-height:calc(100vh - 180px);max-height:calc(100dvh - 180px);overflow:auto;overscroll-behavior:contain;padding:16px 18px;border:1px solid var(--line);border-radius:12px;background:#0d2e50;color:var(--ink);box-shadow:0 10px 30px rgba(0,0,0,.45);font-size:16px;line-height:1.4;outline:0}
+#ph h2{margin:0 40px 6px 0;font-size:20px;font-weight:600;line-height:1.2}
+#ph p{margin:0 0 4px;color:var(--mute);font-size:15px}
+#ph h3{margin:14px 0 2px;color:var(--sky);font-size:15px;font-weight:600}
+#ph ul{margin:0;padding:0;list-style:none}
+#ph li{padding:6px 0;border-bottom:1px solid var(--line)}
+#ph li:last-child{border-bottom:0}
+#ph li b{display:block;font-weight:600}
+#ph li span{display:block;color:var(--mute);font-size:15px}
+#ph .px{position:absolute;right:4px;top:4px;width:44px;height:44px;padding:0;border:0;background:none;color:var(--mute);font-size:16px;cursor:pointer}
+/* on phones the box ends left of the account button; the list reaches under that */
+@media(max-width:700px){#ph{right:-52px}}
+/* in narrow windows the count on a server button sits on its corner, as on Execute, so the paste box keeps room for the ? */
+@media(max-width:1279px){
+body #srvbar button[data-n]{position:relative}
+body #srvbar button[data-n]::after{position:absolute;top:-4px;right:-2px;margin:0}
+}

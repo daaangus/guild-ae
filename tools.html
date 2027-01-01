@@ -23,6 +23,7 @@
 <link rel="stylesheet" href="css/costs.css">
 <link rel="stylesheet" href="css/soon.css">
 <link rel="stylesheet" href="css/tour.css">
+<link rel="stylesheet" href="css/paste-help.css">
 </head>
 <body class="starting">
 <div id="gload" role="status"><p>Loading guild data…</p></div>
@@ -38,7 +39,7 @@
 <a href="#trade-routes" data-t="trade">Trade routes</a>
 </nav>
 <div id="srvbar"><div data-for="ev" id="ev-srv" role="group" aria-label="Server" hidden></div><div data-for="tf" id="tf-srv" role="group" aria-label="Server" hidden></div><div data-for="tech" id="tech-srv" role="group" aria-label="Server" hidden></div><div data-for="prof" id="pp-srv" role="group" aria-label="Server" hidden></div><div data-for="home" id="hm-srv" role="group" aria-label="Server" hidden></div><div data-for="tz" id="cert-srv" role="group" aria-label="Server" hidden></div><div data-for="inv" id="inv-srv" role="group" aria-label="Server" hidden></div></div>
-<div id="gtools"><div id="gshot" role="button" tabindex="0" title="Drop a screenshot here, or press to choose one" aria-label="Drop a screenshot here, or press to choose one">Drop a screenshot</div><input id="gshotF" type="file" accept="image/*" multiple hidden><div id="gbox"><textarea id="gpaste" rows="1" spellcheck="false" placeholder="Paste anything" aria-label="Paste anything"></textarea><div id="gpp" role="status" hidden></div></div></div>
+<div id="gtools"><div id="gshot" role="button" tabindex="0" title="Drop a screenshot here, or press to choose one" aria-label="Drop a screenshot here, or press to choose one">Drop a screenshot</div><input id="gshotF" type="file" accept="image/*" multiple hidden><div id="gbox"><textarea id="gpaste" rows="1" spellcheck="false" placeholder="Paste anything" aria-label="Paste anything"></textarea><button type="button" id="ph-b" aria-label="Paste help" title="Paste help" aria-expanded="false" aria-controls="ph"><i aria-hidden="true">?</i><span>Paste help</span></button><div id="ph" role="dialog" aria-labelledby="ph-h" tabindex="-1" hidden></div><div id="gpp" role="status" hidden></div></div></div>
 </div>
 <div id="ptabs" class="stabs" hidden><nav aria-label="Player Profiling">
 <a href="#player-profiles" data-t="prof">Player Profiles</a>
@@ -537,6 +538,7 @@
 <script src="js/history.js"></script>
 <script src="js/gates.js"></script>
 <script src="js/tour.js"></script>
+<script src="js/paste-help.js"></script>
 <script src="js/open.js" data-sleep="03.js 04.js" data-files="01.js 02.js 03.js 04.js 05.js 06.js 07.js 08.js 09.js 10.js 11.js 12.js 13.js 14.js 15.js 16.js 17.js"></script>
 </body>
 </html>
