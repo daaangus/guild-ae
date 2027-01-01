@@ -386,9 +386,10 @@
     for (const f of l) (who[f[0]] = who[f[0]] || new Set()).add(f[2].toLowerCase());
     // the member's own fleets are only shared where they are part of a blob, as in Blobwatch
     const mineToo = f => who[f[0]].size >= 3, kept = l.filter(f => !own(f[2]) || mineToo(f));
-    // a page can leave fleets out, so earlier ones stay until a day after they should have landed
+    // a page can leave fleets out, so earlier ones stay. Once landed they count as on base until the base's own page is read: kept for that, a month at most
+    const page = {}; for (const r of readings(srv)) if (!r.list) page[r.loc] = Math.max(page[r.loc] || 0, r.at);
     const d = now < old.at ? { at: old.at, l: [...old.l, ...without(kept, old.l)] } : { at: now, l: [...kept, ...without(old.l, kept)] };
-    d.l = d.l.filter(f => f[6] > Date.now() - 864e5); want(k, { data: { srv, gal, kind: 'm', d } }); return l.length - kept.length;
+    d.l = d.l.filter(f => f[6] > Date.now() - (page[f[0]] > f[6] ? 1 : 30) * 864e5); want(k, { data: { srv, gal, kind: 'm', d } }); return l.length - kept.length;
   };
   window.GUILD.blobs = (srv, saved) => {
     const by = {};
@@ -406,13 +407,26 @@
       }
     }
     if (saved) return by;
-    // what is on its way: added to the newest reading, unless that is a base's own page from later on, which shows everything that is coming
-    const to = {}; for (const { data: g } of live('tfgal')) if (g.srv === srv && g.kind === 'm') for (const f of g.d.l) (to[f[0]] = to[f[0]] || []).push(f);
-    for (const [loc, l] of Object.entries(to)) {
-      const r = by[loc] && by[loc][0], now = Date.now();
-      if (r) { const more = without(l.filter(f => f[6] > r.at && (r.list || f[7] > r.at)), r.in.map(f => [loc, f[0], f[1], f[2], 1, 0, f[3]])); if (more.length) by[loc][0] = { ...r, in: [...r.in, ...more.map(f => [f[1], f[2], f[3], f[6]])] }; continue; }
-      const x = window.GUILD.blobOf(l.filter(f => f[6] > now).map(f => ({ name: f[1], owner: f[2], size: f[3], mv: 1, at: f[6] })), now), b = window.GUILD.galBase(srv, loc) || [];
-      if (x.big) by[loc] = [{ id: '', can: false, unread: true, srv, loc, name: b[1] || '', owner: b[2] || '', at: Math.max(...l.map(f => f[7] || 0)), f: [], in: x.in }];
+    // what is on its way, and what has landed since. A fleet counts as on base the moment its time is up (f[3]: when that was), until the base's own
+    // page shows who is there. A list of fleets can leave some out, so what an earlier page showed on its way still counts next to it.
+    const to = {}, now = Date.now(); for (const { data: g } of live('tfgal')) if (g.srv === srv && g.kind === 'm') for (const f of g.d.l) (to[f[0]] = to[f[0]] || []).push(f);
+    for (const loc of new Set([...Object.keys(by), ...Object.keys(to)])) {
+      const list = by[loc], r = list && list[0], row = f => [loc, f[0], f[1], f[2], 1, 0, f[3] || 0]; let l = to[loc] || [], x = r;
+      if (r) {
+        const own = list.find(y => !y.list); // the newest page of the base itself
+        if (own) l = l.filter(f => f[6] > own.at && f[7] > own.at);
+        if (own && own !== r) l = [...l, ...without(own.in.filter(f => f[3]).map(row), l)];
+        l = without(l, r.in.map(row)); const before = l.filter(f => f[6] <= r.at); // landed before the list was made: it may already be in it
+        l = [...l.filter(f => f[6] > r.at), ...without(before, r.f.map(f => [loc, f[0], f[1], f[2], 0, 0, 0]))];
+        if (l.length) x = { ...r, in: [...r.in, ...l.map(f => [f[1], f[2], f[3], f[6]])] };
+      } else {
+        const b = window.GUILD.galBase(srv, loc) || [], c = window.GUILD.blobOf(l.map(f => ({ name: f[1], owner: f[2], size: f[3], mv: 1, at: f[6] })), 0);
+        if (!c.big) continue;
+        x = { id: '', can: false, unread: true, srv, loc, name: b[1] || '', owner: b[2] || '', at: Math.max(...l.map(f => f[7] || 0)), f: [], in: c.in };
+      }
+      const due = x.in.filter(f => f[3] && f[3] <= now);
+      if (due.length) x = { ...x, read: x.f, f: [...x.f, ...due], in: x.in.filter(f => !due.includes(f)) };
+      if (x !== r) by[loc] = [x, ...(list || []).slice(1)];
     }
     return by;
   };
@@ -426,7 +440,9 @@
     }
     if (!d.f.length && !d.in.length && (o.part || !before)) return {};
     if (list.some(r => r.at === o.at)) return { repeat: true };
-    if (before && same(d, before, o.old)) return { same: before };
+    // an unchanged page is still worth keeping when it shows that a fleet seen on its way isn't there
+    const [top] = window.GUILD.blobs(srv)[o.loc] || [], news = top && before && !o.list && !o.old && top.at === before.at && (top.read || top.in.length > before.in.length);
+    if (before && !news && same(d, before, o.old)) return { same: before };
     // the next list takes the place of the one the earlier reading came from, so that reading is kept now
     if (before && before.listed) { const { id, can, listed, ...b } = before; want(K('blob', srv + '|' + b.loc + '|' + b.at), { data: b }); }
     want(K('blob', srv + '|' + d.loc + '|' + d.at), { data: d }); if (!o.more) flush().catch(() => {});
