@@ -54,8 +54,10 @@
     && (me.role === 'owner' || (within(permsOf(m), permsOf(me)) && !within(permsOf(me), permsOf(m)) && within(seen(m), mineSrv)));
   // which pages someone can open; every page that isn't here needs 'tools'
   const NEEDS = { tz: 'sleep', inv: 'invasion', members: 'members', names: 'names', groups: 'groups' };
-  const canTab = t => t === 'me' || t === 'set' || (t === 'cats' ? me.role === 'owner' : can(NEEDS[t] || 'tools'));
+  const canTab = t => t === 'me' || (t === 'cats' ? me.role === 'owner' : can(NEEDS[t] || 'tools'));
   window.GUILD.canTab = canTab;
+  // the page in the address. Account was a page of its own until it became a part of Settings; its address leads there.
+  window.GUILD.hash = () => { const h = location.hash.slice(1); if (h !== 'account') return h; window.GUILD.toAccount = true; return 'my-settings'; };
   window.GUILD.firstTab = () => ['home', 'inv', 'members', 'me'].find(canTab);
   window.GUILD.adminTab = () => ['members', 'names'].find(canTab);
   // the combat ticker holds when players were active, which is what the sleep guesses come from

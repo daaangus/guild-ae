@@ -1,4 +1,4 @@
-// The short tour for new members (js/tour.js): its files, and the button on the Account page that shows it again.
+// The short tour for new members (js/tour.js): its files, and the button on the Settings page that shows it again.
 // build.js runs this last, on the files it just wrote. It stops with an error if the source page changed too much.
 const fs = require('fs'), path = require('path');
 module.exports = root => {

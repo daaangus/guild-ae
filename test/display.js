@@ -19,10 +19,10 @@ for(const [w,i] of [[1280,3],[390,4]]){
     await zone.fill(q);const l=await hits.allInnerTexts();if(want)assert((want instanceof RegExp?want:RegExp(want)).test(l.slice(0,want==='Sao Paulo'?6:1).join()),q+': '+l);else assert(!l.length&&await p.getByText('No zone found').isVisible(),q)}
   await zone.fill('america');await fits();await shot('display-find');
   // sleep and color changes not saved yet outlive the reload
-  await to('account');await p.fill('#mt-bed','11pm');await to('my-settings');await p.fill('#mt-bases-ok','3');
+  await p.fill('#mt-bed','11pm');await p.fill('#mt-bases-ok','3');
   await zone.fill('tokyo');assert.match((await hits.first().innerText()).replace(/\s+/g,' '),/Tokyo \(GMT\+9\) 8:00 AM/);
   await Promise.all([p.waitForNavigation(),hits.first().click()]);await up(p);assert.equal(saved(i).zone,'Asia/Tokyo');
-  assert.equal(await line(),'All times are in the zone you chose: Tokyo (GMT+9)');await p.getByText('All times are now in Tokyo (GMT+9).').waitFor();await p.getByText('This device is in New York (EST).').waitFor();await to('account');assert.equal(await p.inputValue('#mt-bed'),'11:00 PM');await to('my-settings');assert.equal(await p.inputValue('#mt-bases-ok'),'3');await shot('display-tokyo');await fits();
+  assert.equal(await line(),'All times are in the zone you chose: Tokyo (GMT+9)');await p.getByText('All times are now in Tokyo (GMT+9).').waitFor();await p.getByText('This device is in New York (EST).').waitFor();assert.equal(await p.inputValue('#mt-bed'),'11:00 PM');await to('my-settings');assert.equal(await p.inputValue('#mt-bases-ok'),'3');await shot('display-tokyo');await fits();
   // typed and shown times are in that zone: it is 8 in the morning on Jan 6 there
   await to('events');await p.fill('#ev-manN','Zone check');await p.fill('#ev-manT','9:30 am');await p.click('#ev-man [type=submit]');assert.match(await p.locator('#ev-shotMsg').innerText(),/9:30:00\sAM/);await until(async()=>/1h 30m|1:30:00|1:29:5/.test(await p.locator('#tab-ev').innerText()));
   assert.deepEqual(await p.evaluate(()=>[GUILD.localTime('2027-01-06 00:30'),GUILD.serverStamp(Date.now()),new Date().getDate()]),['Jan 6, 2027 08:30','2027-01-06 00:00',6]);

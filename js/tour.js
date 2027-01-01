@@ -1,5 +1,5 @@
 // A short tour for new members: one card each for the Target finder, the Attack planner and Execute, over the real pages. It opens once, after the first visit's questions.
-// Only someone who just gave their player name for the first time gets it (GUILD.tourDue in js/open.js), so nobody who already uses the page sees it. Account has a button to see it again.
+// Only someone who just gave their player name for the first time gets it (GUILD.tourDue in js/open.js), so nobody who already uses the page sees it. Settings has a button to see it again.
 // It never mentions sleep times: not everyone may know about those (build/sleep-access.js).
 (() => {
   const G = window.GUILD, el = (tag, text, props) => Object.assign(document.createElement(tag), { textContent: text }, props), root = document.documentElement;
@@ -26,7 +26,7 @@
     at = n; const s = list[n], last = n === list.length - 1, h = el('h2', s.name, { id: 'tour-h', tabIndex: -1 }), row = el('div', '', { className: 'tour-b' }), b = (text, f, c = '') => el('button', text, { type: 'button', className: c, onclick: f });
     AEMODE.go(AEMODE.byId(s.id)); here = location.hash; root.dataset.tour = s.id; scrollTo(0, 0);
     row.append(...(last ? [] : [b('Skip tour', finish)]), ...(n ? [b('Back', () => show(n - 1))] : []), b(last ? 'Done' : 'Next', () => last ? finish() : show(n + 1), 'go'));
-    box.replaceChildren(el('small', 'Quick tour, ' + (n + 1) + ' of ' + list.length), h, ...s.text().map(t => el('p', t)), ...(last ? [el('p', 'To see this tour again, open Account in the menu at the top right.', { className: 'tour-n' })] : []), row);
+    box.replaceChildren(el('small', 'Quick tour, ' + (n + 1) + ' of ' + list.length), h, ...s.text().map(t => el('p', t)), ...(last ? [el('p', 'To see this tour again, open Settings in the menu at the top right.', { className: 'tour-n' })] : []), row);
     place(); h.focus({ preventScroll: true });
   };
   const start = back => {
@@ -35,7 +35,7 @@
     document.body.append(box); addEventListener('resize', place); document.addEventListener('click', left); document.addEventListener('keydown', key); show(0);
   };
   G.tourReady = () => {
-    const again = document.getElementById('tour-again'); again.hidden = !G.can('tools'); again.onclick = () => start('#account');
+    const again = document.getElementById('tour-again'); again.hidden = !G.can('tools'); again.onclick = () => start('#my-settings');
     if (G.can('tools') && G.tourWaits()) start('#home');
   };
 })();

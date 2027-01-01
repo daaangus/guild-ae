@@ -1,4 +1,4 @@
-// Your own tech: reading the game's page, the second page of the first visit, the Account page and the paste box at the top.
+// Your own tech: reading the game's page, the second page of the first visit, the Settings page and the paste box at the top.
 //   node test/tech.js <chrome>    (test/fake-server.js must be running; users 3 and 4 are members)
 const {chromium}=require('playwright-core'),fs=require('fs'),assert=require('assert'),{execFileSync}=require('child_process');
 const u=i=>'00000000-0000-0000-0000-00000000000'+i,b=o=>Buffer.from(JSON.stringify(o)).toString('base64url'),DOWN='/tmp/guild-offline',HOME='http://localhost:8123/';
@@ -30,8 +30,8 @@ for(const [w,i] of [[1280,3],[390,4]]){
   const a=saved(i,'Altair');assert.equal(Object.keys(a.t).length,17);assert.deepEqual([a.name,a.t.Energy,a.t.Computer,a.t.Plasma,a.t.Stealth,a.t.Cybernetics,a.t['Tachyon Communications'],a.t['Anti-Gravity']],['Vega',{lv:15,b:'+75%'},{lv:15,b:'15'},{lv:7,b:'+35%'},{lv:3,b:'+15%'},{lv:0,b:'+0%'},{lv:0,b:'0'},{lv:0,b:'+0%'}]);
   assert.equal(await p.evaluate(()=>AEPP_PAGE.stealth('Altair')),3);assert.equal(await p.evaluate(()=>AEPP_PAGE.stealth('Cosmos')),undefined);
   assert.deepEqual(await drives(p,'Altair'),{warp:'8',stellar:'9'});assert.deepEqual(await drives(p,'Cosmos'),{warp:'',stellar:''});
-  // the Account page
-  await p.click('#acct-b');await p.getByRole('menuitem',{name:'Account'}).click();assert.equal(new URL(p.url()).hash,'#account');assert.deepEqual(await p.locator('.mt-srv>h3').allTextContents(),['Cosmos Orion','Altair Vega']);assert.equal(await L('Altair','Energy').inputValue(),'15');assert.equal(await L('Cosmos','Energy').inputValue(),'');assert(await fits(p));await p.screenshot({path:`/tmp/shots/tech-page-${w}.png`,fullPage:true});
+  // the Settings page
+  await p.click('#acct-b');await p.getByRole('menuitem',{name:'Settings'}).click();assert.equal(new URL(p.url()).hash,'#my-settings');assert.deepEqual(await p.locator('.mt-srv>h3').allTextContents(),['Cosmos Orion','Altair Vega']);assert.equal(await L('Altair','Energy').inputValue(),'15');assert.equal(await L('Cosmos','Energy').inputValue(),'');assert(await fits(p));await p.screenshot({path:`/tmp/shots/tech-page-${w}.png`,fullPage:true});
   // a page from the other server goes to that account, and the box says so
   await paste(p,'.mt-card textarea',1,make('Cosmos',9));await p.locator('.mt-srv[data-s=Altair]').getByText('from Cosmos, so it was saved to your Cosmos account').waitFor();assert.equal(await L('Cosmos','Energy').inputValue(),'9');await p.screenshot({path:`/tmp/shots/both-${w}.png`,fullPage:true});await until(()=>(saved(i,'Cosmos')||{t:{}}).t.Energy);assert.equal(saved(i,'Altair').t.Energy.lv,15);
   // spaces or line breaks in place of tabs, and part of a page

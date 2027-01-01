@@ -42,7 +42,7 @@
     const o = {
       who: r.me.name, signin: r.me.signin, role: r.me.role, title: G.title(r.me), waiting: r.waiting, names, server,
       out: async sure => { if (!await G.leave() && !sure) return false; location.href = './#out'; },
-      page: () => AEMODE.go(AEMODE.byId('me')), settings: () => AEMODE.go(AEMODE.byId('set')), admin: G.adminTab() ? () => AEMODE.go(AEMODE.byId(G.adminTab())) : null,
+      settings: () => AEMODE.go(AEMODE.byId('me')), admin: G.adminTab() ? () => AEMODE.go(AEMODE.byId(G.adminTab())) : null,
     }, draw = G.account(host, o);
     // new names need a reload, because the open Target finder holds its own copy of them, and so does a new time zone
     const again = async () => { await G.leave(); location.reload(); };

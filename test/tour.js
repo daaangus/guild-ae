@@ -23,8 +23,8 @@ for(const [w,h,touch] of [[1280,850,false],[320,640,false],[390,844,true]]){
   await until(()=>/due/.test(saved(3)));await p.reload();await up(p);await card(p,1,'Target finder','tf','scout');await press('Next');await press('Next');await card(p,3,'Execute','today','act');assert(/Invasion report/.test(await p.innerText('#tour')));
   await press('Done');assert.equal(await p.locator('#tour').count(),0);await until(()=>p.isVisible('#tab-home'));await until(()=>/"at"/.test(saved(3))&&!/due/.test(saved(3)));
   await p.reload();await up(p);await p.waitForTimeout(400);assert.equal(await p.locator('#tour').count(),0);
-  // the button on the Account page; Escape ends it there
-  await p.evaluate(()=>{location.hash='account'});await p.click('#tour-again');await card(p,1,'Target finder','tf','scout');await p.keyboard.press('Escape');assert.equal(await p.locator('#tour').count(),0);await until(()=>p.isVisible('#tab-me'));
+  // the button on the Settings page; Escape ends it there
+  await p.evaluate(()=>{location.hash='my-settings'});await p.click('#tour-again');await card(p,1,'Target finder','tf','scout');await p.keyboard.press('Escape');assert.equal(await p.locator('#tour').count(),0);await until(()=>p.isVisible('#tab-me'));
   // someone who walks away in the middle stays where they went
   await p.click('#tour-again');await p.click('#modes [data-mode=home]');await p.evaluate(()=>{location.hash='battle-history'});await p.evaluate(()=>AEMODE.go(AEMODE.byId('tech')));await press('Skip tour');await p.waitForTimeout(200);assert(await p.isVisible('#tab-tech'));
   // skipping it counts as seen
@@ -37,6 +37,6 @@ for(const [w,h,touch] of [[1280,850,false],[320,640,false],[390,844,true]]){
 // a category with only the Invasion report: no questions, no tour and no button
 sql(`insert into categories(id,name,perms) values('tourcat','Tour cat','{invasion}') on conflict do nothing; update members set category='tourcat' where user_id='${u(4)}'; delete from private_records where user_id='${u(4)}'`);
 try{const c=await br.newContext(),p=await c.newPage(),exp=Math.floor(Date.now()/1e3)+9e4,s={access_token:[b({alg:'HS256',typ:'JWT'}),b({sub:u(4),exp}),'x'].join('.'),refresh_token:'r',expires_at:exp,expires_in:9e4,token_type:'bearer',user:{id:u(4)}};
-  await c.addInitScript(v=>localStorage.setItem('sb-localhost-auth-token',v),JSON.stringify(s));await p.goto('http://localhost:8123/tools.html#account');await p.waitForFunction(()=>!document.getElementById('gload')&&document.getElementById('acct-b'));await p.waitForTimeout(400);assert.equal(await p.locator('#tour').count(),0);assert(!await p.isVisible('#tour-again'));
+  await c.addInitScript(v=>localStorage.setItem('sb-localhost-auth-token',v),JSON.stringify(s));await p.goto('http://localhost:8123/tools.html#my-settings');await p.waitForFunction(()=>!document.getElementById('gload')&&document.getElementById('acct-b'));await p.waitForTimeout(400);assert.equal(await p.locator('#tour').count(),0);assert(!await p.isVisible('#tour-again'));
 }finally{sql(`update members set category=null where user_id='${u(4)}'; delete from categories where id='tourcat'`)}
 console.log('tour passed');await br.close()})().catch(e=>{console.error('FAILED',e.stack.slice(0,900));process.exit(1)});

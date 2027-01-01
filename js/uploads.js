@@ -26,7 +26,7 @@
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('[data-up]'); if (!b) return;
     const i = b.dataset.up.indexOf('-'), srv = b.dataset.up.slice(i + 1);
-    if (b.dataset.up.slice(0, i) === 'tech') { AEMODE.go(AEMODE.byId('me')); setTimeout(() => { const x = document.querySelector(`.mt-srv[data-s="${srv}"]`); if (x) x.scrollIntoView({ block: 'start' }); }, 0); return; }
+    if (b.dataset.up.slice(0, i) === 'tech') { AEMODE.go(AEMODE.byId('me')); setTimeout(() => { const x = document.querySelector(`.mt-srv[data-s="${srv}"]`); if (x) GUILD.toSetting(x); }, 0); return; }
     help = srv; redraw(); document.getElementById('gpaste').focus();
   });
   // a paste made while Home is open shows at once
