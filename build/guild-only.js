@@ -66,7 +66,7 @@ const account = (edit, find) => {
   edit(find('members:"members",prof:'), [['members:"members",prof:', 'members:"members",me:"account",prof:']]);
   edit('tools.html', [['<div id="tab-members" class="tool" hidden>', '<div id="tab-me" class="tool" hidden>\n<header><h1>Account</h1><p id="mt-who"></p><p>Only you can see your tech.</p></header>\n<main><p id="mt-msg" role="status"></p><div id="mt-list"></div></main>\n</div>\n<div id="tab-members" class="tool" hidden>']]);
 };
-// bedtime and wake time are set on the Account page. The list on Events uses them, and a small box at its top shows them with a link there.
+// bedtime and wake time are set on the Account page. The list on Events uses them, and a small, quiet line under it shows them with a link there.
 const sleep = (edit, find) => {
   const DEF = 'PREFS=p||{bed:ALL.bed||"23:00",', SAVE = 'function savePrefs(){PREFS={bed:HM(ALL.bed),wake:HM(ALL.wake),at:Date.now()};try{localStorage.setItem(PK,JSON.stringify(PREFS))}catch(e){}if(db&&uid)db.doc("data/users/"+uid+"/eventsPrefs").set(PREFS).catch(()=>{})}';
   const on = (i, k) => '$("' + i + '").addEventListener("change",e=>{const v=e.target.value;if(v&&!HM(v))return;ALL.' + k + '=HM(v);showLater=false;savePrefs();render()});';
@@ -82,7 +82,7 @@ const sleep = (edit, find) => {
   edit(find(LAND), [[LAND, '"Main fleets land at (your time)"}<span class="unset">, not set yet</span><input data-f="landat"${p.landAt>0?"":\' class="no"\'} type="datetime-local"']]);
   const page = require('fs').readFileSync(path.join(__dirname, '../tools.html'), 'utf8'), a = page.indexOf('<details class="panel" id="ev-setP">'), z = page.indexOf('</details>\n', a) + 11;
   if (a < 0 || z < 11) throw new Error('the bedtime panel is gone from tools.html');
-  edit('tools.html', [[page.slice(a, z), ''], ['<div id="ev-mainv" style="display:grid;gap:18px">\n', '<div id="ev-mainv" style="display:grid;gap:18px">\n<div id="ev-sleep"></div>\n'], ['<p>Only you can see your tech.</p>', '<p>Only you can see your tech and sleep times.</p>'], ['<div id="mt-list"></div>', '<div id="mt-sleep"></div><div id="mt-list"></div>']]);
+  edit('tools.html', [[page.slice(a, z), ''], ['<div class="disbar" id="ev-disbar" hidden></div>\n', '<div class="disbar" id="ev-disbar" hidden></div>\n<div id="ev-sleep"></div>\n'], ['<p>Only you can see your tech.</p>', '<p>Only you can see your tech and sleep times.</p>'], ['<div id="mt-list"></div>', '<div id="mt-sleep"></div><div id="mt-list"></div>']]);
 };
 module.exports.sleep = root => sleep(...tools(root));
 // the Data Access tab (groups) on the Admin page, and only the servers of the member's own groups everywhere in the tools

@@ -69,11 +69,14 @@
     // no file type is named, because iPhone greys out web archives when one is
     pick.setAttribute('aria-label', 'Saved game pages'); out.setAttribute('role', 'status'); bar.append(paste, add, pick);
     tools.classList.add('touch'); tools.prepend(bar); document.getElementById('gbox').append(out);
+    // the Paste help button sits beside these two, and in the paste box while that is shown
+    const help = document.getElementById('ph-b'), typing = on => { tools.classList.toggle('typing', on); if (help) (on ? document.getElementById('gbox') : bar).append(help); };
+    typing(false); if (help) help.addEventListener('click', () => { out.hidden = true; });
     const feed = t => { box.value = t; box.dispatchEvent(new Event('paste')); };
     const closePop = () => { const x = pop.querySelector('[data-x]'); if (x) x.click(); };
     const show = (...nodes) => { closePop(); const x = el('button', '\u2715', { type: 'button', className: 'px', ariaLabel: 'Close', onclick: () => { out.hidden = true; } }); out.replaceChildren(...nodes, x); out.hidden = false; };
-    const byHand = why => { tools.classList.add('typing'); show(el('p', why + ' Press and hold the box above, then tap Paste.')); box.focus(); };
-    box.addEventListener('paste', () => { tools.classList.remove('typing'); out.hidden = true; });
+    const byHand = why => { typing(true); show(el('p', why + ' Press and hold the box above, then tap Paste.')); box.focus(); };
+    box.addEventListener('paste', () => { typing(false); out.hidden = true; });
 
     paste.onclick = async () => {
       out.hidden = true;

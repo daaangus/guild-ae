@@ -30,6 +30,7 @@
     if (window.AEN && AEN.tab === 'home') AEN.show('home', true);
     account(r); window.GUILD.phoneImport();
     document.body.classList.remove('starting'); box.remove();
+    window.GUILD.tourReady();
   }
   // the account button at the top right. Its letter follows the server in view.
   function account(r) {
@@ -103,7 +104,7 @@
     f.onsubmit = async e => {
       e.preventDefault(); let names; try { names = list.read(); } catch (x) { msg.textContent = x.message; return; }
       go.disabled = true; go.textContent = 'Saving…'; msg.textContent = '';
-      try { await window.GUILD.setNames(names); box.classList.remove('form'); box.replaceChildren(el('p', 'Opening the tools…')); done(); } catch (x) {
+      try { window.GUILD.tourDue(); await window.GUILD.setNames(names); box.classList.remove('form'); box.replaceChildren(el('p', 'Opening the tools…')); done(); } catch (x) {
         console.error(x); go.disabled = false; go.textContent = 'Save and continue'; msg.textContent = 'Your name wasn\u2019t saved. Check your connection and try again.';
       }
     };

@@ -59,16 +59,16 @@
 .pp-ask{padding:12px 14px;border:1px solid var(--pink);border-radius:10px}
 /* a plan's wide tables scroll inside their card on a phone */
 #ev-pp .scroll{overflow-x:auto}
-/* sleep times on the Settings page, and the box with them at the top of Events */
+/* sleep times on the Settings page, and the small line with them under the list on Events */
 #mt-sleep .mt-row{margin:8px 0 0}
 #mt-sleep input{box-sizing:border-box;width:150px;height:48px;margin-left:auto;padding:0 12px;border-radius:10px;border:1px solid var(--sky);background:#071c33;color:var(--ink);font:16px "Hanken Grotesk",system-ui,sans-serif}
 #mt-sleep input::placeholder{color:var(--mute);opacity:1}
 #mt-sleep input.bad{border-color:var(--pink);color:var(--ink)}
 #mt-sleep .go{min-height:48px}
 #mt-sleep .mt-ok{margin:10px 0 0;color:var(--ink)}#mt-sleep .mt-ok:empty{display:none}#mt-sleep .bad{color:var(--pink)}
-.sleep-box{display:flex;flex-wrap:wrap;align-items:center;gap:2px 18px;justify-self:start;padding:6px 14px;border:1px solid var(--line);border-radius:10px;font-size:15px;color:var(--mute)}
-.sleep-box b{color:var(--ink);font-weight:600}.sleep-box .no{color:var(--pink)}
-.sleep-box a{display:inline-flex;align-items:center;min-height:36px;color:var(--sky);font-weight:600}
+.sleep-box{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:0 12px;padding:0 16px;font-size:12px;color:var(--mute)}
+.sleep-box b{font-weight:400}
+.sleep-box a{display:inline-flex;align-items:center;min-height:32px;padding:0 4px;color:inherit;text-decoration:underline}
 /* no gap in the timer form while there is nothing to say */
 #ev-shotMsg:empty{display:none}
 /* an empty landing time in a plan: Safari shows today's date in blue there */

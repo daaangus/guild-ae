@@ -432,6 +432,10 @@
   // the member's own drive levels in the Attack planner's record, for use before the planner is open
   window.GUILD.drives = srv => { const x = obj(obj(obj(priv.get('events')).servers)[srv]); return { warp: x.warp || '', stellar: x.stellar || '' }; };
   window.GUILD.setDrives = (srv, d) => { const v = { ...copy(obj(priv.get('events'))) }; v.servers = obj(v.servers); v.servers[srv] = { ...obj(v.servers[srv]), ...d }; savePrivate('events', v); };
+  // the tour for new members (js/tour.js): due from the moment they first give their player name until they finish or skip it. Sent along with the name.
+  window.GUILD.tourDue = () => { if (!priv.get('tour')) savePrivate('tour', { due: 1 }); };
+  window.GUILD.tourWaits = () => !!obj(priv.get('tour')).due;
+  window.GUILD.tourDone = () => { savePrivate('tour', { at: Date.now() }); return flush(); };
   window.GUILD.techAsked = set => { if (!set) return !!priv.get('techasked'); savePrivate('techasked', { at: Date.now() }); return flush(); };
   // the member's attack history (js/history.js): one private record per battle, so two open devices never write over each other's
   const HIT = 'hit-'; let hitsT = 0;
