@@ -11,7 +11,7 @@ for(const [w,i] of [[1280,3],[390,4]]){
   const c=await br.newContext({viewport:{width:w,height:850},timezoneId:'America/New_York'}),p=await c.newPage(),errs=[];p.on('pageerror',e=>errs.push(e.message));await p.clock.install({time:new Date('2027-01-05T18:00:00-05:00')});
   const exp=Math.floor(Date.now()/1e3)+9e6,s={access_token:[b({alg:'HS256',typ:'JWT'}),b({sub:u(i),exp}),'x'].join('.'),refresh_token:'r',expires_at:exp,expires_in:9e6,token_type:'bearer',user:{id:u(i)}};
   await c.addInitScript(v=>{if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('sb-localhost-auth-token',v)}},JSON.stringify(s));
-  await p.goto('http://localhost:8123/tools.html');await p.locator('#gname input').first().fill('Orion');await p.click('#gname [type=submit]');await p.click('#gtech [type=button]');await up(p);
+  await p.goto('http://localhost:8123/tools.html');await p.locator('#gname input').first().fill('Orion');await p.click('#gname [type=submit]');await p.click('#gtech [type=button]');await up(p);await p.locator('#tour').getByRole('button',{name:'Skip tour'}).click();
   const rows=p.locator('#ev-rows'),box=p.locator('#ev-sleep'),flat=t=>t.replace(/\s+/g,' ').trim(),bed=p.locator('#mt-bed'),wake=p.locator('#mt-wake'),go=p.locator('#mt-sleep [type=submit]'),shot=async n=>{if(shots)await p.screenshot({path:`${shots}/${n}-${w}.png`,fullPage:true})};
   const today=()=>p.evaluate(()=>{location.hash='events'}),fits=async()=>assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)),lists=async(...n)=>{const t=await rows.innerText();assert.deepEqual(['Early','Night','Late'].filter(x=>t.includes(x)),n,t)};
   await today();await p.locator('#ev-srv [data-s=Cosmos]').click();

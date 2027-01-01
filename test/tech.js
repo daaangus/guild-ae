@@ -26,7 +26,7 @@ for(const [w,i] of [[1280,3],[390,4]]){
   await paste(p,'#gtech textarea',0,'hello');await p.getByText('doesn\u2019t look like').waitFor();await paste(p,'#gtech textarea',0,make('Bellona',15));await p.getByText('This site covers').waitFor();
   await paste(p,'#gtech textarea',1,make('Altair',15));await p.getByText('All 17 technologies read').waitFor();await p.screenshot({path:`/tmp/shots/tech-ask-${w}.png`,fullPage:true});
   if(w===1280){fs.writeFileSync(DOWN,'');await p.click('#gtech [type=submit]');await p.getByText('wasn\u2019t saved').waitFor();fs.rmSync(DOWN)}
-  await p.click('#gtech [type=submit]');await up(p);
+  await p.click('#gtech [type=submit]');await up(p);await p.locator('#tour').getByRole('button',{name:'Skip tour'}).click();
   const a=saved(i,'Altair');assert.equal(Object.keys(a.t).length,17);assert.deepEqual([a.name,a.t.Energy,a.t.Computer,a.t.Plasma,a.t.Stealth,a.t.Cybernetics,a.t['Tachyon Communications'],a.t['Anti-Gravity']],['Vega',{lv:15,b:'+75%'},{lv:15,b:'15'},{lv:7,b:'+35%'},{lv:3,b:'+15%'},{lv:0,b:'+0%'},{lv:0,b:'0'},{lv:0,b:'+0%'}]);
   assert.equal(await p.evaluate(()=>AEPP_PAGE.stealth('Altair')),3);assert.equal(await p.evaluate(()=>AEPP_PAGE.stealth('Cosmos')),undefined);
   assert.deepEqual(await drives(p,'Altair'),{warp:'8',stellar:'9'});assert.deepEqual(await drives(p,'Cosmos'),{warp:'',stellar:''});

@@ -1,0 +1,16 @@
+/* the card of the tour for new members (js/tour.js), and a ring around the buttons that lead to the page it shows */
+#tour{position:fixed;z-index:50;right:18px;bottom:14px;width:min(400px,calc(100vw - 24px));max-height:60vh;overflow:auto;box-sizing:border-box;padding:16px 18px;border:2px solid var(--sky);border-radius:14px;background:var(--bg);color:var(--ink);box-shadow:0 10px 36px #000a}
+#tour small{color:var(--mute);font-size:14px}
+#tour h2{margin:2px 0 8px;font-size:22px;font-weight:600;line-height:1.2;outline:0}
+#tour p{margin:0 0 8px;font-size:16px;line-height:1.45}
+#tour .tour-n{color:var(--mute);font-size:14px}
+.tour-b{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+.tour-b button,#tour-again{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--sky);font:600 15px "Hanken Grotesk",system-ui,sans-serif;cursor:pointer}
+.tour-b button:first-child:not(:last-child){margin-right:auto}
+.tour-b .go{background:var(--sky);border-color:var(--sky);color:#06223d}
+:is(.tour-b button,#tour-again):focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#tour-again[hidden]{display:none}
+@media(max-width:600px){#tour{right:12px;padding:14px 16px}}
+html[data-tour=tf] :is(#modes [data-mode=scout],#rail [data-i=tf]),html[data-tour=plan] :is(#modes [data-mode=plan],#rail [data-i=plan]),html[data-tour=today] :is(#modes [data-mode=act],#rail [data-i=today]){outline:2px solid var(--ink);outline-offset:-2px}
+/* one thing at a time: the offer of notifications waits until the tour is over */
+html[data-tour] #al-ask{display:none}

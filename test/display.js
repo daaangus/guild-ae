@@ -11,7 +11,7 @@ for(const [w,i] of [[1280,3],[390,4]]){
   const c=await br.newContext({viewport:{width:w,height:850},timezoneId:'America/New_York',locale:'en-US'}),p=await c.newPage(),errs=[];p.on('pageerror',e=>errs.push(e.message));await p.clock.install({time:new Date('2027-01-05T18:00:00-05:00')});
   const exp=Math.floor(Date.now()/1e3)+9e6,s={access_token:[b({alg:'HS256',typ:'JWT'}),b({sub:u(i),exp}),'x'].join('.'),refresh_token:'r',expires_at:exp,expires_in:9e6,token_type:'bearer',user:{id:u(i)}};
   await c.addInitScript(v=>{if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('sb-localhost-auth-token',v)}},JSON.stringify(s));
-  await p.goto('http://localhost:8123/tools.html');await p.locator('#gname input').first().fill('Orion');await p.click('#gname [type=submit]');await p.click('#gtech [type=button]');await up(p);
+  await p.goto('http://localhost:8123/tools.html');await p.locator('#gname input').first().fill('Orion');await p.click('#gname [type=submit]');await p.click('#gtech [type=button]');await up(p);await p.locator('#tour').getByRole('button',{name:'Skip tour'}).click();
   const to=h=>p.evaluate(h=>{location.hash=h},h),zone=p.locator('#mt-zone'),hits=p.locator('.mt-hits button'),line=()=>p.locator('#gtz').innerText(),fits=async()=>assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)),shot=async n=>{if(shots)await p.screenshot({path:`${shots}/${n}-${w}.png`,fullPage:true})};
   await to('my-settings');assert.equal(await line(),'All times are your local time (EST)');await p.getByText('this device\u2019s zone, New York (EST)').waitFor();assert.equal(await p.locator('#mt-auto').count(),0);assert.equal(saved(i),null);await shot('display-auto');await fits();
   // finding a zone the ways people write one
