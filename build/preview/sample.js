@@ -66,8 +66,8 @@
   blob('Cosmos', 'C01:44:32:20', 'Sample stronghold', O, 52, [['Alpha', O, 410000], ['Beta', V, 265000]]);
   blob('Cosmos', 'C01:44:32:20', 'Sample stronghold', O, 27, [['Alpha', O, 410000], ['Beta', V, 390000], ['Wall', N, 520000]]);
   blob('Cosmos', 'C01:44:32:20', 'Sample stronghold', O, 2, [['Alpha', O, 610000], ['Escort', O, 85000], ['Wall', N, 520000], ['Hammer', R, 740000]], [['Reserve', V, 415000, 190], ['Late wing', K, 60000, 560]]);
-  blob('Cosmos', 'C01:62:15:10', 'Sample outpost', N, 30, [['First', N, 330000], ['Second', K, 480000], ['Third', R, 295000]]);
-  blob('Cosmos', 'C01:62:15:10', 'Sample outpost', N, 5, [['First', N, 330000]]);
+  blob('Cosmos', 'C02:62:15:10', 'Sample outpost', N, 30, [['First', N, 330000], ['Second', K, 480000], ['Third', R, 295000]]);
+  blob('Cosmos', 'C02:62:15:10', 'Sample outpost', N, 5, [['First', N, 330000]]);
   blob('Cosmos', 'C01:71:50:30', 'Sample yard', K, 8, [['Guard', K, 42000]]);
   blob('Altair', 'A40:52:18:20', 'Sample keep', '[OAK] Sample Cedar', 20, [['Oak one', '[OAK] Sample Cedar', 900000], ['Oak two', '[ALT] Sample Birch', 350000]]);
   // jump gates, some with their guild picked, and a wormhole
