@@ -1,4 +1,4 @@
-// The account button, its menu and the names on the Account page, against the local test database.
+// The account button, its menu and the names on the Settings page, against the local test database.
 //   node test/account.js <chrome>    (test/fake-server.js must be running; users 2 officer, 3 and 4 members, 5 pending)
 const {chromium}=require('playwright-core'),fs=require('fs'),assert=require('assert'),{execFileSync}=require('child_process');
 const u=i=>'00000000-0000-0000-0000-00000000000'+i,b=o=>Buffer.from(JSON.stringify(o)).toString('base64url'),DOWN='/tmp/guild-offline',URL0='http://localhost:8123/';
@@ -17,15 +17,15 @@ for(const [w,i] of [[1440,2],[390,3],[320,3],[768,2],[1024,2]]){
   await p.screenshot({path:`/tmp/shots/acct-${w}.png`});assert.equal(await letter(p),'O');await corner(p,w);
   for(const h of ['events','player-profiles','scouts','target-finder','tech-reader','trade-routes','home']){await p.evaluate(h=>{location.hash=h},h);await p.waitForTimeout(120);await p.evaluate(()=>scrollTo(0,600));await corner(p,w);
     const hit=await p.evaluate(()=>{const r=document.getElementById('acct-b').getBoundingClientRect();return !!document.elementFromPoint(r.x+r.width/2,r.y+r.height/2).closest('#acct-b')});assert(hit,'covered on '+h)}
-  await p.click('#acct-b');assert.deepEqual((await items(p)).map(t=>t.replace(/\d+ waiting/,'')),['Account',...(i===2?['Admin']:[]),'Sign out']);
+  await p.click('#acct-b');assert.deepEqual((await items(p)).map(t=>t.replace(/\d+ waiting/,'')),['Settings',...(i===2?['Admin']:[]),'Sign out']);
   const m=await p.locator('#acct-m').boundingBox();assert(m.x>=0&&m.x+m.width<=w);await p.screenshot({path:`/tmp/shots/menu-${w}.png`});
   await p.keyboard.press('ArrowUp');assert.equal(await p.evaluate(()=>document.activeElement.textContent),'Sign out');await p.keyboard.press('Escape');assert(!await p.isVisible('#acct-m'));assert.equal(await p.evaluate(()=>document.activeElement.id),'acct-b');
   await p.click('#acct-b');await p.mouse.click(5,400);assert(!await p.isVisible('#acct-m'));
   // the letter follows the server in view
   if(w>=700){await p.evaluate(()=>{location.hash='target-finder'});await p.waitForTimeout(150);await p.locator('#tf-srv button',{hasText:'Altair'}).click();await p.waitForTimeout(150);assert.equal(await letter(p),'V');await p.locator('#tf-srv button',{hasText:'Cosmos'}).click();await p.waitForTimeout(150);assert.equal(await letter(p),'O')}
-  // the Account page: one menu item opens it, and it shows both servers together, side by side when there is room
+  // the Settings page: one menu item opens it, and it shows both servers together, side by side when there is room
   const C=p.locator('.mt-srv[data-s=Cosmos]'),A=p.locator('.mt-srv[data-s=Altair]'),head=x=>x.locator('h3').textContent(),go=x=>x.locator('form:not(.mt-tech,.mt-guild) button'),nm=x=>x.locator('form:not(.mt-tech,.mt-guild) input');
-  await p.click('#acct-b');await p.getByRole('menuitem',{name:'Account'}).click();assert.deepEqual([await head(C),await head(A)],['Cosmos orion '+i,'Altair Vega '+i]);assert.deepEqual([await nm(C).inputValue(),await nm(A).inputValue()],['orion '+i,'Vega '+i]);assert(await go(C).isDisabled()&&await go(A).isDisabled());await corner(p,w);
+  await p.click('#acct-b');await p.getByRole('menuitem',{name:'Settings'}).click();assert.deepEqual([await head(C),await head(A)],['Cosmos orion '+i,'Altair Vega '+i]);assert.deepEqual([await nm(C).inputValue(),await nm(A).inputValue()],['orion '+i,'Vega '+i]);assert(await go(C).isDisabled()&&await go(A).isDisabled());await corner(p,w);
   const [ca,aa]=[await C.boundingBox(),await A.boundingBox()];assert(aa.y>=ca.y+ca.height);assert.equal(await p.locator('.mt-in:visible').count(),2);
   assert(/^(Discord|Username|Email account): P\d, /.test(await p.textContent('#mt-who')));await p.screenshot({path:`/tmp/shots/one-${w}.png`,fullPage:true});
   // removing one account keeps a name being typed for the other, and the last one can't be removed

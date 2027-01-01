@@ -18,7 +18,7 @@ for(const w of [1280,390]){const p=await br.newPage({viewport:{width:w,height:90
   await p.fill('#gpaste','Player\tLocation\tDestination\tArrival\n[X] Y\tA40:12:13:14\tA40:12:13:15\t100\nFleet Size: 5');await p.locator('#gpaste').dispatchEvent('paste');await p.waitForTimeout(300);assert(/not in a group for/.test(await p.innerText('#gpp')));
   assert.equal(await p.evaluate(()=>window.supabase.createClient().from('records').select().then(r=>r.data.length)),before);
   await as('sample-trader (member)');assert.equal(await servers(),'Altair');assert.equal(await stored(),'Altair');assert(await text('tech-reader',/Cedar/));assert(!await text('tech-reader',/Vega/));await p.screenshot({path:`/tmp/shots/trader-${w}.png`});
-  await as('Sample captain (officer)');assert.equal(await servers(),'Altair,Cosmos');assert(!await text('groups',/New group/));await p.evaluate(()=>{location.hash='members'});await p.waitForSelector('#mb-list .row');assert(!(await p.locator('#rail').innerText()).includes('Groups'));
+  await as('Sample captain (officer)');assert.equal(await servers(),'Altair,Cosmos');assert(!await text('groups',/New group/));await p.evaluate(()=>{location.hash='members'});await p.waitForSelector('#mb-list .row');assert(!(await p.locator('#rail').innerText()).includes('Data Access'));
   await as('Sample helper (admin)');assert.equal(await servers(),'Cosmos');
   await as('Sample recruit (member)',1);await p.screenshot({path:`/tmp/shots/recruit-${w}.png`});
   // the owner moves people, and the change shows for them

@@ -1,4 +1,4 @@
-// The member's own display settings on the Account page: the time zone (applied by js/zone.js) and the ages at which colors change.
+// The member's own display settings on the Settings page: the time zone (applied by js/zone.js) and the ages at which colors change.
 (() => {
   const G = window.GUILD, H = 36e5, el = (tag, text, props) => Object.assign(document.createElement(tag), { textContent: text }, props);
   // green until the first number, yellow until the second, then red

@@ -30,8 +30,8 @@ for(const [w,i] of [[1280,3],[390,4]]){
   await p.evaluate(()=>{const e=document.getElementById('gpaste');e.value='Server: Cosmos\nRank\tPlayer\tLevel\n1\t[SMP] Vega\t33.10\n2\t[SMP] Nova\t32.00\n';e.dispatchEvent(new InputEvent('input',{inputType:'insertFromPaste',bubbles:true}))});
   await until(async()=>(await cell('levels','Cosmos').innerText()).trim()==='Just now');await is('levels','Altair','mid','9 days ago');assert.equal(await p.locator('.up-help').count(),0);
   await until(()=>sql(`select count(*) from records where coll='tflv' and id='Cosmos|${u(i)}'`)==='1');await load();await is('levels','Cosmos','ok','Just now');
-  // press tech: the Account page. Saving there shows on Home
-  await cell('tech','Cosmos').click();assert.equal(new URL(p.url()).hash,'#account');await p.getByLabel('Energy level on Cosmos',{exact:true}).fill('12');await p.locator('.mt-srv[data-s=Cosmos] .mt-tech [type=submit]').click();
+  // press tech: the Settings page. Saving there shows on Home
+  await cell('tech','Cosmos').click();assert.equal(new URL(p.url()).hash,'#my-settings');await p.getByLabel('Energy level on Cosmos',{exact:true}).fill('12');await p.locator('.mt-srv[data-s=Cosmos] .mt-tech [type=submit]').click();
   await p.evaluate(()=>AEMODE.go(AEMODE.byId('home')));await is('tech','Cosmos','ok','Just now');
   assert.deepEqual(errs,[]);await c.close();console.log('ok  '+w+' wide')}
 // one server only: the other never shows

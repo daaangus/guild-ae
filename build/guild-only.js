@@ -29,6 +29,7 @@ module.exports = root => {
   range(edit, find);
   settingTabs(edit, find);
   alerts(edit, find);
+  settings(edit, find);
 };
 // alerts (js/alerts.js): their card, and every coming timer on Events handed over whenever that list is drawn or saved
 const alerts = (edit, find) => {
@@ -39,6 +40,16 @@ const alerts = (edit, find) => {
   edit('tools.html', [['<div id="mt-sleep"></div>', '<div id="mt-sleep"></div><div id="mt-alerts"></div>'], ['<link rel="stylesheet" href="css/tech.css">', '<link rel="stylesheet" href="css/tech.css">\n<link rel="stylesheet" href="css/alerts.css">'], ['<script src="js/names.js"></script>', '<script src="js/alerts.js"></script>\n<script src="js/names.js"></script>']]);
 };
 module.exports.alerts = root => alerts(...tools(root));
+// One page for everything a member sets, called Settings: the page that was Account, with its groups Alerts, Time and Account (js/accountpage.js). Its old address, #account, still works (GUILD.hash in js/store.js).
+const settings = (edit, find) => {
+  const TIME = '{id:"me-time",m:"me",n:"Time",', SERVER = '{id:"me-server",m:"me",n:"Server",t:"me",jump:"mt-server",kid:1},', ME = '{id:"me",m:"me",n:"Account",t:"me"},';
+  edit(find(ME), [['me:"Account"};', 'me:"Settings"};'], [ME, ME.replace('Account', 'Settings')], [TIME, '{id:"me-push",m:"me",n:"Alerts",t:"me",jump:"mt-push",kid:1},' + TIME], [SERVER, '{id:"me-account",m:"me",n:"Account",t:"me",jump:"mt-account",kid:1},'], ['n:"your Account page"', 'n:"your settings"']]);
+  edit(find('me:"account",prof:'), [['me:"account",prof:', 'me:"my-settings",prof:'], ['const h=location.hash.slice(1);', 'const h=GUILD.hash();'], ['TABS[x]===location.hash.slice(1))', 'TABS[x]===GUILD.hash())']]);
+  const TOP = '<section id="mt-time" ', SRV = '<section id="mt-server" class="mt-group" aria-labelledby="mt-server-h"><h2 id="mt-server-h" tabindex="-1">Server</h2>';
+  edit('tools.html', [['<p id="gtz"></p>', '<p id="gtz"></p>\n<div id="al-ask" hidden></div>'], ['<div id="mt-alerts"></div>', ''], ['<h1>Account</h1>', '<h1>Settings</h1>'],
+    [TOP, '<section id="mt-push" class="mt-group" aria-labelledby="mt-push-h"><h2 id="mt-push-h" tabindex="-1">Alerts</h2><div id="mt-alerts"></div></section>' + TOP], [SRV, SRV.replace(/mt-server/g, 'mt-account').replace('Server', 'Account')]]);
+};
+module.exports.settings = root => settings(...tools(root));
 // the Account page with the member's own names and tech (js/accountpage.js). The account menu opens it, so it has no button either.
 const account = (edit, find) => {
   const MEMBERS = '{id:"members",m:"admin",n:"Members",t:"members"}', KIND = 'function sortOut(t){', DEST = 'const DEST={', JW = 'if(window.AEJW)jwn=AEJW.scan(t).note';
@@ -73,13 +84,13 @@ const sleep = (edit, find) => {
   edit('tools.html', [[page.slice(a, z), ''], ['<div id="ev-mainv" style="display:grid;gap:18px">\n', '<div id="ev-mainv" style="display:grid;gap:18px">\n<div id="ev-sleep"></div>\n'], ['<p>Only you can see your tech.</p>', '<p>Only you can see your tech and sleep times.</p>'], ['<div id="mt-list"></div>', '<div id="mt-sleep"></div><div id="mt-list"></div>']]);
 };
 module.exports.sleep = root => sleep(...tools(root));
-// the Groups tab on the Admin page, and only the servers of the member's own groups everywhere in the tools
+// the Data Access tab (groups) on the Admin page, and only the servers of the member's own groups everywhere in the tools
 const groups = (edit, find, root) => {
   const MEMBERS = '{id:"members",m:"admin",n:"Members",t:"members"}';
   edit(find(MEMBERS), [[MEMBERS, MEMBERS + ',...(document.documentElement.classList.contains("owner")?[{id:"groups",m:"admin",n:"Groups",t:"groups"}]:[])'],
     ['if(!t.trim())return;const r=sortOut(t);', 'if(!t.trim())return;const no=GUILD.notMine(t);if(no){show("<p>"+esc(no)+"</p>");return}const r=sortOut(t);']]);
   edit(find('names:"names",members:"members",'), [['names:"names",members:"members",', 'names:"names",members:"members",groups:"groups",'], ['t="home";', 't="home";if(t==="groups"&&!document.documentElement.classList.contains("owner"))t="home";']]);
-  edit('tools.html', [['<div id="tab-members" class="tool" hidden>', '<div id="tab-groups" class="tool" hidden>\n<header><h1>Groups</h1></header>\n<main><div id="gr-list"><p>Loading\u2026</p></div><p id="gr-msg" role="status"></p></main>\n</div>\n<div id="tab-members" class="tool" hidden>'],
+  edit('tools.html', [['<div id="tab-members" class="tool" hidden>', '<div id="tab-groups" class="tool" hidden>\n<header><h1>Data Access</h1></header>\n<main><div id="gr-list"><p>Loading\u2026</p></div><p id="gr-msg" role="status"></p></main>\n</div>\n<div id="tab-members" class="tool" hidden>'],
     ['<script src="js/members.js"></script>', '<script src="js/members.js"></script>\n<script src="js/groups.js"></script>']]);
   { const H = 'Where things stand on both servers. The server buttons above pick which galaxy map shows.', f = fs.readFileSync(path.join(root, 'tools.html'), 'utf8').includes(H) ? 'tools.html' : find(H); edit(f, [[H, 'Where things stand on your servers.']]); }
   // every tool keeps its own list of servers and falls back to Cosmos: use the member's list and its first server instead
@@ -178,11 +189,11 @@ const flags = (edit, find) => {
   edit('tools.html', [['<section class="panel" style="margin-top:18px">\n<h2>Changes so far ', '<section class="panel" id="nf-box" style="margin-top:18px"></section>\n<section class="panel" style="margin-top:18px">\n<h2>Changes so far '],
     ['<script src="js/links.js"></script>', '<script src="js/nameflags.js"></script>\n<script src="js/links.js"></script>']]);
 };
-// the Categories tab, and every page, button and paste only for those whose category opens it (GUILD.can and GUILD.canTab in js/store.js)
+// the Permissions tab (categories), and every page, button and paste only for those whose category opens it (GUILD.can and GUILD.canTab in js/store.js)
 const cats = (edit, find) => {
   const GROUPS = '...(document.documentElement.classList.contains("owner")?[{id:"groups",m:"admin",n:"Groups",t:"groups"}]:[])';
   const all = 'Object.entries(DEST).map(([k,d])=>', BR = 'br:{n:"Battle History and Invasion report",send:t=>{const a=$("tech-rep");a.value=t;a.dispatchEvent(new Event("paste"));const b=$("inv-paste");b.value=t;$("inv-pasteGo").click()},msg:["tech-saved","inv-pasteMsg"],open:"tech",also:"inv"}';
-  edit(find(GROUPS), [[GROUPS, '{id:"cats",m:"admin",n:"Categories",t:"cats"},{id:"groups",m:"admin",n:"Groups",t:"groups"}'],
+  edit(find(GROUPS), [[GROUPS, '{id:"cats",m:"admin",n:"Permissions",t:"cats"},{id:"groups",m:"admin",n:"Data Access",t:"groups"}'],
     ['ITEMS.filter(x=>x.m===m&&!x.hide)', 'ITEMS.filter(x=>x.m===m&&!x.hide&&GUILD.canTab(x.t))'],
     ['go(byId(last[m])&&byId(last[m]).m===m?byId(last[m]):ITEMS.find(x=>x.m===m))', 'const ok=x=>x&&x.m===m&&GUILD.canTab(x.t);go(ok(byId(last[m]))?byId(last[m]):ITEMS.find(ok))'],
     ['if(!it||!window.AEN)return;document', 'if(!it||!window.AEN||!GUILD.canTab(it.t))return;document'],
@@ -196,7 +207,7 @@ const cats = (edit, find) => {
   ]);
   const GATE = 'if((t==="names"||t==="members")&&!document.documentElement.classList.contains("lead"))t="home";if(t==="groups"&&!document.documentElement.classList.contains("owner"))t="home";';
   edit(find(GATE), [[GATE, 'if(!GUILD.canTab(t))t=GUILD.firstTab();'], ['groups:"groups",', 'groups:"groups",cats:"categories",']]);
-  edit('tools.html', [['<div id="tab-groups" class="tool" hidden>', '<div id="tab-cats" class="tool" hidden>\n<header><h1>Categories</h1></header>\n<main><div id="ct-list"><p>Loading\u2026</p></div><p id="ct-msg" role="status"></p></main>\n</div>\n<div id="tab-groups" class="tool" hidden>'],
+  edit('tools.html', [['<div id="tab-groups" class="tool" hidden>', '<div id="tab-cats" class="tool" hidden>\n<header><h1>Permissions</h1></header>\n<main><div id="ct-list"><p>Loading\u2026</p></div><p id="ct-msg" role="status"></p></main>\n</div>\n<div id="tab-groups" class="tool" hidden>'],
     ['<script src="js/groups.js"></script>', '<script src="js/groups.js"></script>\n<script src="js/categories.js"></script>']]);
 };
 // The Invasion report draws itself empty, stamped with the current time, before the saved one arrives, and then took the saved one for older: a reload lost it.

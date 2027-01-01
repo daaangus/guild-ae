@@ -686,3 +686,16 @@ create policy "read history" on public.record_history for select to authenticate
 
 revoke execute on function public.sleep_categories() from public, anon, authenticated;
 grant execute on function public.sleep_categories() to authenticated;
+
+-- 9. CATEGORY ORDER: the order the owner puts the categories in, for every list of them --------
+-- Empty until the owner first moves one, and for categories made later: those come last.
+alter table public.categories add column if not exists pos integer;
+grant select (pos) on public.categories to authenticated;
+create or replace function public.order_categories(ids text[]) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if public.my_role() is distinct from 'owner' then raise exception 'Only the owner can do that'; end if;
+  update public.categories c set pos = array_position(ids, c.id) where true;
+end $$;
+revoke execute on function public.order_categories(text[]) from public, anon, authenticated;
+grant execute on function public.order_categories(text[]) to authenticated;
