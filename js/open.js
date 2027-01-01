@@ -1,8 +1,16 @@
 // Opens the tools once the member is approved and the guild data is here.
 (() => {
-  const { files: list, sleep } = document.currentScript.dataset, box = document.getElementById('gload');
+  const { files: list, sleep, build } = document.currentScript.dataset, box = document.getElementById('gload');
   const el = (tag, text, props) => Object.assign(document.createElement(tag), { textContent: text }, props);
   const load = f => new Promise(res => { const s = document.createElement('script'); s.src = 'js/tools/' + f; s.onload = s.onerror = res; document.body.append(s); });
+  // Browsers keep files for ten minutes, so right after a release this page can be an older one, with some scripts already new. If the site has
+  // another page than this one, load that instead: once for each new page, and never waiting long or stopping when the check fails.
+  const newest = (async () => {
+    if (!build) return; // the preview
+    const t = await (await fetch(location.pathname, { cache: 'no-cache', signal: AbortSignal.timeout(4000) })).text(), now = (/ data-build="(\w+)"/.exec(t) || [])[1];
+    if (!now || now === build || sessionStorage.getItem('ae-build') === now) return;
+    sessionStorage.setItem('ae-build', now); location.reload(); return new Promise(() => {});
+  })().catch(e => console.error(e));
   async function open() {
     box.replaceChildren(el('p', 'Loading guild data…'));
     // never leave someone looking at a page that only says Loading
@@ -11,7 +19,7 @@
       clearTimeout(slow);
       console.error(e); box.replaceChildren(el('p', 'The guild database did not answer. Check your connection and try again.'), el('button', 'Try again', { type: 'button', onclick: () => location.reload() })); return;
     }
-    clearTimeout(slow);
+    await newest; clearTimeout(slow);
     if (r.go === 'group') return noGroup(r.me);
     if (r.go) return location.replace('./');
     document.documentElement.classList.toggle('lead', window.GUILD.can('delete')); document.documentElement.classList.toggle('owner', r.me.role === 'owner');
@@ -25,7 +33,7 @@
     // without the 'sleep' permission nothing about it is on the page or even loaded (build/sleep-access.js)
     const no = window.GUILD.can('sleep') ? [] : sleep.split(' ');
     if (no.length) for (const e of document.querySelectorAll('#tab-tz, [data-for="tz"], [data-t="tz"]')) e.remove();
-    for (const f of list.split(' ')) if (!no.includes(f)) await load(f);
+    for (const f of list.split(' ')) if (!no.includes(f.split('?')[0])) await load(f);
     delete document.readyState; document.dispatchEvent(new Event('DOMContentLoaded'));
     if (window.AEN && AEN.tab === 'home') AEN.show('home', true);
     window.GUILD.aboutPage(); account(r);
