@@ -2,7 +2,7 @@
 // It only shows and sorts. The plans live in the Events tool (AEPLANS), and what an attack faces comes from its own page (AEPP_PAGE.facts).
 // build/attack-list.js puts this in the tools.
 (() => {
-  const G = window.GUILD, KEY = 'ae-attack-view', HOT = 15 * 6e4, HOUR = 36e5, $ = id => document.getElementById(id);
+  const G = window.GUILD, KEY = 'ae-attack-view', HOT = 36e5, HOUR = 36e5, $ = id => document.getElementById(id);
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const many = (n, one) => n + ' ' + one + (n === 1 ? '' : 's');
   const cd = ms => { if (ms < 0) return 'Done'; const s = Math.floor(ms / 1e3), z = n => String(n).padStart(2, '0'); return Math.floor(s / 3600) + ':' + z(Math.floor(s % 3600 / 60)) + ':' + z(s % 60); };
@@ -28,11 +28,13 @@
     const next = q.rows.filter(r => r.launch > now && !sent(r)).sort((a, b) => a.launch - b.launch)[0], blank = q.rows.filter(r => !(r.d > 0) && !sent(r)).length;
     const set = inc.length || q.rows.some(r => r.launch);
     const is = !q.active ? 'off' : !q.target || !set || !land ? 'todo' : last <= now ? 'done' : next ? 'next' : 'way';
-    return { q, is, land, last, next, blank, main, rec, inc, sent: inc.length > 0, threats: f.lead == null ? null : f.threats };
+    const late = (is === 'next' || is === 'way') && q.rows.some(r => r.launch && r.launch <= now && !sent(r));
+    return { q, is, late, land, last, next, blank, main, rec, inc, sent: inc.length > 0, threats: f.lead == null ? null : f.threats };
   }
   const todo = a => !a.q.target ? 'No target yet' : a.blank || !a.q.rows.length ? a.q.rows.some(r => r.from) ? 'Needs a travel time' : 'Needs a fleet' : 'No landing time yet';
   const fleets = a => { const n = Math.max(a.main.length, a.inc.length); return n ? many(n, 'fleet') + (a.rec.length ? ' + recyclers' : '') : a.rec.length ? 'Recyclers only' : 'No fleets yet'; };
-  const soon = a => a.next && a.next.launch - Date.now() <= HOT;
+  // the same colors as on Events: red when a launch has passed and its fleet isn't on the Fleets page, yellow when one is within the hour
+  const tone = a => a.late ? ' late' : a.next && a.next.launch - Date.now() <= HOT ? ' due' : '';
   const count = t => `<span class="at-cd" data-end="${t}"></span>`;
 
   function row(a, place) {
@@ -44,7 +46,7 @@
     const live = a.is === 'next' || a.is === 'way';
     const third = [esc(fleets(a)), live && a.blank ? `<span class="at-warn">${many(a.blank, 'fleet')} without a travel time</span>` : live ? a.threats == null ? (stealth(q.srv) ? 'threats show once its size is known' : 'threats need your Stealth level') : a.threats ? `<span class="at-bad">${many(a.threats, 'threat')}</span>` : 'no threats seen' : ''];
     const cell = c => c[0] ? `<div><b>${c[0]}</b>${c[1] ? `<small>${c[1]}</small>` : ''}</div>` : '<div></div>';
-    return `<div class="at-row ${a.is}${soon(a) ? ' hot' : ''}" data-act="${open}" data-p="${id}"><div class="at-n"><button type="button" data-act="${open}" data-p="${id}">${esc(q.name)}</button><small>${esc(q.type === 'ninja' ? 'Ninja' : 'Invasion')}${q.target ? ' · ' + esc(place(q.target)) : ''}</small></div>
+    return `<div class="at-row ${a.is}${tone(a)}" data-act="${open}" data-p="${id}"><div class="at-n"><button type="button" data-act="${open}" data-p="${id}">${esc(q.name)}</button><small>${esc(q.type === 'ninja' ? 'Ninja' : 'Invasion')}${q.target ? ' · ' + esc(place(q.target)) : ''}</small></div>
 <div class="at-f">${cell(first)}${cell(second)}${cell(third)}</div>
 <div class="at-b"><label class="on"><input type="checkbox" data-on="${id}"${q.active ? ' checked' : ''} aria-label="${esc(q.name)} is active"> Active</label><button type="button" data-act="edit" data-p="${id}" aria-label="Edit ${esc(q.name)}">Edit</button><button type="button" data-act="del-plan" data-p="${id}" aria-label="Delete ${esc(q.name)}">Delete</button></div></div>`;
   }
@@ -62,7 +64,7 @@
     const lines = marks.map(([t]) => `<i style="left:${at(t)}"></i>`).join('');
     return `<div class="at-tl"><div class="at-t at-ax" aria-hidden="true"><div></div><div><span style="left:0">Now</span>${marks.filter(([t]) => (t - from) / (to - from) > .09 && (t - from) / (to - from) < .95).map(([t, s]) => `<span style="left:${at(t)}">${esc(s)}</span>`).join('')}</div></div>
 ${l.map(a => { const go = a.q.rows.filter(r => r.launch).map(r => r.launch), start = Math.min(...(go.length ? go : [now]), a.land); const say = (a.next ? `Launch ${time(a.next.launch, false)}${day(a.next.launch) === day(a.land) ? '' : ' ' + day(a.next.launch)}, lands ` : a.land > now ? 'Lands ' : 'Landed ') + time(a.land, false) + ' ' + day(a.land);
-      return `<div class="at-t${soon(a) ? ' hot' : ''}" data-act="look" data-p="${esc(a.q.id)}"><div class="at-n"><button type="button" data-act="look" data-p="${esc(a.q.id)}">${esc(a.q.name)}</button><small>${esc(say)}</small></div><div class="at-bar" aria-hidden="true">${lines}<u style="left:${at(start)};right:calc(100% - ${at(Math.max(a.land, now))})"></u>${a.last > a.land ? `<s style="left:${at(a.last)}"></s>` : ''}</div></div>`; }).join('')}
+      return `<div class="at-t${tone(a)}" data-act="look" data-p="${esc(a.q.id)}"><div class="at-n"><button type="button" data-act="look" data-p="${esc(a.q.id)}">${esc(a.q.name)}</button><small>${esc(say)}</small></div><div class="at-bar" aria-hidden="true">${lines}<u style="left:${at(start)};right:calc(100% - ${at(Math.max(a.land, now))})"></u>${a.last > a.land ? `<s style="left:${at(a.last)}"></s>` : ''}</div></div>`; }).join('')}
 <p class="note at-key"><span class="k1"></span> first launch to landing ${l.some(a => a.last > a.land) ? '<span class="k2"></span> recyclers land' : ''}</p></div>`;
   }
 

@@ -1,0 +1,12 @@
+/* Timers: red once the time has passed, yellow within the next hour, no color before that (build/event-colors.js) */
+:root{--due:#f5c84c}
+#tab-ev .evneed .need li.late{border-color:var(--pink)}
+#tab-ev .evneed .need li.due{border-color:var(--due)}
+#tab-ev .need li.late .cd{color:var(--pink)}
+#tab-ev .need li.due .cd,#tab-ev .row.due .cd,#tab-ev .cd.due{color:var(--due)}
+#tab-ev .rows .row.due{background:rgba(245,200,76,.09)}
+#tab-ev .row.atk{background:none}
+#tab-ev .row.care{border-left:0}
+.hm-row.late :is(.hm-k,.hm-cd){color:var(--pink)}
+.hm-row.due :is(.hm-k,.hm-cd){color:var(--due)}
+body :is(#modes,#rail) .mb.due,body #srvbar button[data-n][data-w=due]::after{background:var(--due);color:#101418}
