@@ -8,7 +8,7 @@ const WORDS=/asleep|sleep|awake|ticker|time zones\b|when they|certainty/i,OWN=['
 // every word on the page and in its labels and tips, hidden or not, without the member's own bedtime and wake time
 const words=p=>p.evaluate(own=>{const d=document.body.cloneNode(true);for(const e of d.querySelectorAll(own.map(x=>'#'+x).join()+',script,style,#pvw'))e.remove();return d.innerText+'\n'+[...d.querySelectorAll('*')].flatMap(e=>['title','aria-label','placeholder','href','id'].map(a=>e.getAttribute(a)||'')).filter(Boolean).join('\n')},OWN);
 const clean=async(p,at)=>{const t=await words(p),m=t.match(WORDS);assert(!m,at+': '+(m&&t.slice(Math.max(0,m.index-80),m.index+60)))};
-const TABS=['home','player-profiles','tech-reader','target-finder','blobwatch','events','invasion','account'],go=async(p,h)=>{await p.evaluate(h=>{location.hash=h},h);await p.waitForTimeout(150)};
+const TABS=['home','player-profiles','tech-reader','target-finder','blobwatch','events','invasion','my-settings'],go=async(p,h)=>{await p.evaluate(h=>{location.hash=h},h);await p.waitForTimeout(150)};
 const TICK='[SMP] Sample Vega\t-120 (2.0% of fleet)\n',GAME='[ABC] Player One vs. [DEF] Player Two losses: 0 / 840';
 const paste=async(p,t)=>{await p.fill('#gpaste',t);await p.locator('#gpaste').dispatchEvent('paste');await p.waitForTimeout(900);return p.innerText('#gpp')};
 (async()=>{const br=await chromium.launch({executablePath:process.argv[2],args:['--no-sandbox']});

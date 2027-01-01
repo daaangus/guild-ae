@@ -39,10 +39,11 @@
   const permsOf = m => !m || !inside(m) ? [] : m.role === 'owner' ? PERMS : (catOf(m) || { perms: [] }).perms;
   const can = p => permsOf(me).includes(p);
   async function readCats() {
+    // in the owner's order (pos); before the owner moves any, the three fixed ones come first, and new ones go last
     const first = ['officer', 'admin', 'member'], at = c => (first.indexOf(c.id) + 1) || 9;
     // who sees when players sleep isn't in the list itself: the owner gets every category that allows it, anyone else at most their own
-    const [c, s] = await Promise.all([sb.from('categories').select('id,name,perms').order('name'), sb.rpc('sleep_categories')]), more = ok(s) || [];
-    cats = ok(c).map(x => more.includes(x.id) ? { ...x, perms: [...x.perms, 'sleep'] } : x).sort((a, b) => at(a) - at(b) || a.name.localeCompare(b.name));
+    const [c, s] = await Promise.all([sb.from('categories').select('id,name,perms,pos').order('name'), sb.rpc('sleep_categories')]), more = ok(s) || [];
+    cats = ok(c).map(x => more.includes(x.id) ? { ...x, perms: [...x.perms, 'sleep'] } : x).sort((a, b) => (a.pos || 1e9) - (b.pos || 1e9) || at(a) - at(b) || a.name.localeCompare(b.name));
   }
   window.GUILD.can = can; window.GUILD.permsOf = permsOf; window.GUILD.cats = () => cats;
   window.GUILD.title = m => m.role === 'owner' ? 'Owner' : m.role === 'pending' ? 'Waiting' : m.role === 'removed' ? 'Removed' : (catOf(m) || { name: 'Member' }).name;
@@ -55,6 +56,8 @@
   const NEEDS = { tz: 'sleep', inv: 'invasion', members: 'members', names: 'names', groups: 'groups' };
   const canTab = t => t === 'me' || (t === 'cats' ? me.role === 'owner' : can(NEEDS[t] || 'tools'));
   window.GUILD.canTab = canTab;
+  // the page in the address. Account was a page of its own until it became a part of Settings; its address leads there.
+  window.GUILD.hash = () => { const h = location.hash.slice(1); if (h !== 'account') return h; window.GUILD.toAccount = true; return 'my-settings'; };
   window.GUILD.firstTab = () => ['home', 'inv', 'members', 'me'].find(canTab);
   window.GUILD.adminTab = () => ['members', 'names'].find(canTab);
   // the combat ticker holds when players were active, which is what the sleep guesses come from
@@ -692,6 +695,7 @@
   window.GUILD.dropGroup = async id => { ok(await sb.rpc('drop_group', { gid: id })); };
   window.GUILD.setGroup = async (id, who, inside) => { ok(await sb.rpc('set_group', { gid: id, target: who, inside })); };
   window.GUILD.saveCat = async (id, name, perms) => { ok(await sb.rpc('save_category', { cid: id, new_name: name, new_perms: perms })); };
+  window.GUILD.orderCats = async ids => { ok(await sb.rpc('order_categories', { ids })); };
   window.GUILD.dropCat = async id => { ok(await sb.rpc('drop_category', { cid: id })); };
   // the Admin page: the member list as it is now, and changing someone's category (role is a category's id, or 'removed')
   window.GUILD.members = async () => { await readCats(); members = ok(await sb.from('members').select('*')); me = members.find(m => m.user_id === uid) || me; return { all: members, me }; };

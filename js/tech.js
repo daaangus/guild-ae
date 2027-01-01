@@ -41,7 +41,7 @@
     if (!n) throw new Error('That doesn\u2019t look like the Technologies page. ' + HOW);
     if (r.srv && !G.servers.includes(r.srv)) throw new Error('That page is from ' + r.srv + '. This site covers ' + G.servers.join(' and ') + '.');
     if (srv && r.srv && r.srv !== srv) throw new Error('That page is from ' + r.srv + ', and this box is for ' + srv + '. Nothing was saved.');
-    if (!srv && !r.srv) throw new Error('I couldn\u2019t see which server that page is from. Open Account in the menu at the top right and paste it under that server.');
+    if (!srv && !r.srv) throw new Error('I couldn\u2019t see which server that page is from. Open Settings in the menu at the top right and paste it under that server.');
     { const was = G.tech(srv || r.srv); if (was && G.older(was.at)) throw new Error('Not changed: newer tech for ' + (srv || r.srv) + ' is already here.'); }
     return { srv: srv || r.srv, t: r.t, said: n === NAMES.length ? 'All ' + n + ' technologies read.' : 'Read ' + n + ' of ' + NAMES.length + ' technologies. Missing: ' + NAMES.filter(x => !r.t[x]).join(', ') + '. Copy the whole page to get the rest.' };
   };
@@ -88,7 +88,7 @@
       box.classList.remove('form'); box.replaceChildren(el('p', 'Opening the tools\u2026')); done();
     };
     f.onsubmit = e => { e.preventDefault(); if (got.size) end(true); }; skip.onclick = () => end(false);
-    f.append(el('p', 'You can add or update it later: open Account in the menu at the top right.', { className: 'mt-hint' }), msg, go, skip);
+    f.append(el('p', 'You can add or update it later: open Settings in the menu at the top right.', { className: 'mt-hint' }), msg, go, skip);
     box.classList.add('form'); box.replaceChildren(f); box.scrollTop = 0;
   });
 
