@@ -35,7 +35,7 @@ await Promise.all([1280,390].map(async w=>{
   await p.check('#idle-con');await p.uncheck('#idle-res');await wait(300);assert.match(await p.locator('#mt-idle [role=status]').innerText(),/Idle research shows on Events again/);assert.deepEqual(await p.evaluate(()=>['con','res'].map(GUILD.idleOff)),[true,false]);
   await events();t=await need();assert(!/Construction has nothing/.test(t),t);
   // ignored, and still the timer that ran out is there, red and counted
-  assert.match(t,/Shipyards at Beta, and that queue is now empty/);assert.equal(await p.locator('#ev-need li',{hasText:'Shipyards at Beta'}).getAttribute('class'),'late');await p.evaluate(()=>scrollTo(0,0));await shot('idle-ran-out');
+  assert.match(t,/Shipyards at Beta, and that queue is now empty/);assert.equal(await p.locator('#ev-need li',{hasText:'Shipyards at Beta'}).getAttribute('class'),'late');await p.click('#ev-showdis');await wait(300);await p.evaluate(()=>scrollTo(0,0));await shot('idle-ran-out');
   // what runs keeps its timer
   assert.match(await p.locator('#ev-rows').innerText(),/Labs at Gamma/);assert.deepEqual(errs,[]);await c.close();console.log('ok',w)}));
 await br.close();console.log('idle passed')})().catch(e=>{console.error('FAILED',e.stack.slice(0,1500));process.exit(1)});
