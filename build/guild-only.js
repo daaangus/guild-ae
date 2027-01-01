@@ -115,7 +115,7 @@ const times = (edit, find) => {
 // the member's own time zone and ages for colors, set on the Account page (js/zone.js and js/display.js)
 const display = (edit, find) => {
   edit('tools.html', [['<script src="js/times.js"></script>', '<script src="js/zone.js"></script>\n<script src="js/display.js"></script>\n<script src="js/times.js"></script>'],
-    ['<div id="mt-sleep"></div>', '<div id="mt-sleep"></div><div id="mt-set"><div id="mt-zoneb"></div><div id="mt-colors"></div></div>'], ['Only you can see your tech and sleep times.', 'Only you can see your tech and settings.']]);
+    ['<div id="mt-sleep"></div><div id="mt-list"></div>', '<nav id="mt-tabs" aria-label="Setting groups"><button type="button" data-to="mt-time">Time</button><button type="button" data-to="mt-server">Server</button></nav><section id="mt-time" class="mt-group" aria-labelledby="mt-time-h"><h2 id="mt-time-h" tabindex="-1">Time</h2><div id="mt-sleep"></div><div id="mt-zoneb"></div><div id="mt-colors"></div></section><section id="mt-server" class="mt-group" aria-labelledby="mt-server-h"><h2 id="mt-server-h" tabindex="-1">Server</h2><div id="mt-list"></div></section>'], ['Only you can see your tech and sleep times.', 'Only you can see your tech and settings.']]);
   // the galaxy circles on Home, which the Target finder's ages use too
   const TONE = 'const tone=ms=>ms==null?"no":ms<6*H?"ok":ms<24*H?"mid":"old";const toneB=ms=>ms==null?"no":ms<7*24*H?"ok":ms<14*24*H?"mid":"old";';
   edit(find(TONE), [[TONE, 'const tone=ms=>GUILD.colorTone("fleets",ms);const toneB=ms=>GUILD.colorTone("bases",ms);']]);

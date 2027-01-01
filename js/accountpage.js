@@ -1,4 +1,4 @@
-// The Account page: a member's sleep times, time zone and colors (js/display.js), then player name, guild and tech on every server, side by side (one below the other on a phone).
+// The Account page, every setting on a line of its own, in two groups with shortcut tabs that jump to them. Time: sleep times, time zone and the ages for colors (js/display.js). Server: player name, guild and tech, one server below the other.
 // the small box a tool shows with the times it uses, or that they aren't set; its link opens this page at the times
 window.GUILD.clock = t => new Date(2000, 0, 1, ...t.split(':')).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 window.GUILD.sleepBox = (box, bed, wake) => {
@@ -21,7 +21,7 @@ window.GUILD.accountPage = o => {
   // levels: tech typed by hand and not saved yet, per server. guilds: the same for guild tags.
   // names typed for the other servers and not saved yet, so that saving one doesn't lose them in the reload
   const others = s => Object.fromEntries(Object.entries(draft).filter(([k]) => k !== s));
-  for (const s of G.servers) { const box = el('section', '', { className: 'mt-srv' }), h = el('h2', ''), m = el('p', ''); h.id = 'mt-h-' + s; box.dataset.s = s; box.setAttribute('aria-labelledby', h.id); m.setAttribute('role', 'status'); box.append(h, m); part[s] = { box, h, msg: m }; $('mt-list').append(box); }
+  for (const s of G.servers) { const box = el('section', '', { className: 'mt-srv' }), h = el('h3', ''), m = el('p', ''); h.id = 'mt-h-' + s; box.dataset.s = s; box.setAttribute('aria-labelledby', h.id); m.setAttribute('role', 'status'); box.append(h, m); part[s] = { box, h, msg: m }; $('mt-list').append(box); }
 
   // srv: the server whose box it was pasted in, or '' for the paste box at the top
   async function take(text, srv) {
@@ -39,7 +39,7 @@ window.GUILD.accountPage = o => {
     const was = name(s), f = el('form', '', { className: 'mt-card', noValidate: true }), i = el('input', '', { id: 'mt-name-' + s, type: 'text', maxLength: 60, autocomplete: 'off', spellcheck: false, placeholder: 'Player name on ' + s, value: s in draft ? draft[s] : was }), b = el('button', was ? 'Save name' : 'Add account', { type: 'submit', className: 'go' }), row = el('div', '', { className: 'mt-row' });
     i.setAttribute('autocapitalize', 'off'); row.append(i, b);
     const sync = () => { b.disabled = clean(i.value) === was; }; i.oninput = () => { draft[s] = i.value; sync(); }; sync();
-    f.append(el('h3', 'Player name'), el('label', 'Your name on ' + s + ', exactly as the game shows it', { htmlFor: 'mt-name-' + s }), row, el('p', 'It keeps your own fleets and bases private when you paste a game page, and keeps you off your own target list.' + (was ? ' Leave it empty and save to remove this account.' : '')));
+    f.append(el('h4', 'Player name'), el('label', 'Your name on ' + s + ', exactly as the game shows it', { htmlFor: 'mt-name-' + s }), row, el('p', 'It keeps your own fleets and bases private when you paste a game page, and keeps you off your own target list.' + (was ? ' Leave it empty and save to remove this account.' : '')));
     f.onsubmit = async e => {
       e.preventDefault(); const v = clean(i.value); if (b.disabled) return;
       const all = Object.fromEntries(G.servers.map(x => [x, name(x)])); all[s] = v;
@@ -63,7 +63,7 @@ window.GUILD.accountPage = o => {
       try { await w; } catch (e) { console.error(e); tell(s, e.refused ? 'The guild database didn\u2019t accept that. Refresh the page and try again.' : 'Not saved to the guild database yet. It keeps trying.', true); }
     };
     const seen = x.auto ? 'Pasted pages last showed you in ' + x.auto + ', on ' + day + '.' : 'No pasted page shows your name with a guild tag yet.';
-    f.append(el('h3', 'Guild'), el('label', 'Your guild\u2019s tag on ' + s, { htmlFor: 'mt-guild-' + s }), row, el('p', x.typed ? (x.g ? 'Set by you' : 'Set by you to no guild') + ', so pasted pages don\u2019t change it. ' + seen : x.auto ? 'Filled in from pasted pages, last seen ' + day + '. Type over it to set it yourself.' : seen + ' It fills in once one does, or type it here.', { id: 'mt-guild-p-' + s }));
+    f.append(el('h4', 'Guild'), el('label', 'Your guild\u2019s tag on ' + s, { htmlFor: 'mt-guild-' + s }), row, el('p', x.typed ? (x.g ? 'Set by you' : 'Set by you to no guild') + ', so pasted pages don\u2019t change it. ' + seen : x.auto ? 'Filled in from pasted pages, last seen ' + day + '. Type over it to set it yourself.' : seen + ' It fills in once one does, or type it here.', { id: 'mt-guild-p-' + s }));
     if (x.typed) { const b = el('button', 'Fill in automatically', { type: 'button' }), r = el('div', '', { className: 'mt-row' }); b.onclick = () => save(null, 'Your guild on ' + s + ' follows pasted pages again.'); r.append(b); f.append(r); }
     f.onsubmit = e => { e.preventDefault(); if (go.disabled) return; const g = tag(); save(g, g ? 'Your guild on ' + s + ' is now ' + g + '.' : 'You\u2019re set to no guild on ' + s + '.'); };
     return f;
@@ -74,7 +74,7 @@ window.GUILD.accountPage = o => {
   function techCard(s) {
     const x = G.tech(s), c = el('form', '', { className: 'mt-card mt-tech', noValidate: true }), b = T.pasteBox('Technologies page for ' + (name(s) || 'your account') + ' on ' + s);
     T.onPaste(b, t => { b.value = ''; take(t, s); });
-    c.append(el('h3', 'Technology'), el('p', (x ? 'Updated ' + new Date(x.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) + '. Paste the page again to update it' : 'No tech yet. ' + T.HOW.replace(/\.$/, '')) + ', or type your levels below.'), b);
+    c.append(el('h4', 'Technology'), el('p', (x ? 'Updated ' + new Date(x.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) + '. Paste the page again to update it' : 'No tech yet. ' + T.HOW.replace(/\.$/, '')) + ', or type your levels below.'), b);
     const t = el('table'), h = el('tr'), body = el('tbody'), head = el('thead'), typed = levels[s] || (levels[s] = {}); for (const k of ['Technology', 'Level', 'Bonus']) h.append(el('th', k, { scope: 'col' })); head.append(h);
     const go = el('button', 'Save levels', { type: 'submit', className: 'go' }), sync = () => { go.disabled = !Object.keys(typed).length; };
     for (const k of T.NAMES) {
@@ -109,7 +109,7 @@ window.GUILD.accountPage = o => {
     return String(h).padStart(2, '0') + ':' + String(n).padStart(2, '0');
   };
   function sleepCard() {
-    const was = G.sleep(), f = el('form', '', { className: 'mt-card', noValidate: true }), row = el('div', '', { className: 'mt-row' }), go = el('button', 'Save times', { type: 'submit', className: 'go' }), said = el('p', '', { className: 'mt-ok', id: 'mt-said' }), sync = () => { go.disabled = !Object.keys(night).length; };
+    const was = G.sleep(), f = el('form', '', { className: 'mt-card', noValidate: true }), row = el('div', '', { className: 'mt-row' }), lines = [], go = el('button', 'Save times', { type: 'submit', className: 'go' }), said = el('p', '', { className: 'mt-ok', id: 'mt-said' }), sync = () => { go.disabled = !Object.keys(night).length; };
     said.setAttribute('role', 'status');
     const boxes = {}, NAME = { bed: 'Bedtime', wake: 'Wake time' }, shown = v => v ? window.GUILD.clock(v) : '';
     // reads both boxes, shows each time as it will be saved, and says which one can't be read
@@ -123,12 +123,12 @@ window.GUILD.accountPage = o => {
       if (say.length) put(said, say.join(' '), true); else if (said.classList.contains('bad')) put(said, ''); sync(); return say.length ? null : got;
     };
     for (const k in NAME) {
-      const l = el('label', NAME[k]), i = boxes[k] = el('input', '', { type: 'text', id: 'mt-' + k, maxLength: 12, autocomplete: 'off', spellcheck: false, placeholder: 'Not set', value: k in night ? night[k] : shown(was[k]) });
+      const l = el('label', NAME[k], { className: 'mt-line' }), i = boxes[k] = el('input', '', { type: 'text', id: 'mt-' + k, maxLength: 12, autocomplete: 'off', spellcheck: false, placeholder: 'Not set', value: k in night ? night[k] : shown(was[k]) });
       i.setAttribute('aria-describedby', 'mt-said'); i.oninput = () => { if (i.value === shown(was[k])) delete night[k]; else night[k] = i.value; sync(); }; i.onchange = check;
-      l.append(i); row.append(l);
+      l.append(i); lines.push(l);
     }
     row.append(go); sync();
-    f.append(el('h3', 'Sleep times'), el('p', 'Events, under Execute, uses these to show only what finishes before you wake up. Type a time, or empty the box for none. They ' + (G.servers.length > 1 ? 'count for both servers and ' : '') + 'follow your time zone.'), row, said);
+    f.append(el('h3', 'Sleep times'), el('p', 'Events, under Execute, uses these to show only what finishes before you wake up. Type a time, or empty the box for none. They ' + (G.servers.length > 1 ? 'count for both servers and ' : '') + 'follow your time zone.'), ...lines, row, said);
     f.onsubmit = async e => {
       e.preventDefault(); if (go.disabled) return;
       const got = check(); if (!got) { f.querySelector('input.bad').focus(); return; } if (go.disabled) return;
@@ -149,11 +149,17 @@ window.GUILD.accountPage = o => {
     const n = name(s), p = part[s]; p.h.replaceChildren(s, el('span', n ? ' ' + n : ' No account yet'));
     p.box.replaceChildren(p.h, p.msg, nameCard(s), ...(n ? [guildCard(s)] : []), ...(n || G.tech(s) ? [techCard(s)] : []));
   }
-  const shown = () => { if (!kept) hush(); kept = false; $('mt-sleep').replaceChildren(sleepCard()); showZone(); showColors(); G.servers.forEach(draw); if (G.toSleep) showSleep(); };
+  // The shortcut tabs stay under the top bar, whose height depends on the screen, and mark the group in view.
+  const tabs = $('mt-tabs'), jumps = [...tabs.children], bar = document.querySelector('.appbar'), mark = id => { for (const b of jumps) if (b.dataset.to === id) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); };
+  const spy = () => { if (tab.hidden) return; const d = document.documentElement, line = tabs.getBoundingClientRect().bottom + 40, end = scrollY > 0 && scrollY + innerHeight >= d.scrollHeight - 2; mark(end || $('mt-server').getBoundingClientRect().top <= line ? 'mt-server' : 'mt-time'); };
+  const under = () => document.documentElement.style.setProperty('--mt-top', (parseFloat(getComputedStyle(bar).top) || 0) + bar.offsetHeight + 'px');
+  for (const b of jumps) b.onclick = () => { const g = $(b.dataset.to); g.scrollIntoView({ block: 'start' }); g.querySelector('h2').focus({ preventScroll: true }); requestAnimationFrame(() => mark(b.dataset.to)); };
+  new ResizeObserver(under).observe(bar); under(); addEventListener('scroll', spy, { passive: true }); mark('mt-time');
+  const shown = () => { if (!kept) hush(); kept = false; $('mt-sleep').replaceChildren(sleepCard()); showZone(); showColors(); G.servers.forEach(draw); spy(); if (G.toSleep) showSleep(); };
   $('mt-who').textContent = (HOW[o.signin] || 'Discord') + ': ' + o.who + ', ' + o.role;
   new MutationObserver(() => { if (!tab.hidden) shown(); }).observe(tab, { attributes: true, attributeFilter: ['hidden'] });
   try { const v = JSON.parse(sessionStorage.getItem('guild-said') || 'null'); sessionStorage.removeItem('guild-said'); if (v) { Object.assign(draft, v[2]); Object.assign(levels, v[3]); Object.assign(night, v[4]); Object.assign(colors, v[5]); Object.assign(guilds, v[6]); if (v[0] === 'zone') zoneSaid = v[1]; else tell(v[0], v[1]); kept = true; } } catch (e) { /* no message */ }
   // without the guild tools only the time zone means anything
-  if (!G.can('tools')) for (const i of ['mt-list', 'mt-sleep', 'mt-colors']) $(i).hidden = true;
+  if (!G.can('tools')) for (const i of ['mt-tabs', 'mt-server', 'mt-sleep', 'mt-colors']) $(i).hidden = true;
   if (!tab.hidden) shown();
 };
