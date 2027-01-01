@@ -377,7 +377,20 @@
     return [...m.values()].filter(r => r.srv === srv);
   };
   // newest first per base
-  window.GUILD.blobs = srv => {
+  // the fleets a galaxy's Reports page shows on the move: one row per galaxy (kind 'm') of [where it lands, fleet, player, size, 1, 0, when it lands, when it was seen]
+  const twin = (a, b) => String(a[2]).replace(/\[[^\]]*\]/g, '').trim().toLowerCase() === String(b[2]).replace(/\[[^\]]*\]/g, '').trim().toLowerCase() && a[3] === b[3] && (!a[6] || !b[6] || Math.abs(a[6] - b[6]) < 120000);
+  // what is in b and not in a; the same fleet on two pages counts once, and two equal fleets count twice
+  const without = (b, a) => { const left = a.slice(); return b.filter(x => { const i = left.findIndex(y => y[0] === x[0] && twin(x, y)); if (i >= 0) left.splice(i, 1); return i < 0; }); };
+  window.GUILD.addMoving = (srv, gal, l, now) => {
+    const k = K('tfgal', srv + '-' + gal + '-m'), q = queue.get(k), r = rows.get(k), old = q && q.data ? q.data.d : r && !r.deleted ? r.data.d : { at: 0, l: [] }, own = mine().name, who = {};
+    for (const f of l) (who[f[0]] = who[f[0]] || new Set()).add(f[2].toLowerCase());
+    // the member's own fleets are only shared where they are part of a blob, as in Blobwatch
+    const mineToo = f => who[f[0]].size >= 3, kept = l.filter(f => !own(f[2]) || mineToo(f));
+    // a page can leave fleets out, so earlier ones stay until a day after they should have landed
+    const d = now < old.at ? { at: old.at, l: [...old.l, ...without(kept, old.l)] } : { at: now, l: [...kept, ...without(old.l, kept)] };
+    d.l = d.l.filter(f => f[6] > Date.now() - 864e5); want(k, { data: { srv, gal, kind: 'm', d } }); return l.length - kept.length;
+  };
+  window.GUILD.blobs = (srv, saved) => {
     const by = {};
     for (const r of readings(srv)) (by[r.loc] = by[r.loc] || []).push(r);
     for (const l of Object.values(by)) l.sort((a, b) => b.at - a.at);
@@ -392,12 +405,21 @@
         (by[loc] = was || []).unshift({ id: '', can: false, listed: true, srv, loc, name: b[1] || '', owner: b[2] || '', at: x.at, f: x.f, in: x.in, list: 1, ...(x.rec ? { rec: 1 } : {}) });
       }
     }
+    if (saved) return by;
+    // what is on its way: added to the newest reading, unless that is a base's own page from later on, which shows everything that is coming
+    const to = {}; for (const { data: g } of live('tfgal')) if (g.srv === srv && g.kind === 'm') for (const f of g.d.l) (to[f[0]] = to[f[0]] || []).push(f);
+    for (const [loc, l] of Object.entries(to)) {
+      const r = by[loc] && by[loc][0], now = Date.now();
+      if (r) { const more = without(l.filter(f => f[6] > r.at && (r.list || f[7] > r.at)), r.in.map(f => [loc, f[0], f[1], f[2], 1, 0, f[3]])); if (more.length) by[loc][0] = { ...r, in: [...r.in, ...more.map(f => [f[1], f[2], f[3], f[6]])] }; continue; }
+      const x = window.GUILD.blobOf(l.filter(f => f[6] > now).map(f => ({ name: f[1], owner: f[2], size: f[3], mv: 1, at: f[6] })), now), b = window.GUILD.galBase(srv, loc) || [];
+      if (x.big) by[loc] = [{ id: '', can: false, unread: true, srv, loc, name: b[1] || '', owner: b[2] || '', at: Math.max(...l.map(f => f[7] || 0)), f: [], in: x.in }];
+    }
     return by;
   };
   // the member's own fleets and bases count only where it is a blob, now or at the reading before: anyone who opens that base in the game
   // sees them there. Anywhere else they stay private.
   window.GUILD.addBlob = (srv, o, blob, same) => {
-    const own = mine(), list = window.GUILD.blobs(srv)[o.loc] || [], before = list.find(r => r.at < o.at), d = { srv, loc: o.loc, at: o.at, name: o.name || o.list && before && before.name || '', owner: o.owner || o.list && before && before.owner || '', f: o.f, in: o.in, ...(o.list ? { list: 1 } : {}), ...(o.rec ? { rec: 1 } : {}) };
+    const own = mine(), list = window.GUILD.blobs(srv, true)[o.loc] || [], before = list.find(r => r.at < o.at), d = { srv, loc: o.loc, at: o.at, name: o.name || o.list && before && before.name || '', owner: o.owner || o.list && before && before.owner || '', f: o.f, in: o.in, ...(o.list ? { list: 1 } : {}), ...(o.rec ? { rec: 1 } : {}) };
     if (!blob(o) && !(before && blob(before))) {
       if (own.base(o.loc, o)) return { own: true };
       d.f = o.f.filter(f => !own.name(f[1])); d.in = o.in.filter(f => !own.name(f[1]));
@@ -521,7 +543,7 @@
       del(id) { let no = 0; for (const r of live('techcheck')) if (r.data.doc === id && !remove(K('techcheck', r.id))) no++; if (no) tell('You don\u2019t have permission to delete what someone else added. It comes back when you refresh.'); },
     },
     tfgals: {
-      all() { const m = {}; for (const { data: { srv, gal, kind, d } } of live('tfgal')) { const x = m[srv + '-' + gal] = m[srv + '-' + gal] || { v: 1, srv, gal, G: {} }, o = obj(priv.get('ownfleets'))[srv + '-' + gal]; x.G[kind] = kind === 'f' && o && o.at === d.at ? { ...d, l: [...d.l, ...o.l] } : d; } return Object.entries(m); },
+      all() { const m = {}; for (const { data: { srv, gal, kind, d } } of live('tfgal')) if (kind !== 'm') { const x = m[srv + '-' + gal] = m[srv + '-' + gal] || { v: 1, srv, gal, G: {} }, o = obj(priv.get('ownfleets'))[srv + '-' + gal]; x.G[kind] = kind === 'f' && o && o.at === d.at ? { ...d, l: [...d.l, ...o.l] } : d; } return Object.entries(m); },
       // a galaxy page also lists your own fleets: those stay with you
       set(id, v) { const own = mine().name; for (const kind of ['b', 'f']) { let d = v.G && v.G[kind]; const k = K('tfgal', id + '-' + kind), r = rows.get(k); if (d && kind === 'f' && d.l.some(f => own(f[2]))) { savePrivate('ownfleets', { ...obj(priv.get('ownfleets')), [id]: { at: d.at, l: d.l.filter(f => own(f[2])) } }); d = { ...d, l: d.l.filter(f => !own(f[2])) }; } if (d && !(r && !r.deleted && same(r.data.d, d))) want(k, { data: { srv: v.srv, gal: v.gal, kind, d } }); } },
     },

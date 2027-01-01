@@ -114,6 +114,7 @@ require('./idle-bases.js')(root);
 require('./guild-only.js').blobs(root);
 require('./beta.js')(root);
 require('./one-fleet-list.js')(root);
+require('./moving-fleets.js')(root);
 require('./load-first.js')(root);
 require('./stamp.js')(root); // always the last step
 console.log(files.length + ' scripts, ' + Math.round(fs.statSync(path.join(root, 'tools.html')).size / 1024) + ' KB page');

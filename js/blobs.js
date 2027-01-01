@@ -69,6 +69,22 @@
     return n ? ' Blobwatch: ' + many(n, 'place') + ' read' + (kept < n ? ', ' + (kept ? many(n - kept, 'place') : n === 1 ? 'it' : 'all') + ' unchanged' : '') + '.' : '';
   };
 
+  // ---- the fleets on the move in a galaxy: player, destination, time left, size. Its five column names come one per line or all on one.
+  // When each lands is the page's server clock plus the time left: the clock time beside it is in the player's own time zone.
+  const MOVING = /\bPlayer\s+Destination\s+Arrival\s+Size\s+Date Seen\b/;
+  G.isMoving = t => MOVING.test(t);
+  G.movingPage = text => {
+    const now = moment(text, Date.now()), by = {}, t = String(text).replace(/\u00a0/g, ' '); let n = 0, own = 0, srv = '';
+    for (const l of t.slice(t.search(MOVING)).split(/\r?\n/)) {
+      const c = l.split('\t').map(s => s.trim()), i = c.findIndex(s => LOC.test(s)), at = i > 0 && lands(c[i + 1], now); if (!at || !c[i - 1]) continue;
+      const loc = LOC.exec(c[i])[1]; (by[loc.slice(0, 3)] = by[loc.slice(0, 3)] || []).push([loc, '', c[i - 1].slice(0, 60), num(c[i + 2] || ''), 1, 0, at, now]); n++;
+    }
+    if (!n) return { said: 'There are no fleets on the move on that page, so nothing was saved.' };
+    for (const [g, l] of Object.entries(by)) { srv = G.serverOf(g); if (G.servers.includes(srv)) own += G.addMoving(srv, g, l, now); }
+    G.blobSave(); setTimeout(draw, 0);
+    return { srv, said: 'Saved ' + many(n - own, 'moving fleet') + ' in ' + Object.keys(by).join(', ') + '.' + (own ? ' Left out ' + (own === 1 ? 'one of your own' : own + ' of your own') + ', which stay private.' : '') + (G.canTab('blob') ? ' Blobwatch counts them as arriving.' : '') };
+  };
+
   // ---- a base page was pasted anywhere on the page. Gives back a line to show under it.
   G.blobPage = text => {
     if (!G.canTab('blob')) return '';
@@ -94,26 +110,28 @@
   // less than before in a list, or more than an earlier list, may only be what the list left out: no color, and no "Gone"
   const soft = (d, r, x) => d < 0 && r.list || d > 0 && x && x.list, calm = (h, on) => on ? h.replace(/class="bl-(up|down)"/, 'class="bl-flat"') : h;
   const says = { new: 'New', gone: 'Gone', same: 'No change', '': '' };
+  // on base, still on the way, and both together. A fleet whose time has passed is no longer on the way, and isn't on base until a page shows it there.
+  const coming = (r, now) => r.in.filter(f => !f[3] || f[3] > now), total = r => sum(r.f) + sum(coming(r, Date.now()));
   function card(loc, list, now) {
     const r = list[0], pick = list.find(x => x.at === against.get(loc)) || list[1], size = sum(r.f), was = pick ? sum(pick.f) : 0, P = diff(r, pick), T = guilds(P), here = P.filter(p => p.n).length, o = open.has(loc);
-    const coming = r.in.slice().sort((a, b) => a[3] - b[3]), next = coming.find(f => f[3] > now), landed = coming.filter(f => f[3] && f[3] <= now);
+    const all = r.in.slice().sort((a, b) => a[3] - b[3]), due = coming(r, now), next = all.find(f => f[3] > now), landed = all.filter(f => f[3] && f[3] <= now);
     const row = (name, p, note) => `<tr${p.kind === 'gone' && !r.list ? ' class="gone"' : ''}><td>${name}</td><td class="n">${fmt(p.size)}</td><td class="n">${!pick ? '' : calm(p.kind === 'new' || p.kind === 'gone' ? `<b class="${p.kind === 'new' ? 'bl-up' : 'bl-down'}">${p.kind === 'gone' && r.list ? 'Not listed' : says[p.kind]}, ${plus(p.size - p.was)}</b>` : change(p.size - p.was), soft(p.size - p.was, r, pick))}</td>${note == null ? '' : `<td class="n">${note}</td>`}</tr>`;
-    return `<section class="bl-card" data-loc="${loc}"><div class="bl-head"><h2>${esc(r.name || 'Base')} <span>${link(loc)}</span></h2><p>${r.owner ? 'Base of ' + esc(canon(r.owner)) + '. ' : ''}Last read ${ago(r.at)}, ${when(r.at)}.</p></div>
-<dl class="bl-nums"><div><dt>Size</dt><dd>${fmt(size)}</dd></div><div><dt>${pick ? 'Change in ' + span(r.at - pick.at) : 'Change'}</dt><dd>${pick ? calm(change(size - was, was), soft(size - was, r, pick)) : '<span class="bl-flat">Needs a second paste</span>'}</dd></div><div><dt>Fleets</dt><dd>${fmt(r.f.length)} <small>from ${many(here, 'player')}</small></dd></div>${coming.length ? `<div><dt>On the way</dt><dd>${plus(sum(coming))} <small>${next ? 'next lands ' + when(next[3]) : landed.length === coming.length ? 'should have landed' : many(coming.length, 'fleet')}</small></dd></div>` : ''}</dl>
-${r.list ? `<p class="bl-note">Read from a list of fleets, which can leave some out.${r.rec ? ' Part of it was recorded earlier.' : ''} Less than before doesn\u2019t mean they left. The base\u2019s own page shows that.</p>` : pick && pick.list ? '<p class="bl-note">The earlier reading came from a list of fleets, which can leave some out.</p>' : ''}
-<div class="bl-scroll"><table><thead><tr><th>Guild</th><th class="n">Size</th><th class="n">Change</th></tr></thead><tbody>${T.map(t => row(t.tag ? '[' + esc(t.tag) + ']' + (t.n ? ' <small>' + many(t.n, 'player') + '</small>' : '') : 'No guild tag', { ...t, kind: !pick ? '' : !t.was ? 'new' : !t.size ? 'gone' : '' })).join('') || '<tr><td colspan="3">No fleets were there.</td></tr>'}</tbody></table></div>
-<button type="button" data-more="${loc}" aria-expanded="${o}">${o ? 'Hide' : 'Show'} players and earlier readings</button>${o ? more(loc, list, pick, P, coming, row, now) : ''}</section>`;
+    return `<section class="bl-card" data-loc="${loc}"><div class="bl-head"><h2>${esc(r.name || 'Base')} <span>${link(loc)}</span></h2><p>${r.owner ? 'Base of ' + esc(canon(r.owner)) + '. ' : ''}${r.unread ? 'Fleets on the way seen' : 'Last read'} ${ago(r.at)}, ${when(r.at)}.</p></div>
+<dl class="bl-nums"><div><dt>On base</dt><dd>${r.unread ? '<span class="bl-flat">Not read yet</span>' : `${fmt(size)} <small>${many(r.f.length, 'fleet')} from ${many(here, 'player')}</small>`}</dd></div><div><dt>Arriving</dt><dd>${fmt(sum(due))}${due.length ? ` <small>${many(due.length, 'fleet')}${next ? ', next lands ' + when(next[3]) : ''}</small>` : ''}</dd></div><div><dt>Total</dt><dd>${fmt(size + sum(due))}</dd></div><div><dt>${pick ? 'Change on base in ' + span(r.at - pick.at) : 'Change on base'}</dt><dd>${pick ? calm(change(size - was, was), soft(size - was, r, pick)) : '<span class="bl-flat">Needs a second paste</span>'}</dd></div></dl>
+${landed.length ? `<p class="bl-note">${many(landed.length, 'fleet')} of ${fmt(sum(landed))} in all should have landed since. Paste the base\u2019s page to count ${landed.length === 1 ? 'it' : 'them'} on base.</p>` : ''}${r.list ? `<p class="bl-note">Read from a list of fleets, which can leave some out.${r.rec ? ' Part of it was recorded earlier.' : ''} Less than before doesn\u2019t mean they left. The base\u2019s own page shows that.</p>` : pick && pick.list ? '<p class="bl-note">The earlier reading came from a list of fleets, which can leave some out.</p>' : ''}
+<div class="bl-scroll"><table><thead><tr><th>Guild</th><th class="n">On base</th><th class="n">Change</th></tr></thead><tbody>${T.map(t => row(t.tag ? '[' + esc(t.tag) + ']' + (t.n ? ' <small>' + many(t.n, 'player') + '</small>' : '') : 'No guild tag', { ...t, kind: !pick ? '' : !t.was ? 'new' : !t.size ? 'gone' : '' })).join('') || `<tr><td colspan="3">${r.unread ? 'Paste the base\u2019s page to see who is there.' : 'No fleets were there.'}</td></tr>`}</tbody></table></div>
+<button type="button" data-more="${loc}" aria-expanded="${o}">${o ? 'Hide' : 'Show'} players and earlier readings</button>${o ? more(loc, list, pick, P, all, row, now) : ''}</section>`;
   }
   function more(loc, list, pick, P, coming, row, now) {
     return `<div class="bl-more">${list.length > 2 ? `<label>Compare with <select data-against="${loc}">${list.slice(1).map(x => `<option value="${x.at}"${x === pick ? ' selected' : ''}>${when(x.at)} (${fmt(sum(x.f))})</option>`).join('')}</select></label>` : ''}
-<h3>Players</h3><div class="bl-scroll"><table><thead><tr><th>Player</th><th class="n">Size</th><th class="n">Change</th><th class="n">Fleets</th></tr></thead><tbody>${P.map(p => row((p.tag ? '[' + esc(p.tag) + '] ' : '') + esc(p.name), p, fmt(p.n))).join('')}</tbody></table></div>
-${coming.length ? `<h3>On the way at the last reading</h3><div class="bl-scroll"><table><thead><tr><th>Player</th><th class="n">Size</th><th class="n">Lands</th></tr></thead><tbody>${coming.map(f => `<tr><td>${esc(canon(f[1]))}</td><td class="n">${fmt(f[2])}</td><td class="n">${f[3] ? when(f[3]) + (f[3] <= now ? ', should have landed' : '') : 'Unknown'}</td></tr>`).join('')}</tbody></table></div>` : ''}
-<h3>Readings</h3><div class="bl-scroll"><table><thead><tr><th>Read</th><th class="n">Size</th><th class="n">Change</th><th class="n">Fleets</th><th><span class="bl-sr">Delete</span></th></tr></thead><tbody>${list.map((x, i) => { const y = list[i + 1], s = sum(x.f); return `<tr><td class="d">${when(x.at)}${x.list ? ' <small>list</small>' : ''}</td><td class="n">${fmt(s)}</td><td class="n">${y ? calm(change(s - sum(y.f)), soft(s - sum(y.f), x, y)) : 'First'}</td><td class="n">${fmt(x.f.length)}</td><td class="n">${x.can ? `<button type="button" data-drop="${esc(x.id)}" aria-label="Delete the reading from ${when(x.at)}">Delete</button>` : ''}</td></tr>`; }).join('')}</tbody></table></div></div>`;
+<h3>Players</h3><div class="bl-scroll"><table><thead><tr><th>Player</th><th class="n">On base</th><th class="n">Change</th><th class="n">Fleets</th></tr></thead><tbody>${P.map(p => row((p.tag ? '[' + esc(p.tag) + '] ' : '') + esc(p.name), p, fmt(p.n))).join('')}</tbody></table></div>
+${coming.length ? `<h3>Arriving</h3><div class="bl-scroll"><table><thead><tr><th>Player</th><th class="n">Size</th><th class="n">Lands</th></tr></thead><tbody>${coming.map(f => `<tr><td>${esc(canon(f[1]))}</td><td class="n">${fmt(f[2])}</td><td class="n">${f[3] ? when(f[3]) + (f[3] <= now ? ', should have landed' : '') : 'Unknown'}</td></tr>`).join('')}</tbody></table></div>` : ''}
+<h3>Readings</h3><div class="bl-scroll"><table><thead><tr><th>Read</th><th class="n">On base</th><th class="n">Change</th><th class="n">Fleets</th><th><span class="bl-sr">Delete</span></th></tr></thead><tbody>${list.map((x, i) => { const y = list[i + 1], s = sum(x.f); return `<tr><td class="d">${when(x.at)}${x.list ? ' <small>list</small>' : ''}</td><td class="n">${fmt(s)}</td><td class="n">${y ? calm(change(s - sum(y.f)), soft(s - sum(y.f), x, y)) : 'First'}</td><td class="n">${fmt(x.f.length)}</td><td class="n">${x.can ? `<button type="button" data-drop="${esc(x.id)}" aria-label="Delete the reading from ${when(x.at)}">Delete</button>` : ''}</td></tr>`; }).join('')}</tbody></table></div></div>`;
   }
   // ---- the filters. A guild keeps the places where it has a fleet, parked or on its way, and hides nothing of the other guilds there.
   const NONE = 'none', size = s => { const m = /^\s*(\d[\d,\s]*(?:\.\d+)?)\s*([km])?\s*$/i.exec(s); return m ? m[1].replace(/[,\s]/g, '') * ({ k: 1e3, m: 1e6 }[(m[2] || '').toLowerCase()] || 1) : 0; };
   const tags = r => new Set([...r.f, ...r.in].map(f => { const t = tag(f[1]); return t ? '[' + t + ']' : NONE; }));
-  const fits = ([loc, l]) => sum(l[0].f) >= size(only.min) && (!only.gal || loc.startsWith(only.gal + ':')) && (!only.guild || tags(l[0]).has(only.guild));
+  const fits = ([loc, l]) => total(l[0]) >= size(only.min) && (!only.gal || loc.startsWith(only.gal + ':')) && (!only.guild || tags(l[0]).has(only.guild));
   // the list is only touched when it changes, so it never closes while someone picks. What is picked stays in it, even when it is gone.
   const fill = (id, all, list, v) => { const s = $(id), o = [...new Set(v ? [...list, v] : list)].sort((a, b) => (a === NONE) - (b === NONE) || a.localeCompare(b, 'en', { sensitivity: 'base' })), key = o.join('\n'); if (s.dataset.key !== key) { s.dataset.key = key; s.innerHTML = `<option value="">${all}</option>` + o.map(x => `<option value="${esc(x)}">${x === NONE ? 'No guild tag' : esc(x)}</option>`).join(''); } s.value = v; };
   function draw() {
@@ -121,7 +139,7 @@ ${coming.length ? `<h3>On the way at the last reading</h3><div class="bl-scroll"
     if (!G.servers.includes(srv)) srv = G.servers[0];
     $('bl-srv').innerHTML = G.servers.map(s => `<button type="button" data-v="${s}" aria-pressed="${s === srv}">${s}</button>`).join('');
     const by = G.blobs(srv), marks = G.blobMarks(srv), now = Date.now(), all = Object.entries(by).filter(([, l]) => l.some(r => r.f.length || r.in.length));
-    all.sort((a, b) => sum(b[1][0].f) - sum(a[1][0].f)); // the biggest first, always
+    all.sort((a, b) => total(b[1][0]) - total(a[1][0])); // the biggest first, always
     fill('bl-gal', 'All galaxies', all.map(x => x[0].split(':')[0]), only.gal); fill('bl-guild', 'All guilds', all.flatMap(x => [...tags(x[1][0])]), only.guild);
     const odd = !!only.min.trim() && !size(only.min) && !/^[\s0]*$/.test(only.min), on = !!(size(only.min) || only.gal || only.guild), seen = all.filter(fits), every = all.filter(([k, l]) => isBlob(l, marks[k]));
     const blobs = seen.filter(x => every.includes(x)), rest = seen.filter(x => !every.includes(x)), was = box.querySelector('details'), shown = was && was.open;

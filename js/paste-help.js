@@ -14,7 +14,7 @@
       ]],
       ['Target finder', [
         ['Ranks > Players > Level', 'player levels'],
-        ['Empire > Reports > Galaxy', 'a galaxy\u2019s bases, or its fleets. Copy each list separately'],
+        ['Empire > Reports > Galaxy', 'a galaxy\u2019s bases, its fleets, or its moving fleets. Copy each list separately'],
         ['A base\u2019s page', 'its defenses, economy and jump gate'],
         ['A fleet\u2019s page', 'its size and ships'],
         ['An astro\u2019s page, from the map', 'the base and fleets there'],
@@ -23,7 +23,7 @@
       ['Blobwatch (Beta)', [
         ['A base\u2019s page', 'the fleets there, compared with your guild\u2019s earlier pastes'],
         ['An astro\u2019s page, from the map', 'the same, for a base you can only see on the map'],
-        ['Empire > Reports > Galaxy', 'the fleets list, for every blob in that galaxy'],
+        ['Empire > Reports > Galaxy', 'the fleets there and the ones on the move, for every blob in that galaxy'],
       ]]);
     if (tools || inv) l.push([[tools && 'Battle History', inv && 'Invasion report'].filter(Boolean).join(' and '), [['Messages', 'the battle reports in them are read, one or a whole page']]]);
     if (tools) l.push(['Settings', [['Empire > Technologies', 'your own tech levels']]]);
