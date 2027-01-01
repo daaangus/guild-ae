@@ -22,14 +22,28 @@ for(const w of [1280,390]){const p=await br.newPage({viewport:{width:w,height:90
   // a new base: first reading, the same copy again, then a change, then everyone gone
   const L='C01:80:11:12',F=[['A','[AA] One','','100,000'],['B','[AA] Two','','200,000'],['C','[BB] Three','','300,000']],n=(await rows()).length;
   t=await paste(page(L,'[AA] One',F));assert(/Blobwatch: 3 fleets, size 600,000\./.test(t),t);assert(/Open Blobwatch/.test(t));
-  t=await paste(page(L,'[AA] One',F));assert(/already has this copy/.test(t),t);assert.equal((await rows()).length,n+1);
+  t=await paste(page(L,'[AA] One',F));assert(/Blobwatch: no change since/.test(t),t);assert.equal((await rows()).length,n+1);
   t=await paste(page(L,'[AA] One',[...F.slice(1),['D','[BB] Three','','50,000']]));assert(/size 550,000, −50,000 since/.test(t),t);
   t=await paste(page(L,'[AA] One',[],{empty:true}));assert(/0 fleets, size 0, −550,000/.test(t),t);assert.equal((await rows()).length,n+3);
   // a base without fleets that was never a blob isn't kept
   await paste(page('C01:81:11:12','[AA] One',[],{empty:true}));assert.equal((await rows()).length,n+3);
-  // the member's own fleets and own base stay out of the shared data
-  t=await paste(page('C01:82:11:12','[AA] One',[...F,['Mine','[ZZ] Sample Lyra','','900,000']]));assert(/size 600,000/.test(t),t);assert(!JSON.stringify((await rows()).filter(r=>r.loc==='C01:82:11:12')).includes('Lyra'));
-  t=await paste(page('C01:83:11:12','[ZZ] Sample Lyra',F));assert(/your own base/.test(t),t);assert(!(await rows()).some(r=>r.loc==='C01:83:11:12'));
+  // the member's own fleets and own base count in a blob, and stay out of the shared data anywhere else
+  const MINE=['Mine','[ZZ] Sample Lyra','','900,000'],at=async l=>(await rows()).filter(r=>r.loc===l),ON=['[CC] Coming','1:00:00'];
+  t=await paste(page('C01:82:11:12','[AA] One',[F[0],MINE,['W',...ON,'500']]));assert(/1 fleet, size 100,000/.test(t),t);assert(!JSON.stringify(await at('C01:82:11:12')).includes('Lyra'));
+  t=await paste(page('C01:83:11:12','[ZZ] Sample Lyra',[F[0],MINE]));assert(/your own base and not a blob/.test(t),t);assert.equal((await at('C01:83:11:12')).length,0);
+  t=await paste(page('C01:83:11:12','[ZZ] Sample Lyra',[F[0],F[1],MINE]));assert(/3 fleets, size 1,200,000/.test(t),t);
+  // the page's own clock: the member's fleet leaves a minute later on the astro's page, and an older copy pasted last lands before both
+  const G='C01:84:11:12',day=s=>'1 Jan 2027, 19:'+s+'\n1 Jan 2027, 13:'+s+'\n',astro=(l,f,old='')=>['Server: Cosmos',`Galaxy C01 > Region 84 > System 11 > Astro 12       (${l})    Bookmark`,'Astro Type: Planet','Terrain: Rocky','Metal\t4','Base\tOwner\tOccupier\tEconomy','Made-up base\t[AA] One\t\t108 / 108',' ',...(old?[`Recorded data from ${old} ago.`]:[]),'Fleet','Player','Arrival','Size',...f.map(x=>x.join('\t')),' ','\tShow fleets summary'].join('\n');
+  const ODD=['\u2620\ud83d\udc3b 1','[AA] One','','100,000'],B=['Back','[BB] Three','2:05:06 - Today @ 15:35:03','1,760,175 (6)'],T=Date.UTC(2027,0,1,18,29,56);
+  t=await paste(day('29:56')+page(G,'[AA] One',[ODD,F[1],MINE,B]));assert(/3 fleets, size 1,200,000/.test(t),t);
+  t=await paste(day('30:51')+astro(G,[ODD,F[1],['Back','[BB] Three','2:04:11 - Today @ 15:35:03','1,760,175 (6)']]));assert(/size 300,000, \u2212900,000 since/.test(t),t);assert(/Open Blobwatch/.test(t));
+  t=await paste(day('10:00')+page(G,'[AA] One',[ODD]));assert(/1 fleet, size 100,000\./.test(t),t);
+  {const r=(await at(G)).sort((a,b)=>a.at-b.at);assert.deepEqual(r.map(x=>x.at),[T-1196e3,T,T+55e3]);assert.deepEqual(r[1].in,[['Back','[BB] Three',1760175,T+7506e3]]);assert.equal(r[2].in[0][3],T+7506e3);assert.equal(r[2].name,'Made-up base')}
+  t=await paste(day('30:51')+astro(G,[ODD]));assert(/already has this copy/.test(t),t);
+  await go();{const c=await card(G).innerText();assert(/Change in 1 minute\s+\u2212900,000/.test(c),c);await p.click(`[data-more="${G}"]`);assert(/Gone, \u2212900,000/.test(await card(G).innerText()))}
+  // recorded data is as old as it says and isn't kept twice, and an astro without fleets in sight says nothing about the blob
+  const H='C01:85:11:12';await paste(day('30:00')+astro(H,F,'3 hour(s)'));t=await paste(day('31:00')+astro(H,F,'3 hour(s)'));assert(/no change since/.test(t),t);assert.deepEqual((await at(H)).map(x=>x.at),[T+4e3-3*36e5]);
+  await paste(day('32:00')+astro(H,[]));assert.equal((await at(H)).length,1);
   // deleting a reading takes two presses
   await go();await p.click(`[data-more="${L}"]`);const d=card(L).locator('[data-drop]');assert.equal(await d.count(),3);await d.first().click();await d.first().click();await p.waitForTimeout(200);assert.equal(await d.count(),2);assert(/550,000/.test(await card(L).innerText()));
   // the other server, and people who may only see one

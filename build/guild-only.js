@@ -27,7 +27,6 @@ module.exports = root => {
   invasion(edit, find);
   pastes(edit, find);
   range(edit, find);
-  blobs(edit, find);
   settingTabs(edit, find);
   alerts(edit, find);
 };
@@ -123,17 +122,19 @@ const times = (edit, find) => {
   const EV = 'foot.push("Times are in your time zone.");';
   edit(find(EV), [[EV, ''], ['when you want the fleets to land, in server time, and', 'when you want the fleets to land, and']]);
 };
-// Blobwatch under Scout (js/blobs.js): its page, and every pasted base page handed to it
+// Blobwatch under Scout (js/blobs.js): its page, and every pasted page of a base or its astro handed to it. build.js runs this last, after
+// build/keep-galaxy.js, which adds the reader of astro pages.
 const blobs = (edit, find) => {
   const JW = '{id:"jw",m:"scout"', TABS = 'names:"names",members:"members",', PUT = 'if(!o.def.length&&!o.tr.length&&o.eco==null)return`<span class="warn">I couldn\'t read the defenses', SAVED = '${fp?"Fleet":"Base page"} saved for ${esc(o.loc)}.';
   edit(find(JW), [[JW, '{id:"blob",m:"scout",n:"Blobwatch",t:"blob"},' + JW],
     // after a base page, the paste box at the top also offers Blobwatch
-    ['function send(k,what,t,jwn){const d=DEST[k];', 'function send(k,what,t,jwn){const d=what==="a base page"?{...DEST[k],also:"blob"}:DEST[k];']]);
+    ['function send(k,what,t,jwn){const d=DEST[k];', 'function send(k,what,t,jwn){const d=/^(a base page|the page of one astro)$/.test(what)?{...DEST[k],also:"blob"}:DEST[k];']]);
   edit(find(TABS), [[TABS, TABS + 'blob:"blobwatch",']]);
-  edit(find(PUT), [['else{' + PUT, 'else{bw=GUILD.blobPage(t);' + PUT], ['function addPage(t,want){', 'function addPage(t,want){let bw="";'], [SAVED, SAVED + '${esc(bw)}']]);
+  edit(find(PUT), [['else{' + PUT, 'else{bw=GUILD.blobPage(t);' + PUT], ['function addPage(t,want){', 'function addPage(t,want){let bw="";'], [SAVED, SAVED + '${esc(bw)}'],
+    ['function addAstro(t){const o=parseAstro(t),', 'function addAstro(t){const bw=GUILD.blobPage(t),o=parseAstro(t),'], ['Everything else saved in ${g} was kept.', 'Everything else saved in ${g} was kept.${esc(bw)}']]);
   // its set of the header's server buttons: js/server.js keeps every set on one server
   edit('tools.html', [['<div data-for="tf" id="tf-srv"', '<div data-for="blob" id="bl-srv" role="group" aria-label="Server" hidden></div><div data-for="tf" id="tf-srv"'],
-    ['<div id="tab-members" class="tool" hidden>', '<div id="tab-blob" class="tool" hidden>\n<header><h1>Blobwatch</h1><p>How big each group of fleets is, and how it changed since the last paste. A blob is fleets from 3 or more players at one base, or a total size of 1,000,000 or more. A Blob or Not blob tag in the Target finder wins. Your own fleets are left out.</p></header>\n<main><div id="bl-sort" role="group" aria-label="Order" hidden>Sort by <button type="button" data-s="size">Size</button><button type="button" data-s="change">Biggest change</button><button type="button" data-s="new">Newest paste</button></div><div id="bl-list"></div></main>\n</div>\n<div id="tab-members" class="tool" hidden>'],
+    ['<div id="tab-members" class="tool" hidden>', '<div id="tab-blob" class="tool" hidden>\n<header><h1>Blobwatch</h1><p>How big each group of fleets is, and how it changed since the last paste. A blob is fleets from 3 or more players at one base, or a total size of 1,000,000 or more. A Blob or Not blob tag in the Target finder wins. Your own fleets count only at bases with fleets from 3 or more players.</p></header>\n<main><div id="bl-sort" role="group" aria-label="Order" hidden>Sort by <button type="button" data-s="size">Size</button><button type="button" data-s="change">Biggest change</button><button type="button" data-s="new">Newest paste</button></div><div id="bl-list"></div></main>\n</div>\n<div id="tab-members" class="tool" hidden>'],
     ['<link rel="stylesheet" href="css/tech.css">', '<link rel="stylesheet" href="css/tech.css">\n<link rel="stylesheet" href="css/blobs.css">'],
     ['<script src="js/links.js"></script>', '<script src="js/blobs.js"></script>\n<script src="js/links.js"></script>']]);
 };

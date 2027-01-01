@@ -1,4 +1,4 @@
-// Blobwatch, under Scout: how big the group of fleets at a base is, and how that changed. Every pasted base page with fleets is kept as
+// Blobwatch, under Scout: how big the group of fleets at a base is, and how that changed. Every pasted page of a base or its astro is kept as
 // one reading. build/guild-only.js puts the page in the tools and hands over each base page (GUILD.blobPage).
 (() => {
   const G = window.GUILD, LOC = /\b([A-Z]\d{2}:\d{2}:\d{2}:\d{2})\b/, CLOCK = /(?:(\d+)d\s*)?(\d+):(\d{2}):(\d{2})/, $ = id => document.getElementById(id);
@@ -9,11 +9,21 @@
   // three players' fleets, or this much in all, counts as a blob. The Blob tag in the Target finder decides first.
   const PLAYERS = 3, SIZE = 1e6, sum = l => l.reduce((n, f) => n + f[2], 0);
 
-  // ---- reading a base page: fleets parked there as [fleet, player, size], and those on their way as [fleet, player, size, landing moment]
+  // ---- reading a base's own page, or the page of its astro: fleets parked there as [fleet, player, size], and those on their way as
+  // [fleet, player, size, landing moment]. The moment is the one on the page (its first clock is server time), so an older copy lands in its place.
+  const DATE = /(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* (\d{4}),? (\d{1,2}:\d{2}:\d{2})/, MONTHS = 'JanFebMarAprMayJunJulAugSepOctNovDec', ASTRO = /\bGalaxy\s+[A-Z]\d\d\b[^\n]*\(([A-Z]\d\d:\d\d:\d\d:\d\d)\)/;
+  const moment = (t, now) => { const m = DATE.exec(t), at = m ? G.serverMs(m[3] + '-' + (MONTHS.indexOf(m[2]) / 3 + 1) + '-' + m[1] + ' ' + m[4].padStart(8, '0')) : 0; return at && at < now + 5 * 60000 ? Math.min(at, now) : now; };
   const parse = (text, now = Date.now()) => {
-    const L = String(text).replace(/\u00a0/g, ' ').split(/\r?\n/), cells = l => l.split('\t').map(s => s.trim()), o = { loc: '', name: '', owner: '', f: [], in: [] };
+    const L = String(text).replace(/\u00a0/g, ' ').split(/\r?\n/), cells = l => l.split('\t').map(s => s.trim()), o = { at: 0, loc: '', name: '', owner: '', f: [], in: [] }, seen = now = moment(text, now);
     let i = L.findIndex(l => /^\s*Base Name\tLocation/.test(l));
     if (i >= 0 && L[i + 1]) { const c = cells(L[i + 1]), m = LOC.exec(c[1] || ''); o.name = c[0].slice(0, 60); if (m) o.loc = m[1]; }
+    else if (ASTRO.test(text)) {
+      // part: the page of an astro can't tell an empty base from one out of sight. old: what was recorded some time ago
+      o.part = true; o.loc = ASTRO.exec(text)[1]; i = L.findIndex(l => /^\s*Base\t\s*Owner\t\s*Occupier\t\s*Economy\s*$/.test(l));
+      if (i >= 0) { const c = cells(L[i + 1] || ''); o.name = c[0].slice(0, 60); o.owner = (c[1] || '').slice(0, 60); }
+      const m = /Recorded data from\s+(\d+)\s*(minute|hour|day|week)/i.exec(text); if (m) o.old = m[1] * { minute: 6e4, hour: 36e5, day: 864e5, week: 6048e5 }[m[2].toLowerCase()];
+    }
+    o.at = seen - (o.old || 0);
     if (!o.loc) { const m = LOC.exec(text); if (m) o.loc = m[1]; }
     { const m = /Base Owner\t([^\n\t\r]+)/.exec(text); if (m) o.owner = m[1].trim().slice(0, 60); }
     // the four column names come one per line or all on one line
@@ -27,11 +37,11 @@
     return o;
   };
 
-  // ---- comparing two readings, player by player. Fleet names repeat and change, so sizes are added up per player.
+  // ---- comparing two readings, player by player, the biggest changes first. Fleet names repeat and change, so sizes are added up per player.
   const people = r => { const m = new Map(); for (const f of r.f) { const k = bare(f[1]).toLowerCase(), x = m.get(k) || { name: bare(f[1]), tag: tag(f[1]), size: 0, n: 0 }; x.size += f[2]; x.n++; m.set(k, x); } return m; };
   const diff = (now, was) => {
     const a = people(now), b = was ? people(was) : new Map();
-    return [...new Set([...a.keys(), ...b.keys()])].map(k => { const x = a.get(k), y = b.get(k); return { ...(y || {}), ...(x || {}), size: x ? x.size : 0, n: x ? x.n : 0, was: y ? y.size : 0, kind: !was ? '' : !y ? 'new' : !x ? 'gone' : x.size === y.size ? 'same' : 'moved' }; }).sort((x, y) => y.size - x.size || y.was - x.was);
+    return [...new Set([...a.keys(), ...b.keys()])].map(k => { const x = a.get(k), y = b.get(k); return { ...(y || {}), ...(x || {}), size: x ? x.size : 0, n: x ? x.n : 0, was: y ? y.size : 0, kind: !was ? '' : !y ? 'new' : !x ? 'gone' : x.size === y.size ? 'same' : 'moved' }; }).sort((x, y) => (was ? Math.abs(y.size - y.was) - Math.abs(x.size - x.was) : 0) || y.size - x.size);
   };
   const guilds = l => { const m = new Map(); for (const p of l) { const x = m.get(p.tag) || { tag: p.tag, size: 0, was: 0, n: 0 }; x.size += p.size; x.was += p.was; if (p.n) x.n++; m.set(p.tag, x); } return [...m.values()].sort((x, y) => y.size - x.size || y.was - x.was); };
   const crowd = r => new Set([...r.f, ...r.in].map(f => bare(f[1]).toLowerCase())).size;
@@ -40,15 +50,15 @@
   // ---- a base page was pasted anywhere on the page. Gives back a line to show under it.
   G.blobPage = text => {
     const o = parse(text), srv = G.serverOf(o.loc); if (!srv || !G.servers.includes(srv)) return '';
-    const r = G.addBlob(srv, o, sameAs); if (r.own) return o.f.length ? ' Blobwatch skipped it, because it is your own base.' : '';
+    const r = G.addBlob(srv, o, x => crowd({ f: x.f, in: [] }) >= PLAYERS, sameAs); if (r.own) return o.f.length ? ' Blobwatch skipped it, because it is your own base and not a blob.' : '';
     if (!$('tab-blob').hidden || r.saved) setTimeout(draw, 0);
-    if (r.repeat) return ' Blobwatch already has this copy.'; if (!r.saved) return '';
+    if (r.repeat) return ' Blobwatch already has this copy.'; if (r.same) return ' Blobwatch: no change since ' + ago(r.same.at) + '.'; if (!r.saved) return '';
     const was = r.before, now = sum(r.saved.f), d = was ? now - sum(was.f) : 0;
     return ' Blobwatch: ' + many(r.saved.f.length, 'fleet') + ', size ' + fmt(now) + (was ? d ? ', ' + plus(d) + ' since ' + ago(was.at) : ', no change since ' + ago(was.at) : '') + '.';
   };
-  // the same copy pasted twice isn't a second reading
+  // nothing changed for ten minutes, or it is the same old recorded data: not worth a second reading
   const line = r => JSON.stringify([r.f, r.in.map(f => f.slice(0, 3))]);
-  const sameAs = (a, b) => line(a) === line(b) && Math.abs(a.at - b.at) < 10 * 60000;
+  const sameAs = (a, b, old) => old ? JSON.stringify(a.f) === JSON.stringify(b.f) : line(a) === line(b) && a.at - b.at < 10 * 60000;
 
   // ---- the page
   const p2 = n => String(n).padStart(2, '0'), MON = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
