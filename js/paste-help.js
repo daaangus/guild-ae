@@ -13,7 +13,7 @@
         ['Fleets', 'where your fleets are and when they land'],
       ]],
       ['Target finder', [
-        ['Ranks > Players > Level', 'player levels. The Economy and Bases rankings work too'],
+        ['Ranks > Players > Level', 'player levels'],
         ['Empire > Scanners > Galaxy', 'a galaxy\u2019s bases, or its fleets. Copy each list separately'],
         ['A base\u2019s page', 'its defenses, economy and jump gate'],
         ['A fleet\u2019s page', 'its size and ships'],
