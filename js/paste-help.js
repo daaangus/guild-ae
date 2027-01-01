@@ -18,8 +18,9 @@
         ['A base\u2019s page', 'its defenses, economy and jump gate'],
         ['A fleet\u2019s page', 'its size and ships'],
         ['An astro\u2019s page, from the map', 'the base and fleets there'],
-      ]],
-      ['Blobwatch', [
+      ]]);
+    if (G.canTab('blob')) l.push(
+      ['Blobwatch (Beta)', [
         ['A base\u2019s page', 'the fleets there, compared with your guild\u2019s earlier pastes'],
         ['An astro\u2019s page, from the map', 'the same, for a base you can only see on the map'],
       ]]);

@@ -730,3 +730,39 @@ begin
   delete from auth.sessions where user_id = target;
   return t;
 end $$;
+
+-- 11. BETA TESTERS: who sees features that are still being tried out ----------------
+-- Given by the owner to one member at a time, apart from their category. It isn't in perms_of, so it says nothing about rank.
+alter table public.members add column if not exists beta boolean not null default false;
+create or replace function public.is_beta() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.members where user_id = auth.uid() and (role = 'owner' or beta and role in ('member','admin','officer')))
+$$;
+create or replace function public.set_beta(target uuid, enabled boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if public.my_role() is distinct from 'owner' then raise exception 'Only the owner can do that'; end if;
+  update public.members set beta = coalesce(enabled, false) where user_id = target and role in ('member','admin','officer');
+  if not found then raise exception 'Approve that person first'; end if;
+end $$;
+-- Someone who is removed stops being one, and leaves their groups as before.
+create or replace function public.leave_groups() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin delete from public.group_members where user_id = new.user_id; update public.members set beta = false where user_id = new.user_id and beta; return null; end $$;
+
+drop policy if exists "read shared" on public.records;
+create policy "read shared" on public.records for select to authenticated
+  using (server = any ((select public.my_servers())::text[]) and (coll <> 'days' or (select public.can('sleep'))) and (coll <> 'blob' or (select public.is_beta())));
+drop policy if exists "add shared" on public.records;
+create policy "add shared" on public.records for insert to authenticated
+  with check (server = any ((select public.my_servers())::text[]) and (coll <> 'days' or (select public.can('sleep'))) and (coll <> 'blob' or (select public.is_beta())));
+drop policy if exists "change shared" on public.records;
+create policy "change shared" on public.records for update to authenticated
+  using (server = any ((select public.my_servers())::text[]) and (coll <> 'days' or (select public.can('sleep'))) and (coll <> 'blob' or (select public.is_beta())))
+  with check (server = any ((select public.my_servers())::text[]) and (coll <> 'days' or (select public.can('sleep'))) and (coll <> 'blob' or (select public.is_beta())));
+drop policy if exists "read history" on public.record_history;
+create policy "read history" on public.record_history for select to authenticated
+  using ((select public.can('delete')) and server = any ((select public.my_servers())::text[]) and (coll <> 'days' or (select public.can('sleep'))) and (coll <> 'blob' or (select public.is_beta())));
+
+revoke execute on function public.is_beta(), public.set_beta(uuid, boolean) from public, anon, authenticated;
+grant execute on function public.is_beta(), public.set_beta(uuid, boolean) to authenticated;

@@ -11,7 +11,7 @@
     document.getElementById('ab-d').hidden = false;
     box.append(el('h2', 'Patch notes'));
     for (const [n, at, all] of G.notes) {
-      const list = all.map(x => x.sleep ? G.can('sleep') && x.sleep : x).filter(Boolean); if (!list.length) continue;
+      const list = all.map(x => typeof x === 'string' ? x : G.can(Object.keys(x)[0]) && Object.values(x)[0]).filter(Boolean); if (!list.length) continue;
       const s = el('section', '', { className: 'ab-r' }), h = el('h3', 'Version ' + n), ul = el('ul'); if (at) h.append(' ', el('small', day(at)));
       ul.append(...list.map(x => el('li', x))); s.append(h, ul); box.append(s);
     }

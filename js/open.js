@@ -90,7 +90,8 @@
       if (mine !== run) return;
       if (!G.can('members')) return location.reload();
       msg.textContent = said; waiting(G.can('approve') ? r.all.filter(m => m.role === 'pending').length : 0);
-      G.memberList(box, { ...r, change: async (m, role) => { let no = ''; try { await G.setRole(m.user_id, role); } catch (e) { no = 'That change was not saved: ' + e.message; } await load(no); }, reset: m => G.resetPassword(m.user_id) });
+      G.memberList(box, { ...r, change: async (m, role) => { let no = ''; try { await G.setRole(m.user_id, role); } catch (e) { no = 'That change was not saved: ' + e.message; } await load(no); }, reset: m => G.resetPassword(m.user_id),
+        beta: r.me.role === 'owner' ? async (m, on) => { try { await G.setBeta(m.user_id, on); msg.textContent = ''; return true; } catch (e) { msg.textContent = 'That change was not saved: ' + e.message; return false; } } : null });
     };
     new MutationObserver(() => { if (!tab.hidden) load(); }).observe(tab, { attributes: true, attributeFilter: ['hidden'] });
     if (!tab.hidden) load();

@@ -10,8 +10,9 @@
   };
 
   // all: every member, me: the one looking, change(member, category id or 'removed'): saves it, reset(member): gives a temporary password.
+  // beta(member, on): makes them a beta tester or ends it, and says whether it was saved. Only the owner gets it.
   // What is offered follows the same rules as set_role in the database.
-  window.GUILD.memberList = (box, { all, me, groups = [], change, reset }) => {
+  window.GUILD.memberList = (box, { all, me, groups = [], change, reset, beta }) => {
     const G = window.GUILD, gives = G.cats().filter(c => G.outranks(c.perms)), lead = G.can('approve'), in_ = m => !['pending', 'removed'].includes(m.role), cat = m => m.category || m.role;
     const rank = m => m.role === 'owner' ? -1 : G.cats().findIndex(c => c.id === cat(m)), back = box.dataset.back; delete box.dataset.back; box.classList.add('members'); box.replaceChildren();
     const parts = [['Waiting for approval', m => m.role === 'pending'], ['In the guild', in_], ['Removed', m => m.role === 'removed']];
@@ -53,6 +54,10 @@
             catch (e) { said.textContent = 'The password was not reset: ' + e.message; }
             b.disabled = false; b.classList.remove('sure'); b.textContent = 'Reset password';
           };
+        }
+        if (beta && in_(m) && m.role !== 'owner') {
+          const l = el('label', '', 'beta'), c = el('input'); c.type = 'checkbox'; c.checked = m.beta === true; c.setAttribute('aria-label', m.name + ' is a beta tester'); l.append(c, 'Beta tester'); acts.append(l);
+          c.onchange = async () => { c.disabled = true; if (await beta(m, c.checked)) m.beta = c.checked; else c.checked = !c.checked; c.disabled = false; c.focus({ preventScroll: true }); };
         }
         row.append(who); if (acts.children.length) row.append(acts); box.append(row);
         // the list is drawn again after a change, so keep the keyboard where it was

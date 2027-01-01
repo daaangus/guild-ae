@@ -37,7 +37,9 @@
   let cats = [];
   const catOf = m => cats.find(c => c.id === (m.category || m.role)), inside = m => ['member', 'admin', 'officer', 'owner'].includes(m.role);
   const permsOf = m => !m || !inside(m) ? [] : m.role === 'owner' ? PERMS : (catOf(m) || { perms: [] }).perms;
-  const can = p => permsOf(me).includes(p);
+  // 'beta' is given to one person at a time and not to a category, so it isn't in permsOf and says nothing about rank
+  const beta = m => !!m && inside(m) && (m.role === 'owner' || m.beta === true);
+  const can = p => p === 'beta' ? beta(me) : permsOf(me).includes(p);
   async function readCats() {
     // in the owner's order (pos); before the owner moves any, the three fixed ones come first, and new ones go last
     const first = ['officer', 'admin', 'member'], at = c => (first.indexOf(c.id) + 1) || 9;
@@ -54,14 +56,16 @@
     && (me.role === 'owner' || (within(permsOf(m), permsOf(me)) && !within(permsOf(me), permsOf(m)) && within(seen(m), mineSrv)));
   // which pages someone can open; every page that isn't here needs 'tools'
   const NEEDS = { tz: 'sleep', inv: 'invasion', members: 'members', names: 'names', groups: 'groups' };
-  const canTab = t => t === 'me' || t === 'about' || (t === 'cats' ? me.role === 'owner' : can(NEEDS[t] || 'tools'));
+  // the beta features, and what else each one needs (build/beta.js)
+  const BETA = { blob: 'tools', hist: 'invasion' };
+  const canTab = t => t === 'me' || t === 'about' || (t === 'cats' ? me.role === 'owner' : can(NEEDS[t] || 'tools') && (!BETA[t] || can('beta') && can(BETA[t])));
   window.GUILD.canTab = canTab;
   // the page in the address. Account was a page of its own until it became a part of Settings; its address leads there.
   window.GUILD.hash = () => { const h = location.hash.slice(1); if (h !== 'account') return h; window.GUILD.toAccount = true; return 'my-settings'; };
   window.GUILD.firstTab = () => ['home', 'inv', 'members', 'me'].find(canTab);
   window.GUILD.adminTab = () => ['members', 'names'].find(canTab);
   // the combat ticker holds when players were active, which is what the sleep guesses come from
-  const shut = k => k.startsWith('days\n') && !can('sleep');
+  const shut = k => k.startsWith('days\n') && !can('sleep') || k.startsWith('blob\n') && !can('beta'); // and blobs are a beta feature
   // who can delete what others added
   const lead = () => can('delete');
   const live = coll => [...rows.values()].filter(r => r.coll === coll && !r.deleted);
@@ -690,12 +694,13 @@
     if (localStorage.getItem('guild-servers') !== key) { const had = localStorage.getItem('guild-servers'); if (had !== null) { await wipe(); localStorage.setItem('guild-user', uid); } localStorage.setItem('guild-servers', key); }
     idb = await openCache();
     // someone who gets the 'sleep' permission reads everything again once, because those items are older than the newest one here; someone who loses it loses this copy too
-    const more = can('sleep'), fresh = more && localStorage.getItem('guild-more') !== '1', gone = [];
-    if (!more) localStorage.removeItem('guild-more');
+    // and so does someone who becomes a beta tester, or stops being one
+    const more = can('sleep'), tests = can('beta'), fresh = more && localStorage.getItem('guild-more') !== '1' || tests && localStorage.getItem('guild-beta') !== '1', gone = [];
+    if (!more) localStorage.removeItem('guild-more'); if (!tests) localStorage.removeItem('guild-beta');
     for (const r of await cacheAll()) { const k = K(r.coll, r.id); if (shut(k)) gone.push(k); else if (!fresh && open(r.coll, r.id, r.data)) rows.set(k, r); }
     cacheDrop(gone);
     const privately = async () => { for (let n = 0; ; n += PAGE) { const l = ok(await sb.from('private_records').select('coll,id,data').order('coll').order('id').range(n, n + PAGE - 1)); for (const r of l) priv.set(r.id, r.data); if (l.length < PAGE) return; } };
-    await Promise.all([pull(), privately()]); if (more) localStorage.setItem('guild-more', '1');
+    await Promise.all([pull(), privately()]); if (more) localStorage.setItem('guild-more', '1'); if (tests) localStorage.setItem('guild-beta', '1');
     // changes that never reached the database last time
     try { queue = new Map(JSON.parse(localStorage.getItem(queueKey) || '[]')); } catch (e) { queue = new Map(); }
     for (const k of [...queue.keys()]) if (shut(k)) queue.delete(k);
@@ -735,6 +740,8 @@
   // the Admin page: the member list as it is now, and changing someone's category (role is a category's id, or 'removed')
   window.GUILD.members = async () => { await readCats(); members = ok(await sb.from('members').select('*')); me = members.find(m => m.user_id === uid) || me; return { all: members, me }; };
   window.GUILD.setRole = async (id, role) => { ok(await sb.rpc('set_role', { target: id, new_role: role })); };
+  // makes someone a beta tester, or ends it: the owner only
+  window.GUILD.setBeta = async (id, on) => { ok(await sb.rpc('set_beta', { target: id, enabled: on })); };
   // gives a temporary password, for someone who forgot theirs
   window.GUILD.resetPassword = async id => ok(await sb.rpc('reset_password', { target: id }));
   window.GUILD.leave = async () => { saveChoices(); try { await flush(); } catch (e) { return false; } return true; };

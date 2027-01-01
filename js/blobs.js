@@ -49,6 +49,7 @@
 
   // ---- a base page was pasted anywhere on the page. Gives back a line to show under it.
   G.blobPage = text => {
+    if (!G.canTab('blob')) return '';
     const o = parse(text), srv = G.serverOf(o.loc); if (!srv || !G.servers.includes(srv)) return '';
     const r = G.addBlob(srv, o, x => crowd({ f: x.f, in: [] }) >= PLAYERS, sameAs); if (r.own) return o.f.length ? ' Blobwatch skipped it, because it is your own base and not a blob.' : '';
     if (!$('tab-blob').hidden || r.saved) setTimeout(draw, 0);

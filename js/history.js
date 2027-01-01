@@ -1,4 +1,4 @@
-// "Attack history" at the bottom of the Attack planner: who the member attacked, and what each player brought in.
+// "Attack history", a page under Plan and a beta feature (build/beta.js): who the member attacked, and what each player brought in.
 // The battles come from the Invasion report (AEINV hands them over each time it saves). Each one is kept in a private record of its
 // own, so clearing the Invasion report doesn't touch the history, and two open devices can't erase each other's battles.
 // Profit and margin mean the same as on the Invasion report: loot, pillage and debris minus the fleet lost, and that profit divided by the fleet lost.
@@ -10,7 +10,7 @@
   const srvOf = loc => /^\s*A\d/i.test(loc || '') ? 'Altair' : 'Cosmos';
   // a short name for a battle, the same whenever the same report is pasted (FNV-1a, twice)
   const hash = s => [0x811c9dc5, 0x1b873593].map(h => { for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193); return (h >>> 0).toString(36); }).join('');
-  let sort = { k: 'last', d: -1 }, open = new Set(), sure = '', drawn = '';
+  let sort = { k: 'last', d: -1 }, open = new Set(), sure = '', drawn = '', srv = '';
 
   // the battles in the Invasion report as they are now. t: {key, loss, tag, num} from that page.
   function take(reports, me, t) {
@@ -46,8 +46,10 @@
   const battle = b => `<tr class="hb"><td><span>${esc(b.base || b.loc || 'Unknown base')}</span>${b.base && b.loc ? `<small>${esc(b.loc)}</small>` : ''}</td><td class="hx"><button type="button" data-hdel="${esc(b.id)}" aria-label="Remove this battle from the history">${sure === b.id ? 'Tap again' : 'Remove'}</button></td><td data-l="Date">${when(b.at, b.w)}${b.at ? `<small>${esc(new Date(b.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))}</small>` : ''}</td>${money({ ...b, ...sum([b]) })}</tr>`;
   const row = p => `<tbody><tr class="hp"><td><button type="button" data-hopen="${esc(p.k)}" aria-expanded="${open.has(p.k)}">${p.g ? `<small>[${esc(p.g)}]</small> ` : ''}${esc(p.name)}</button></td><td data-l="Attacks">${p.n}</td><td data-l="Last attack">${when(p.last, p.l[0].w)}</td>${money(p)}</tr>${open.has(p.k) ? p.l.map(battle).join('') : ''}</tbody>`;
 
-  function draw(srv, hide) {
-    const box = $('ev-hist'), can = G.can('invasion'), P = players(srv); box.hidden = hide || (!P.length && !can); if (box.hidden) return;
+  function draw() {
+    const box = $('ev-hist'), bar = $('hi-srv'); if (!G.servers.includes(srv)) srv = G.servers[0];
+    const tabs = G.servers.map(s => `<button type="button" data-v="${s}" aria-pressed="${s === srv}">${s}</button>`).join(''); if (bar.dataset.h !== srv) { bar.dataset.h = srv; bar.innerHTML = tabs; }
+    const P = players(srv);
     const v = p => p[sort.k] ?? (sort.k === 'margin' ? Infinity : 0);
     P.sort((a, b) => (sort.k === 'name' ? a.name.localeCompare(b.name) : v(a) === v(b) ? 0 : v(a) < v(b) ? -1 : 1) * sort.d || b.last - a.last);
     const all = sum(P.flatMap(p => p.l)), how = 'Profit is loot, pillage' + (debris() ? ' and debris' : '') + ' minus the fleet you lost. Margin is that profit divided by the fleet you lost, the same as on the Invasion report.';
@@ -59,16 +61,18 @@
     if (html === drawn && box.dataset.on) return;
     const kept = document.activeElement && box.contains(document.activeElement) ? document.activeElement : null, sel = kept && ['hopen', 'hsort', 'hdel'].map(k => kept.dataset[k] != null ? `[data-${k}="${CSS.escape(kept.dataset[k])}"]` : '').join('');
     const how0 = box.querySelector('details'), was = how0 && how0.open;
-    drawn = html; box.dataset.on = 1; $('ev-hList').innerHTML = html;
+    drawn = html; box.dataset.on = 1; box.innerHTML = html;
     if (was && box.querySelector('details')) box.querySelector('details').open = true;
     if (sel) { const e = box.querySelector(sel); if (e) e.focus({ preventScroll: true }); }
   }
 
-  const again = () => window.AEPLANS && AEPLANS.redraw();
   let ready = false; // js/open.js sends this event a second time, once the tools are loaded
   document.addEventListener('DOMContentLoaded', () => {
-    if (ready) return; ready = true;
-    document.addEventListener('guild-hits', () => { if (!$('ev-planv').hidden) setTimeout(again); }); // pasted while the planner is open
+    const tab = $('tab-hist'), again = () => { if (!tab.hidden) draw(); }; if (ready || !window.AEN) return; ready = true;
+    document.addEventListener('guild-hits', () => setTimeout(again)); // pasted while this page is open
+    new MutationObserver(again).observe(tab, { attributes: true, attributeFilter: ['hidden'] });
+    // its set of the header's server buttons: js/server.js keeps every set on one server
+    $('hi-srv').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { srv = b.dataset.v; draw(); } });
     $('ev-hist').addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
       if (d.hdel != null) { if (sure === d.hdel) { sure = ''; if (window.AEINV) AEINV.forget(d.hdel); G.setHits(new Map(), [d.hdel]); } else sure = d.hdel; again(); return; }
@@ -77,6 +81,7 @@
       again();
     });
     $('ev-hist').addEventListener('change', e => { if (e.target.id === 'ev-hsort') { sort = { k: e.target.value, d: e.target.value === 'name' ? 1 : -1 }; again(); } });
+    draw();
   });
-  G.history = { take, draw };
+  G.history = { take };
 })();

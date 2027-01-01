@@ -30,7 +30,7 @@ for(const w of [1280,390]){const p=await br.newPage({viewport:{width:w,height:90
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   // a new base: first reading, the same copy again, then a change, then everyone gone
   const L='C01:80:11:12',F=[['A','[AA] One','','100,000'],['B','[AA] Two','','200,000'],['C','[BB] Three','','300,000']],n=(await rows()).length;
-  t=await paste(page(L,'[AA] One',F));assert(/Blobwatch: 3 fleets, size 600,000\./.test(t),t);assert(/Open Blobwatch/.test(t));
+  t=await paste(page(L,'[AA] One',F));assert(/Blobwatch: 3 fleets, size 600,000\./.test(t),t);assert(/Open Blobwatch \(Beta\)/.test(t));
   t=await paste(page(L,'[AA] One',F));assert(/Blobwatch: no change since/.test(t),t);assert.equal((await rows()).length,n+1);
   t=await paste(page(L,'[AA] One',[...F.slice(1),['D','[BB] Three','','50,000']]));assert(/size 550,000, −50,000 since/.test(t),t);
   t=await paste(page(L,'[AA] One',[],{empty:true}));assert(/0 fleets, size 0, −550,000/.test(t),t);assert.equal((await rows()).length,n+3);
@@ -45,7 +45,7 @@ for(const w of [1280,390]){const p=await br.newPage({viewport:{width:w,height:90
   const G='C01:84:11:12',day=s=>'1 Jan 2027, 19:'+s+'\n1 Jan 2027, 13:'+s+'\n',astro=(l,f,old='')=>['Server: Cosmos',`Galaxy C01 > Region 84 > System 11 > Astro 12       (${l})    Bookmark`,'Astro Type: Planet','Terrain: Rocky','Metal\t4','Base\tOwner\tOccupier\tEconomy','Made-up base\t[AA] One\t\t108 / 108',' ',...(old?[`Recorded data from ${old} ago.`]:[]),'Fleet','Player','Arrival','Size',...f.map(x=>x.join('\t')),' ','\tShow fleets summary'].join('\n');
   const ODD=['\u2620\ud83d\udc3b 1','[AA] One','','100,000'],B=['Back','[BB] Three','2:05:06 - Today @ 15:35:03','1,760,175 (6)'],T=Date.UTC(2027,0,1,18,29,56);
   t=await paste(day('29:56')+page(G,'[AA] One',[ODD,F[1],MINE,B]));assert(/3 fleets, size 1,200,000/.test(t),t);
-  t=await paste(day('30:51')+astro(G,[ODD,F[1],['Back','[BB] Three','2:04:11 - Today @ 15:35:03','1,760,175 (6)']]));assert(/size 300,000, \u2212900,000 since/.test(t),t);assert(/Open Blobwatch/.test(t));
+  t=await paste(day('30:51')+astro(G,[ODD,F[1],['Back','[BB] Three','2:04:11 - Today @ 15:35:03','1,760,175 (6)']]));assert(/size 300,000, \u2212900,000 since/.test(t),t);assert(/Open Blobwatch \(Beta\)/.test(t));
   t=await paste(day('10:00')+page(G,'[AA] One',[ODD]));assert(/1 fleet, size 100,000\./.test(t),t);
   {const r=(await at(G)).sort((a,b)=>a.at-b.at);assert.deepEqual(r.map(x=>x.at),[T-1196e3,T,T+55e3]);assert.deepEqual(r[1].in,[['Back','[BB] Three',1760175,T+7506e3]]);assert.equal(r[2].in[0][3],T+7506e3);assert.equal(r[2].name,'Made-up base')}
   t=await paste(day('30:51')+astro(G,[ODD]));assert(/already has this copy/.test(t),t);

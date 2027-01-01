@@ -39,7 +39,7 @@
 <a href="#target-finder" data-t="tf">Target finder</a>
 <a href="#trade-routes" data-t="trade">Trade routes</a>
 </nav>
-<div id="srvbar"><div data-for="ev" id="ev-srv" role="group" aria-label="Server" hidden></div><div data-for="blob" id="bl-srv" role="group" aria-label="Server" hidden></div><div data-for="tf" id="tf-srv" role="group" aria-label="Server" hidden></div><div data-for="tech" id="tech-srv" role="group" aria-label="Server" hidden></div><div data-for="prof" id="pp-srv" role="group" aria-label="Server" hidden></div><div data-for="home" id="hm-srv" role="group" aria-label="Server" hidden></div><div data-for="tz" id="cert-srv" role="group" aria-label="Server" hidden></div><div data-for="inv" id="inv-srv" role="group" aria-label="Server" hidden></div></div>
+<div id="srvbar"><div data-for="ev" id="ev-srv" role="group" aria-label="Server" hidden></div><div data-for="hist" id="hi-srv" role="group" aria-label="Server" hidden></div><div data-for="blob" id="bl-srv" role="group" aria-label="Server" hidden></div><div data-for="tf" id="tf-srv" role="group" aria-label="Server" hidden></div><div data-for="tech" id="tech-srv" role="group" aria-label="Server" hidden></div><div data-for="prof" id="pp-srv" role="group" aria-label="Server" hidden></div><div data-for="home" id="hm-srv" role="group" aria-label="Server" hidden></div><div data-for="tz" id="cert-srv" role="group" aria-label="Server" hidden></div><div data-for="inv" id="inv-srv" role="group" aria-label="Server" hidden></div></div>
 <div id="gtools"><div id="gshot" role="button" tabindex="0" title="Drop a screenshot here, or press to choose one" aria-label="Drop a screenshot here, or press to choose one">Drop a screenshot</div><input id="gshotF" type="file" accept="image/*" multiple hidden><div id="gbox"><textarea id="gpaste" rows="1" spellcheck="false" placeholder="Paste anything" aria-label="Paste anything"></textarea><button type="button" id="ph-b" aria-label="Paste help" title="Paste help" aria-expanded="false" aria-controls="ph"><i aria-hidden="true">?</i><span>Paste help</span></button><div id="ph" role="dialog" aria-labelledby="ph-h" tabindex="-1" hidden></div><div id="gpp" role="status" hidden></div></div></div>
 </div>
 <div id="ptabs" class="stabs" hidden><nav aria-label="Player Profiling">
@@ -311,8 +311,12 @@
 <header><h1>About</h1><p id="ab-by">Built by daangus</p><p id="ab-v"></p><p id="ab-d" hidden>Shared Astro Empires tools for the guild. What you paste here helps everyone find targets, plan attacks and keep track of timers.</p></header>
 <main><div id="ab-notes" hidden></div></main>
 </div>
+<div id="tab-hist" class="tool" hidden>
+<header><h1>Attack history (Beta)</h1></header>
+<main><div id="ev-hist"></div></main>
+</div>
 <div id="tab-blob" class="tool" hidden>
-<header><h1>Blobwatch</h1></header>
+<header><h1>Blobwatch (Beta)</h1></header>
 <main><div id="bl-filter" role="group" aria-label="Filters" hidden><label>Minimum total fleet<input id="bl-min" inputmode="text" autocomplete="off" placeholder="500k or 2m"></label><label>Galaxy<select id="bl-gal"></select></label><label>Guild<select id="bl-guild"></select></label><button type="button" id="bl-clear" hidden>Clear filters</button></div><p id="bl-count" role="status"></p><div id="bl-list"></div></main>
 </div>
 <div id="tab-members" class="tool" hidden>
@@ -453,7 +457,6 @@
 <div id="ev-plcList"></div>
 <button type="button" data-act="add-place">Add a place</button>
 </details>
-<section class="panel" id="ev-hist" hidden><h2>Attack history</h2><div id="ev-hList"></div></section>
 </div>
 </main>
 </div>

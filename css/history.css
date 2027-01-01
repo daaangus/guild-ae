@@ -1,5 +1,12 @@
 /* the Attack planner's history: one line per player attacked, opening to each battle */
-#ev-hist[hidden]{display:none}
+#tab-hist :is(header,main){max-width:1240px;margin:0 auto;padding:24px 18px}#tab-hist main{padding-top:0}
+#tab-hist h1{font-weight:300;font-size:clamp(32px,6vw,52px);line-height:1.05;margin:0}
+@media(max-width:700px){#tab-hist h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#tab-hist header{padding:6px 16px}#tab-hist main{padding:0 16px 20px}}
+#ev-hist{background:var(--card);border-radius:14px;padding:18px}
+#ev-hist p{margin:0 0 10px;max-width:70ch;color:var(--mute)}#ev-hist summary{cursor:pointer;padding:12px 0 6px;color:var(--sky);font-weight:600}
+#ev-hist button{border-radius:99px;border:1px solid var(--line);background:transparent;color:var(--mute);font:600 15px "Hanken Grotesk",sans-serif;cursor:pointer}
+#ev-hist select{min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:#071c33;color:var(--ink);font:600 15px "Hanken Grotesk",sans-serif}
+#ev-hist :is(button,select,summary):focus-visible{outline:2px solid var(--sky);outline-offset:2px}
 #ev-hist small{color:var(--mute);font-size:14px;font-weight:400}
 #ev-hist .h-up{color:#86d6a0}#ev-hist .h-dn{color:var(--pink)}
 #ev-hist .h-sum{display:flex;flex-wrap:wrap;gap:10px 32px;margin:4px 0 14px}
