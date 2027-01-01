@@ -23,6 +23,8 @@
     if (moved) G.setServer(pressed(moved)); else align();
   }
   document.addEventListener('DOMContentLoaded', () => {
+    // this comes twice: from the browser, and from js/open.js once every tool has read its saved data. Pressing a button before that would make a tool save while it is still blank.
+    if (!window.AEN) return;
     // start on the server of the tool in view, which kept the last pick
     const seen = sets().find(d => !d.hidden) || sets()[0]; cur = seen && pressed(seen) || G.servers[0]; align(); document.dispatchEvent(new Event('ae-server'));
     new MutationObserver(look).observe(bar, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-pressed'] });

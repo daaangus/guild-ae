@@ -10,7 +10,7 @@ const srv=http.createServer((q,r)=>{const p=new URL(q.url,'http://x').pathname,f
   if(p!=='/js/config.js'&&!/^\/(rest|auth|functions)\//.test(p)&&fs.existsSync(f)&&fs.statSync(f).isFile()){if(broken&&q.headers['sec-fetch-dest']==='empty')return r.destroy();hits.push(p);r.writeHead(200,{'content-type':T[path.extname(f)]||'application/octet-stream','cache-control':'max-age=600'});return r.end(fs.readFileSync(f))}
   const x=http.request({port:8123,path:q.url,method:q.method,headers:q.headers},y=>{r.writeHead(y.statusCode,y.headers);y.pipe(r)});q.pipe(x);x.on('error',()=>r.destroy())}).listen(8124);
 (async()=>{const br=await chromium.launch({executablePath:process.argv[2],args:['--no-sandbox']}),URL_='http://localhost:8124/tools.html';
-const visit=async(on,again)=>{const A=make('old',on),B=make('new',on),c=await br.newContext(),p=await c.newPage(),errs=[];p.on('pageerror',e=>errs.push(e.message));dir=A;
+const visit=async(on,again,was=on)=>{const A=make('old',was),B=make('new',on),c=await br.newContext(),p=await c.newPage(),errs=[];p.on('pageerror',e=>errs.push(e.message));dir=A;
   const exp=Math.floor(Date.now()/1e3)+9e6,s={access_token:[b({alg:'HS256',typ:'JWT'}),b({sub:u,exp}),'x'].join('.'),refresh_token:'r',expires_at:exp,expires_in:9e6,token_type:'bearer',user:{id:u}};await c.addInitScript(v=>{if(location.host)localStorage.setItem('sb-localhost-auth-token',v)},JSON.stringify(s));
   const up=async()=>{await p.waitForFunction(()=>!document.getElementById('gload')&&document.getElementById('acct-b')||document.getElementById('gname')||document.getElementById('gtech'));if(await p.locator('#gname').count()){await p.locator('#gname input').first().fill('Orion');await p.click('#gname [type=submit]')}await p.waitForFunction(()=>document.getElementById('gtech')||!document.getElementById('gload'));if(await p.locator('#gtech').count())await p.click('#gtech [type=button]');await p.waitForFunction(()=>!document.getElementById('gload')&&document.getElementById('acct-b'))};
   const from=()=>p.evaluate(()=>({...window.FROM,page:document.querySelector('[name=from]').content}));
@@ -22,6 +22,8 @@ const link=p=>p.goto('about:blank').then(()=>p.goto(URL_)),reload=p=>p.reload(),
 // without the stamps this is what went wrong, so the test really sees it
 assert.equal(all((await visit(false,reload)).r),'new,old');
 for(const [name,f] of [['reload',reload],['link',link]]){const {r,n}=await visit(true,f);assert.equal(all(r),'new',name+' '+JSON.stringify(r));assert(n<=3,'loads over and over: '+n);console.log('ok ',name,'page asked for',n,'times')}
+// the first release with stamps, for someone who still keeps the page from before them
+for(const [name,f] of [['reload',reload],['link',link]]){const {r,n}=await visit(true,f,false);assert.equal(all(r),'new',name+' '+JSON.stringify(r));assert(n<=3);console.log('ok  from a page without stamps,',name)}
 // when the check can't be made, the page still opens
 broken=true;const {r}=await visit(true,link);assert.equal(all(r),'old');console.log('ok  no answer to the check');
 console.log('fresh passed');await br.close()})().catch(e=>{console.error('FAILED',e.stack.slice(0,1200));process.exitCode=1}).finally(()=>{fs.rmSync(tmp,{recursive:true,force:true});process.exit()});

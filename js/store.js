@@ -317,12 +317,12 @@
     if (name === 'targets' && chosen) withNames(now.rest, chosen);
     if (now.rest) savePrivate(name, now.rest);
     for (const [k, d] of now.items) if (!was.has(k) || !same(was.get(k), d)) { if (k[0] === '=') { const [c, i] = unK(k); (mineRows[c.slice(1)] = mineRows[c.slice(1)] || []).push([i, d]); } else want(k, { data: d }); }
-    const gone = [...was.keys()].filter(k => !now.items.has(k)), big = gone.filter(k => k[0] === '=');
+    const gone = [...was.keys()].filter(k => !now.items.has(k));
     for (const [coll, l] of Object.entries(mineRows)) addMine(coll, l);
-    if (big.length && big.length === [...was.keys()].filter(k => k[0] === '=').length) clearLists();
     const some = gone.filter(k => k[0] !== '=' && !(D.moved && D.moved(was.get(k))));
-    // the page never deletes this many at once, so a list this short means something went wrong: keep them all
-    if (some.length > 25) kept = some.length; else for (const k of some) if (!remove(k, name === 'targets')) kept++;
+    // the page never deletes this many at once, or everything there is, so a list this short means something went wrong: keep them all.
+    // Galaxies and rankings can't be deleted on the page at all, so those missing from its copy are never deleted here
+    if (some.length > 25 || (some.length > 1 && some.length === was.size)) kept = some.length; else for (const k of some) if (!remove(k, name === 'targets')) kept++;
     given.set(name, now.items);
     if (kept) tell('You don\u2019t have permission to delete what someone else added. It comes back when you refresh.');
   }
@@ -331,7 +331,6 @@
     const by = {}; for (const [i, d] of list) { const n = i.indexOf('|'); (by[i.slice(0, n)] = by[i.slice(0, n)] || {})[i.slice(n + 1)] = d; }
     for (const [srv, m] of Object.entries(by)) { const k = K(coll, srv + '|' + uid), q = queue.get(k); want(k, { data: MERGE[coll]({ srv, m: q && q.data ? q.data.m : {} }, { srv, m }) }); }
   }
-  function clearLists() { if (lead()) for (const c of ['tflv', 'tfbe']) for (const r of live(c)) want(K(r.coll, r.id), { del: 1 }); else tell('You don\u2019t have permission to delete the guild\u2019s saved rankings.'); }
   function remove(k, quiet) {
     const r = rows.get(k);
     if (!r) { queue.delete(k); keepQueue(); return true; }
@@ -508,7 +507,7 @@
     },
     tflv: {
       all() { return Object.entries(perServer('tflv')).map(([srv, m]) => [srv, { v: 1, srv, lv: { at: Math.max(0, ...Object.values(m).map(r => +r[2] || 0)), m } }]); },
-      set(id, v) { const was = given.get('tflv/' + id) || {}, m = obj(v.lv && v.lv.m); addMine('tflv', Object.entries(m).filter(([k, r]) => !same(was[k], r)).map(([k, r]) => [v.srv + '|' + k, r])); if (!Object.keys(m).length && Object.keys(was).length) clearLists(); given.set('tflv/' + id, copy(m)); },
+      set(id, v) { const was = given.get('tflv/' + id) || {}, m = obj(v.lv && v.lv.m); addMine('tflv', Object.entries(m).filter(([k, r]) => !same(was[k], r)).map(([k, r]) => [v.srv + '|' + k, r])); given.set('tflv/' + id, copy(m)); },
     },
   };
   // plain lists: one row per document
@@ -520,11 +519,16 @@
   LISTS.battlereports = plain('battlereports');
   LISTS.landings = plain('landings', d => d.t > Date.now() - 3 * 864e5);
   LISTS.warps = plain('warps'); LISTS.killed = plain('killed');
-  // galaxies removed on the page show up as missing from the target finder's own list
-  function galaxies(v) {
-    const was = given.get('gals') || new Set(), now = new Set(); for (const [srv, x] of Object.entries(obj(v.servers))) for (const g of x.galKeys || []) now.add(srv + '-' + g);
-    for (const g of was) if (!now.has(g)) for (const s of ['b', 'f']) if (!remove(K('tfgal', g + '-' + s))) tell('You don\u2019t have permission to delete what someone else added. It comes back when you refresh.');
-    given.set('gals', now);
+  // ---- a page that didn't load its data must never save that blank copy over the real one. How much of the member's own work a record holds:
+  const size = v => Array.isArray(v) ? v.length : Object.keys(obj(v)).length, PARTS = {
+    targets: x => (x.me ? 1 : 0) + size(x.ign) + size(x.mark) + size(x.bmark) + size(x.blob) + size(x.bi) + size(x.fi),
+    events: x => (x.emp ? 1 : 0) + (x.flt ? 1 : 0) + size(x.plans) + size(x.watch) + size(x.places),
+  };
+  const weight = (p, v) => Object.values(obj(obj(v).servers)).reduce((n, x) => n + PARTS[p](obj(x)), 0);
+  // nobody empties all of it in one step, so that is a page gone wrong. Nothing of it is saved, and a reload brings everything back.
+  function blanked(p, v) {
+    if (!PARTS[p] || weight(p, v) || weight(p, priv.get(p)) < 2) return false;
+    note('blank', 'Your saved data didn\u2019t load on this page, so nothing was saved over it. Reload the page to get it back.', 'Reload', () => location.reload()); return true;
   }
 
   // ---- what the tools call
@@ -544,10 +548,10 @@
       async get() {
         if (!D) return snap(id, priv.get(p));
         const v = D.join(priv.get(p)); given.set(p, v ? D.split(copy(v)).items : new Map());
-        if (p === 'targets') { given.set('gals', new Set()); if (v) galaxies(v); for (const [k, x] of LISTS.tflv.all()) given.set('tflv/' + k, x.lv.m); }
+        if (p === 'targets') for (const [k, x] of LISTS.tflv.all()) given.set('tflv/' + k, x.lv.m);
         return snap(id, v);
       },
-      async set(v) { if (DROP.includes(p)) return; if (D) { if (p === 'targets') galaxies(v); saveDoc(p, v); } else savePrivate(p, v); await send(); },
+      async set(v) { if (DROP.includes(p) || blanked(p, v)) return; if (D) { saveDoc(p, v); } else savePrivate(p, v); await send(); },
       async delete() { priv.delete(p); want('~' + K('doc', p), { private: 1, del: 1 }); await send(); },
     };
   }

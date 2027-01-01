@@ -6,9 +6,9 @@
   // Browsers keep files for ten minutes, so right after a release this page can be an older one, with some scripts already new. If the site has
   // another page than this one, load that instead: once for each new page, and never waiting long or stopping when the check fails.
   const newest = (async () => {
-    if (!build) return; // the preview
     const t = await (await fetch(location.pathname, { cache: 'no-cache', signal: AbortSignal.timeout(4000) })).text(), now = (/ data-build="(\w+)"/.exec(t) || [])[1];
-    if (!now || now === build || sessionStorage.getItem('ae-build') === now) return;
+    if (!now || now === build || // no stamp there: the preview. None here: a page from before 1.41
+       sessionStorage.getItem('ae-build') === now) return;
     sessionStorage.setItem('ae-build', now); location.reload(); return new Promise(() => {});
   })().catch(e => console.error(e));
   async function open() {
