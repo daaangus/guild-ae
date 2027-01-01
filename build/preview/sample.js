@@ -64,7 +64,7 @@
   const blob = (srv, loc, name, owner, h, f, coming = []) => { const at = now - Math.round(h * 36e5); add('blob', srv + '|' + loc + '|' + at, { srv, loc, at, name, owner, f, in: coming.map(([a, b, c, m]) => [a, b, c, at + m * 6e4]) }); };
   const [O, V, , R, N, K] = names;
   // fleets on the move: one lands before the planned hit on its base, one after it, one is on its way to an empty spot and one has landed since
-  add('tfgal', 'Cosmos-C01-m', { srv: 'Cosmos', gal: 'C01', kind: 'm', d: { at: now - 72e5, l: [['C01:59:40:21', R, 640000, 2], ['C01:59:40:21', K, 90000, 8], ['C01:60:33:10', V, 38000, 5], ['C01:41:40:21', N, 120000, -1]].map(([l, p, s, h]) => [l, '', p, s, 1, 0, now + h * 36e5, now - 72e5]) } });
+  add('tfgal', 'Cosmos-C01-m', { srv: 'Cosmos', gal: 'C01', kind: 'm', d: { at: now - 72e5, l: [['C01:59:40:21', R, 640000, 2], ['C01:59:40:21', K, 90000, 8], ['C01:60:33:10', V, 38000, 5], ['C01:50:40:21', N, 120000, -1]].map(([l, p, s, h]) => [l, '', p, s, 1, 0, now + h * 36e5, now - 72e5]) } });
   blob('Cosmos', 'C01:44:32:20', 'Sample stronghold', O, 52, [['Alpha', O, 410000], ['Beta', V, 265000]]);
   blob('Cosmos', 'C01:44:32:20', 'Sample stronghold', O, 27, [['Alpha', O, 410000], ['Beta', V, 390000], ['Wall', N, 520000]]);
   blob('Cosmos', 'C01:44:32:20', 'Sample stronghold', O, 2, [['Alpha', O, 610000], ['Escort', O, 85000], ['Wall', N, 520000], ['Hammer', R, 740000]], [['Reserve', V, 415000, 190], ['Late wing', K, 60000, 560]]);

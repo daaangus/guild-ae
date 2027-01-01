@@ -53,4 +53,4 @@ html:not(.lead) #tz-wipe{display:none!important}
 #gg-list[hidden]{display:none}
 #gg-list li{display:flex;align-items:center;min-height:44px;padding:0 10px;border-radius:8px;cursor:pointer;overflow-wrap:anywhere}
 #gg-list li[aria-selected=true],#gg-list li:hover{background:#123a62}
-.mvs,td small.mvs,td .note.mvs{color:#ffb45c}
+.mvs{color:#ffb45c!important}
