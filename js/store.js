@@ -186,6 +186,7 @@
   const keepQueue = () => { clearTimeout(keepT); keepT = setTimeout(storeQueue, 30); };
   const storeQueue = () => { clearTimeout(keepT); try { if (queue.size) localStorage.setItem(queueKey, JSON.stringify([...queue])); else localStorage.removeItem(queueKey); } catch (e) { /* storage full: the change still waits in memory */ } };
   function want(k, change) {
+    ownersNow = null;
     if (!can(change.private ? 'invasion' : 'tools') && (!change.private || k === '~doc\ninvasion')) return; // the database would refuse it
     if (!change.private && !change.del) { const [coll, id] = unK(k); if (!open(coll, id, change.data)) { tell(closed); return; } }
     const tags = change.private || change.del || adding ? [] : sight(unK(k)[0], change.data);
@@ -197,7 +198,7 @@
 
   // ---- players whose guild tag differs from the last one seen. One row per player, for an officer to look at on the Name changes tab (js/nameflags.js).
   const bareName = n => String(n || '').replace(/\[[^\]]*\]/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase(), tagName = n => { const m = String(n || '').match(/\[([^\]]+)\]/); return m ? m[1].trim() : ''; };
-  let adding = false, tagsNow = null; // tagsNow: server|player -> [tag, when it was seen, the name as written]
+  let adding = false, ownersNow = null, tagsNow = null; // tagsNow: server|player -> [tag, when it was seen, the name as written]
   const TAGGED = ['tflv', 'tfgal', 'tfbase', 'tffleet', 'tech', 'days']; // the shared items that can hold tagged names
   // every tagged name in a shared item, and when it was true: the game's own time for battles, the time of the paste for pages
   function sightings(coll, d) {
@@ -383,6 +384,18 @@
     for (const { data: { srv: s, kind, d } } of live('tfgal')) if (s === srv && kind === 'b' && d) for (const r of d.l || []) if (r[0] === loc) see(r[2], d.at);
     return o;
   };
+  // the player who held a base when a page last showed it, without their guild tag, or '' when no page did
+  window.GUILD.ownerName = (srv, loc) => {
+    if (!ownersNow) {
+      ownersNow = new Map(); const see = (s, l, n, at) => { const k = s + '|' + l, o = ownersNow.get(k); if (bareName(n) && +at && (!o || at > o[1])) ownersNow.set(k, [n, +at]); };
+      const shared = (coll, d) => { if (!d || !d.d) return; if (coll === 'tfbase') see(d.srv, d.loc, d.d.owner, d.d.at); else if (coll === 'tfgal' && d.kind === 'b') for (const r of d.d.l || []) see(d.srv, r[0], r[2], d.d.at); };
+      for (const r of rows.values()) if (!r.deleted) shared(r.coll, r.data);
+      for (const [k, c] of queue) if (!c.private && !c.del) shared(unK(k)[0], c.data); // pasted a moment ago
+      for (const [s, x] of Object.entries(obj(obj(priv.get('targets')).servers))) for (const [l, d] of Object.entries(obj(obj(x).bi))) if (d) see(s, l, d.owner, d.at);
+    }
+    const o = ownersNow.get(srv + '|' + String(loc || '').trim().toUpperCase()); if (!o) return '';
+    return String(window.AEN ? AEN.canon(o[0]) : o[0]).replace(/\[[^\]]*\]/g, ' ').replace(/\s+/g, ' ').trim();
+  };
   // when anyone last pasted this server's player levels, counting pastes still waiting to be saved. 0 for never.
   window.GUILD.levelsAt = srv => {
     let at = 0; const see = d => { if (d && d.srv === srv) for (const r of Object.values(obj(d.m))) if (r[1] != null) at = Math.max(at, +r[4] || +r[2] || 0); };
@@ -506,7 +519,7 @@
       let q = sb.from('records').select(COLS).order('updated_at').order('coll').order('id').limit(PAGE); if (from) q = q.gte('updated_at', from);
       const got = ok(await q), add = got.filter(r => { const o = rows.get(K(r.coll, r.id)); return !o || Date.parse(o.updated_at) < Date.parse(r.updated_at) || (o.updated_at !== r.updated_at && o.updated_at < r.updated_at); });
       for (const r of add) rows.set(K(r.coll, r.id), r);
-      if (add.length) { tagsNow = null; document.dispatchEvent(new Event('guild-tags')); if (add.some(r => r.coll === 'nameflag')) document.dispatchEvent(new Event('guild-flags')); }
+      if (add.length) { tagsNow = ownersNow = null; document.dispatchEvent(new Event('guild-tags')); if (add.some(r => r.coll === 'nameflag')) document.dispatchEvent(new Event('guild-flags')); }
       cachePut(add); news.push(...add);
       const last = got.length && got[got.length - 1].updated_at;
       if (got.length < PAGE || last === from) return news;
@@ -575,7 +588,7 @@
       else if (['battlereports', 'landings', 'warps', 'killed'].includes(c)) addShared(K(c, i), v);
     }
     tidy();
-    } finally { adding = false; tagsNow = null; }
+    } finally { adding = false; tagsNow = ownersNow = null; }
     await flush();
     savePrivate('imported', { at: Date.now() }); await flush();
     return count();
