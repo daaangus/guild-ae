@@ -1,4 +1,4 @@
-// Puts a guild dropdown (js/gates.js) in each jump gate's row on Jump gates & wormholes, and the guild in a gate's box on the maps.
+// Puts a guild box (js/gates.js) in each jump gate's row on Jump gates & wormholes, and the guild in a gate's box on the maps.
 // build.js runs this last, on the files it just wrote. It stops with an error if the source page changed too much.
 const fs = require('fs'), path = require('path');
 module.exports = root => {
@@ -7,7 +7,7 @@ module.exports = root => {
   const M = 'js/tools/16.js', H = 'tools.html';
   swap(M, '<colgroup><col style="width:22%"><col style="width:22%"><col style="width:20%"><col style="width:20%"><col style="width:16%"></colgroup><thead><tr><th>Location</th><th>Type</th>',
     '<colgroup><col style="width:17%"><col style="width:21%"><col style="width:17%"><col style="width:15%"><col style="width:18%"><col style="width:12%"></colgroup><thead><tr><th>Location</th><th>Guild</th><th>Type</th>');
-  swap(M, '<td><select data-jwl="${esc(l)}" data-jwf="t"', '<td>${t==="wh"?"":GUILD.gateSelect(srv,l)}</td><td><select data-jwl="${esc(l)}" data-jwf="t"');
+  swap(M, '<td><select data-jwl="${esc(l)}" data-jwf="t"', '<td>${t==="wh"?"":GUILD.gateBox(srv,l)}</td><td><select data-jwl="${esc(l)}" data-jwf="t"');
   swap(M, '[["Logistics commander",e.lc?"level "+e.lc:""]]', '[["Logistics commander",e.lc?"level "+e.lc:""],["Guild",t==="wh"?"":GUILD.gateGuild(n,l)]]');
   swap(H, '#tf-jwp table.jw-t{table-layout:fixed;min-width:640px}', '#tf-jwp table.jw-t{table-layout:fixed;min-width:780px}');
   swap(H, '<script src="js/history.js"></script>\n', '<script src="js/history.js"></script>\n<script src="js/gates.js"></script>\n');

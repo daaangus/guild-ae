@@ -47,3 +47,9 @@ html:not(.lead) #tz-wipe{display:none!important}
 #tab-tf #tf-range .chk{min-height:28px;margin:0;font-size:14px}
 #tab-tf #tf-range .st{margin:8px 0 0}
 @media(max-width:900px){#tf-range .rg-in{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}#tf-range .rg-in>:nth-child(n+3){grid-column:1/-1}#tab-tf #tf-range .rg-ck{display:flex;flex-wrap:wrap;gap:0 8px}#tab-tf #tf-range .chk{min-height:40px;font-size:13px}}
+/* guild tags suggested under a jump gate's guild box (js/gates.js) */
+#tf-jwp input[data-gg]{font-size:16px}
+#gg-list{position:absolute;z-index:60;box-sizing:border-box;margin:0;padding:4px;list-style:none;background:#061a2f;color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.45);max-height:min(272px,40vh);max-width:80vw;overflow-y:auto}
+#gg-list[hidden]{display:none}
+#gg-list li{display:flex;align-items:center;min-height:44px;padding:0 10px;border-radius:8px;cursor:pointer;overflow-wrap:anywhere}
+#gg-list li[aria-selected=true],#gg-list li:hover{background:#123a62}
