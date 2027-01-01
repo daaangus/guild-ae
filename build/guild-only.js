@@ -41,13 +41,14 @@ const alerts = (edit, find) => {
   edit('tools.html', [['<div id="mt-sleep"></div>', '<div id="mt-sleep"></div><div id="mt-alerts"></div>'], ['<link rel="stylesheet" href="css/tech.css">', '<link rel="stylesheet" href="css/tech.css">\n<link rel="stylesheet" href="css/alerts.css">'], ['<script src="js/names.js"></script>', '<script src="js/alerts.js"></script>\n<script src="js/names.js"></script>']]);
 };
 module.exports.alerts = root => alerts(...tools(root));
-// the Settings page: alerts, the time zone and the ages for colors. It sits under Account in the account menu, so it has no button either.
+// One page for everything a member sets, called Settings: the page that was Account, with its groups Alerts, Time and Account (js/accountpage.js). Its old address, #account, still works (GUILD.hash in js/store.js).
 const settings = (edit, find) => {
-  const ME = '{id:"me-server",m:"me",n:"Server",t:"me",jump:"mt-server",kid:1},';
-  edit(find(ME), [['me:"Account"};', 'me:"Account",set:"Settings"};'], [ME, ME + '{id:"set",m:"set",n:"Settings",t:"set"},']]);
-  edit(find('me:"account",prof:'), [['me:"account",prof:', 'me:"account",set:"my-settings",prof:']]);
-  edit('tools.html', [['<p id="gtz"></p>', '<p id="gtz"></p>\n<div id="al-ask" hidden></div>'], ['<div id="mt-alerts"></div><div id="mt-zoneb"></div><div id="mt-colors"></div>', ''],
-    ['<div id="tab-cats" class="tool" hidden>', '<div id="tab-set" class="tool" hidden>\n<header><h1>Settings</h1><p>These count for you alone, on every device you sign in on.</p></header>\n<main><div id="mt-set"><div id="mt-alerts"></div><div id="mt-zoneb"></div><div id="mt-colors"></div></div></main>\n</div>\n<div id="tab-cats" class="tool" hidden>']]);
+  const TIME = '{id:"me-time",m:"me",n:"Time",', SERVER = '{id:"me-server",m:"me",n:"Server",t:"me",jump:"mt-server",kid:1},', ME = '{id:"me",m:"me",n:"Account",t:"me"},';
+  edit(find(ME), [['me:"Account"};', 'me:"Settings"};'], [ME, ME.replace('Account', 'Settings')], [TIME, '{id:"me-push",m:"me",n:"Alerts",t:"me",jump:"mt-push",kid:1},' + TIME], [SERVER, '{id:"me-account",m:"me",n:"Account",t:"me",jump:"mt-account",kid:1},'], ['n:"your Account page"', 'n:"your settings"']]);
+  edit(find('me:"account",prof:'), [['me:"account",prof:', 'me:"my-settings",prof:'], ['const h=location.hash.slice(1);', 'const h=GUILD.hash();'], ['TABS[x]===location.hash.slice(1))', 'TABS[x]===GUILD.hash())']]);
+  const TOP = '<section id="mt-time" ', SRV = '<section id="mt-server" class="mt-group" aria-labelledby="mt-server-h"><h2 id="mt-server-h" tabindex="-1">Server</h2>';
+  edit('tools.html', [['<p id="gtz"></p>', '<p id="gtz"></p>\n<div id="al-ask" hidden></div>'], ['<div id="mt-alerts"></div>', ''], ['<h1>Account</h1>', '<h1>Settings</h1>'],
+    [TOP, '<section id="mt-push" class="mt-group" aria-labelledby="mt-push-h"><h2 id="mt-push-h" tabindex="-1">Alerts</h2><div id="mt-alerts"></div></section>' + TOP], [SRV, SRV.replace(/mt-server/g, 'mt-account').replace('Server', 'Account')]]);
 };
 module.exports.settings = root => settings(...tools(root));
 // the Account page with the member's own names and tech (js/accountpage.js). The account menu opens it, so it has no button either.

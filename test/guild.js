@@ -1,4 +1,4 @@
-// The guild box on the Account page: filled in from pasted pages, set by hand, and back again.
+// The guild box on the Settings page: filled in from pasted pages, set by hand, and back again.
 //   node test/guild.js <chrome>    (test/fake-server.js must be running; users 3 and 4 are members)
 const {chromium}=require('playwright-core'),fs=require('fs'),assert=require('assert'),{execFileSync}=require('child_process');
 const u=i=>'00000000-0000-0000-0000-00000000000'+i,b=o=>Buffer.from(JSON.stringify(o)).toString('base64url'),DOWN='/tmp/guild-offline';
