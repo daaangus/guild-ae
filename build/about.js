@@ -10,7 +10,7 @@ module.exports = root => {
     ['<span class="brand">Guild AE</span>', '<div id="bname"><span class="brand">Guild AE</span><a id="ver" href="#about"></a></div>'],
     ['<link rel="stylesheet" href="css/tour.css">', '<link rel="stylesheet" href="css/tour.css">\n<link rel="stylesheet" href="css/about.css">'],
     ['<script src="js/tour.js"></script>', '<script src="js/tour.js"></script>\n<script src="js/notes.js"></script>\n<script src="js/about.js"></script>'],
-    ['<div id="tab-members" class="tool" hidden>', '<div id="tab-about" class="tool" hidden>\n<header><h1>About</h1><p id="ab-by">Built by daangus</p><p id="ab-v"></p><p>Shared Astro Empires tools for the guild. What you paste here helps everyone find targets, plan attacks and keep track of timers.</p></header>\n<main><div id="ab-notes" hidden></div></main>\n</div>\n<div id="tab-members" class="tool" hidden>'],
+    ['<div id="tab-members" class="tool" hidden>', '<div id="tab-about" class="tool" hidden>\n<header><h1>About</h1><p id="ab-by">Built by daangus</p><p id="ab-v"></p><p id="ab-d" hidden>Shared Astro Empires tools for the guild. What you paste here helps everyone find targets, plan attacks and keep track of timers.</p></header>\n<main><div id="ab-notes" hidden></div></main>\n</div>\n<div id="tab-members" class="tool" hidden>'],
   ]);
 };
 if (require.main === module) module.exports(path.join(__dirname, '..'));

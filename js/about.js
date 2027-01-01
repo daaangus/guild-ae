@@ -1,5 +1,5 @@
 // The version under the name at the top left, and the About page it opens, which is also in the account menu. The version and the notes come from js/notes.js.
-// Everyone can open the page. The patch notes on it are for categories with the 'notes' permission.
+// Everyone can open the page, and sees who built it and the version. The description and the patch notes are for categories with the 'notes' permission.
 (() => {
   const G = window.GUILD, el = (tag, text, props) => Object.assign(document.createElement(tag), { textContent: text }, props), v = G.notes[0][0];
   G.version = v;
@@ -7,7 +7,8 @@
   G.aboutPage = () => {
     const a = document.getElementById('ver'), box = document.getElementById('ab-notes'); a.textContent = 'v' + v; a.setAttribute('aria-label', 'Version ' + v + ', about this page');
     document.getElementById('ab-v').textContent = 'Version ' + v;
-    if (!G.can('notes')) return box.remove();
+    if (!G.can('notes')) { box.remove(); return document.getElementById('ab-d').remove(); }
+    document.getElementById('ab-d').hidden = false;
     box.append(el('h2', 'Patch notes'));
     for (const [n, at, all] of G.notes) {
       const list = all.map(x => x.sleep ? G.can('sleep') && x.sleep : x).filter(Boolean); if (!list.length) continue;
