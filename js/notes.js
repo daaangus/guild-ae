@@ -3,6 +3,7 @@
 // Everyone can read this file on GitHub, so never name a player, a guild or anything from the guild's data.
 // A line that gives away the 'sleep' permission is written as { sleep: 'the line' }: only people who have that permission see it (build/sleep-access.js). A line about a beta feature is { beta: 'the line' } in the same way (build/beta.js).
 window.GUILD.notes = [
+  ['1.52', '', ['Ignoring idle construction or research only leaves out bases that were already idle on the page you pasted. A timer that runs out later stays and turns red.']],
   ['1.51', '', ['The paste box reads a galaxy\u2019s moving fleets, from Empire > Reports > Galaxy.', { beta: 'Blobwatch shows three sizes for each blob: on base, arriving, and both together. The biggest total comes first, and the minimum filter uses the total.' }]],
   ['1.5', '2027-01-01', [{ beta: 'Blobwatch also reads a galaxy\u2019s fleets list, for every blob in it. A list can leave fleets out, so less in it is never shown as gone.' }, 'A base\u2019s own page now updates the saved fleets list of its galaxy too, so every page with fleets fills the same list.']],
   ['1.43', '2027-01-01', ['Notifications are one plain sentence: what happens, where and how long is left. Your own bases go by name, other places by galaxy and region.']],

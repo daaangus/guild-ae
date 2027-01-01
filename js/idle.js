@@ -14,7 +14,7 @@
     const { n, what, run } = KINDS[k], d = el('dialog', '', { id: 'idle-ask' }), h = el('h2', 'Ignore all idle ' + n + '?', { id: 'idle-h' }), l = el('label', ''), i = el('input', '', { type: 'checkbox', id: 'idle-quiet' }), row = el('div', '', { className: 'idle-b' });
     const yes = el('button', 'Ignore all idle ' + n, { type: 'button', className: 'go' }), no = el('button', 'Only dismiss this one', { type: 'button' });
     d.setAttribute('aria-labelledby', h.id); l.append(i, 'Don\u2019t ask again'); row.append(yes, no);
-    d.append(h, el('p', 'This one is dismissed. You can also ignore every base ' + what + (G.servers.length > 1 ? ', on both servers' : '') + '. ' + run + ' that is still running keeps its timer.'), l, el('p', 'You can change this later in Settings.', { className: 'idle-note' }), row);
+    d.append(h, el('p', 'This one is dismissed. You can also ignore every base ' + what + (G.servers.length > 1 ? ', on both servers' : '') + '. ' + run + ' timers that run out after you paste still show.'), l, el('p', 'You can change this later in Settings.', { className: 'idle-note' }), row);
     const end = v => { d.close(); if (i.checked) v.quiet = true; if (Object.keys(v).length) set(k, v).catch(e => console.error(e)); };
     yes.onclick = () => end({ off: true }); no.onclick = () => end({}); d.addEventListener('close', () => d.remove());
     document.body.append(d); d.showModal(); no.focus();
@@ -24,7 +24,7 @@
   const box = $('mt-idle'), tab = $('tab-me');
   function draw(text, bad) {
     const c = el('section', '', { className: 'mt-card' }), said = el('p', text || '', { className: 'mt-ok' + (bad ? ' bad' : '') }), at = box.contains(document.activeElement) && document.activeElement.id; said.setAttribute('role', 'status');
-    c.append(el('h3', 'Idle bases'), el('p', 'Events shows a base with nothing running as overdue. Ignored ones aren\u2019t shown or counted.'));
+    c.append(el('h3', 'Idle bases'), el('p', 'Events shows a base as overdue if your Empire page has nothing running there. Ignored ones aren\u2019t shown or counted. Timers that run out after you paste still show.'));
     const tick = (id, on, label, off, save) => { const l = el('label', '', { className: 'idle-t', htmlFor: id }), i = el('input', '', { type: 'checkbox', id, checked: on, disabled: !!off }); l.append(i, el('span', label)); i.onchange = () => save(i.checked); c.append(l); return l; };
     const keep = async (k, v, t) => { const w = set(k, v); draw(t); try { await w; } catch (e) { console.error(e); draw(e.refused ? 'The guild database didn\u2019t accept that. Refresh the page and try again.' : 'Not saved to the guild database yet. It keeps trying.', true); } };
     for (const [k, { n }] of Object.entries(KINDS)) {

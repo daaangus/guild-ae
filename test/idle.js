@@ -22,15 +22,20 @@ await Promise.all([1280,390].map(async w=>{
   await ask.getByRole('button',{name:'Only dismiss this one'}).click();await wait();assert(!/Construction has nothing/.test(await need()));assert.equal(await p.evaluate(()=>GUILD.idleOff('con')),false);
   // ignore all research: gone for good, construction isn't touched
   await drop('Research has nothing');await ask.getByRole('button',{name:'Ignore all idle research'}).click();await wait();assert.deepEqual(await p.evaluate(()=>['con','res'].map(GUILD.idleOff)),[false,true]);assert.equal(await p.locator('#ev-srv [data-s=Cosmos]').getAttribute('data-w'),'due');
-  // a construction queue that runs out is idle too; Escape only dismisses, and "Don't ask again" is kept
+  // a timer that runs out after the paste is no idle base: it turns red, and dismissing it asks nothing
   await p.clock.fastForward(40*6e4);await wait(6000);assert.match(await need(),/Shipyards at Beta, and that queue is now empty/);assert.equal(await n(),'1');
-  await drop('Shipyards at Beta');await p.keyboard.press('Escape');await wait();assert.equal(await ask.count(),0);assert.equal(await n(),null);
-  await p.click('#ev-showdis');await wait(300);await drop('Shipyards at Beta');assert.equal(await ask.count(),0,'bringing one back asks nothing');await drop('Shipyards at Beta');await p.check('#idle-quiet');await ask.getByRole('button',{name:'Only dismiss this one'}).click();await wait(300);
-  await drop('Shipyards at Beta');await drop('Shipyards at Beta');assert.equal(await ask.count(),0,'not asked again');await drop('Shipyards at Beta');
+  await drop('Shipyards at Beta');assert.equal(await ask.count(),0);assert.equal(await n(),null);
+  // Escape only dismisses, bringing one back asks nothing, and "Don't ask again" is kept
+  await p.click('#ev-showdis');await wait(300);await drop('Shipyards at Beta');const idle='Construction has nothing';
+  await drop(idle);assert.equal(await ask.count(),0,'bringing one back asks nothing');await drop(idle);await p.keyboard.press('Escape');await wait();assert.equal(await ask.count(),0);
+  await drop(idle);await drop(idle);await p.check('#idle-quiet');await ask.getByRole('button',{name:'Only dismiss this one'}).click();await wait(300);
+  await drop(idle);await drop(idle);assert.equal(await ask.count(),0,'not asked again');await drop(idle);
   // Settings shows all that, and each switch works by itself
   await settings();const on=i=>p.locator('#idle-'+i).isChecked();assert.deepEqual([await on('con'),await on('a-con'),await on('res'),await on('a-res')],[false,false,true,true]);assert(await p.locator('#idle-a-res').isDisabled());await p.locator('#mt-idle').scrollIntoViewIfNeeded();await shot('idle-settings');await fits();
   await p.check('#idle-con');await p.uncheck('#idle-res');await wait(300);assert.match(await p.locator('#mt-idle [role=status]').innerText(),/Idle research shows on Events again/);assert.deepEqual(await p.evaluate(()=>['con','res'].map(GUILD.idleOff)),[true,false]);
-  await events();t=await need();assert(!/Construction has nothing|Shipyards/.test(t),t);
+  await events();t=await need();assert(!/Construction has nothing/.test(t),t);
+  // ignored, and still the timer that ran out is there, red and counted
+  assert.match(t,/Shipyards at Beta, and that queue is now empty/);assert.equal(await p.locator('#ev-need li',{hasText:'Shipyards at Beta'}).getAttribute('class'),'late');await p.evaluate(()=>scrollTo(0,0));await shot('idle-ran-out');
   // what runs keeps its timer
   assert.match(await p.locator('#ev-rows').innerText(),/Labs at Gamma/);assert.deepEqual(errs,[]);await c.close();console.log('ok',w)}));
 await br.close();console.log('idle passed')})().catch(e=>{console.error('FAILED',e.stack.slice(0,1500));process.exit(1)});
