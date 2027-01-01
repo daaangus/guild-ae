@@ -1,10 +1,11 @@
 // The Settings page, every setting on a line of its own, in three groups, each with a tab under Settings that jumps to it. Alerts (js/alerts.js). Time: sleep times, time zone and the ages for colors (js/display.js). Account: player name, guild and tech, one server below the other.
-// the small box a tool shows with the times it uses, or that they aren't set; its link opens this page at the times
+// the small, quiet line a tool shows with the times it uses, or that they aren't set; its link opens this page at the times
 window.GUILD.clock = t => new Date(2000, 0, 1, ...t.split(':')).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 window.GUILD.sleepBox = (box, bed, wake) => {
   const key = bed + '|' + wake; if (box.dataset.k === key) return; box.dataset.k = key; // redrawn only when a time changes, so the link keeps its focus
   const el = (tag, text, props) => Object.assign(document.createElement(tag), { textContent: text }, props), show = t => t ? window.GUILD.clock(t) : 'not set';
-  const part = (n, t) => { const s = el('span', n + ' '); s.append(el('b', show(t), { className: t ? '' : 'no' })); return s; }, a = el('a', (bed && wake ? 'Change' : 'Set') + ' in Settings', { href: '#my-settings' });
+  const part = (n, t) => { const s = el('span', n + ' '); s.append(el('b', show(t))); return s; }, a = el('a', bed && wake ? 'Change' : 'Set', { href: '#my-settings' });
+  a.setAttribute('aria-label', a.textContent + ' bedtime and wake time in Settings');
   a.dataset.sleep = ''; box.className = 'sleep-box'; box.replaceChildren(part('Bedtime', bed), part('Wake time', wake), a);
 };
 document.addEventListener('click', e => { if (e.target.closest('[data-sleep]')) window.GUILD.toSleep = true; });
