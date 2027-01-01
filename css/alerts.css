@@ -19,3 +19,12 @@
 .al-min{flex:none;display:flex;align-items:center;gap:8px;color:var(--mute);font-size:14px;white-space:nowrap}
 .al-min input{box-sizing:border-box;width:60px;min-height:44px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:#071c33;color:var(--ink);font:700 16px "Hanken Grotesk",system-ui,sans-serif;text-align:right;font-variant-numeric:tabular-nums}
 .al-min input:disabled{opacity:.5}
+/* the offer under the top bar */
+#al-ask{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;max-width:1204px;margin:10px auto 0;padding:8px 14px;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;background:var(--band)}
+#al-ask[hidden]{display:none}
+#al-ask p{flex:1 1 220px;margin:0;font-size:15px;line-height:1.35}
+#al-ask button{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--sky);font:600 15px "Hanken Grotesk",system-ui,sans-serif;cursor:pointer}
+#al-ask .go{background:var(--sky);border-color:var(--sky);color:#06223d}#al-ask button:disabled{opacity:.5}
+#al-ask button:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+@media(max-width:1239px){#al-ask{margin-inline:18px}}
+@media(min-width:1180px){#al-ask{max-width:none;margin:10px 18px 0 238px}}

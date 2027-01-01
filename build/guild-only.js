@@ -46,7 +46,7 @@ const settings = (edit, find) => {
   const ME = '{id:"me-server",m:"me",n:"Server",t:"me",jump:"mt-server",kid:1},';
   edit(find(ME), [['me:"Account"};', 'me:"Account",set:"Settings"};'], [ME, ME + '{id:"set",m:"set",n:"Settings",t:"set"},']]);
   edit(find('me:"account",prof:'), [['me:"account",prof:', 'me:"account",set:"my-settings",prof:']]);
-  edit('tools.html', [['<div id="mt-alerts"></div><div id="mt-zoneb"></div><div id="mt-colors"></div>', ''],
+  edit('tools.html', [['<p id="gtz"></p>', '<p id="gtz"></p>\n<div id="al-ask" hidden></div>'], ['<div id="mt-alerts"></div><div id="mt-zoneb"></div><div id="mt-colors"></div>', ''],
     ['<div id="tab-cats" class="tool" hidden>', '<div id="tab-set" class="tool" hidden>\n<header><h1>Settings</h1><p>These count for you alone, on every device you sign in on.</p></header>\n<main><div id="mt-set"><div id="mt-alerts"></div><div id="mt-zoneb"></div><div id="mt-colors"></div></div></main>\n</div>\n<div id="tab-cats" class="tool" hidden>']]);
 };
 module.exports.settings = root => settings(...tools(root));
