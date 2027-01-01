@@ -19,6 +19,15 @@ const run=async(br,w)=>{const p=await br.newPage({viewport:{width:w,height:900}}
   await p.check('[value=approve]');await p.check('[value=names]');assert(await p.isDisabled('[value=tools]'));await p.check('[value=invasion]');await fits();await shot('cats-new');await p.click('.gr-form .go');await card('Recruiters').waitFor();
   await p.click('.gr-new');await p.fill('.gr-form [type=text]','member');await p.check('[value=tools]');await p.click('.gr-form .go');await p.getByText('already used').waitFor();
   await p.click('.gr-new');await p.fill('.gr-form [type=text]','Spare');await p.check('[value=tools]');await p.click('.gr-form .go');await card('Spare').getByRole('button',{name:'Delete'}).click();await card('Spare').getByRole('button',{name:'Press again'}).click();await card('Spare').waitFor({state:'detached'});
+  // the order: one place at a time, kept after a reload and followed by the lists on Members (checked below), with the keyboard staying on the arrow
+  const order=()=>p.locator('#ct-list .gr-card h2').allTextContents(),mv=(n,d)=>card(n).getByRole('button',{name:`Move ${n} ${d}`}),first=['Officer','Admin','Member','Invasion only','Recruiters','Trusted'];
+  assert.deepEqual(await order(),first);assert(await mv('Officer','up').isDisabled());assert(await mv('Trusted','down').isDisabled());await shot('cats-order');
+  const until=async l=>{for(let i=0;i<40;i++){if((await order()).join()===l.join())return;await p.waitForTimeout(50)}assert.deepEqual(await order(),l)};
+  await mv('Trusted','up').focus();await p.keyboard.press('Enter');await until(['Officer','Admin','Member','Invasion only','Trusted','Recruiters']);await p.waitForFunction(()=>document.activeElement.getAttribute('aria-label')==='Move Trusted up');
+  await mv('Admin','up').click();await until(['Admin','Officer','Member','Invasion only','Trusted','Recruiters']);await p.waitForFunction(()=>document.activeElement.getAttribute('aria-label')==='Move Admin down');
+  await as('Preview tester (owner)').catch(()=>{});await hash('categories');await until(['Admin','Officer','Member','Invasion only','Trusted','Recruiters']);
+  await hash('members');await p.waitForSelector('#mb-list .row');assert.deepEqual(await p.getByLabel('Category for Sample pilot',{exact:true}).locator('option').allTextContents(),['Admin','Officer','Member','Invasion only','Trusted','Recruiters']);
+  await hash('categories');await p.waitForSelector('.ct-can');await mv('Admin','down').click();await until(['Officer','Admin','Member','Invasion only','Trusted','Recruiters']);await mv('Trusted','down').click();await until(first);
   // put people in them
   const row=n=>p.locator('#mb-list .row',{hasText:n}),pick=n=>p.getByLabel('Category for '+n,{exact:true}),list=n=>pick(n).locator('option').allTextContents();
   await hash('members');await p.waitForSelector('#mb-list .row');assert.deepEqual(await list('Sample pilot'),['Officer','Admin','Member','Invasion only','Recruiters','Trusted']);await pick('Sample pilot').selectOption({label:'Recruiters'});await row('Sample pilot').getByText('Recruiters, Discord').waitFor();

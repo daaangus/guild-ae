@@ -76,3 +76,4 @@
 #nf-box summary{min-height:44px;display:flex;align-items:center;color:var(--sky);cursor:pointer}
 #nf-box [role=status]:empty{display:none}
 #nf-box button{min-height:44px}
+.groups .ct-mv{min-width:44px;padding:0 12px;font-size:18px}

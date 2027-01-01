@@ -117,6 +117,7 @@
       if (f === 'save_category' && T.categories.some(c => c.id !== a.cid && c.name.toLowerCase() === a.new_name.toLowerCase())) return { data: null, status: 400, error: { message: 'That name is already used' } };
       if (f !== 'set_role' && !(can('groups') && f.endsWith('_group')) && role !== 'owner') return { data: null, status: 403, error: { message: 'Only the owner can do that' } };
       if (f === 'save_category') { const c = T.categories.find(x => x.id === a.cid); if (c) Object.assign(c, { name: a.new_name, perms: a.new_perms }); else T.categories.push({ id: 'c' + Date.now(), name: a.new_name, perms: a.new_perms }); }
+      if (f === 'order_categories') for (const c of T.categories) c.pos = a.ids.indexOf(c.id) + 1 || null;
       if (f === 'drop_category') T.categories = T.categories.filter(c => c.id !== a.cid);
       if (f === 'save_group') { const g = T.groups.find(x => x.id === a.gid); if (g) Object.assign(g, { name: a.new_name, servers: a.new_servers }); else T.groups.push({ id: 'g' + Date.now(), name: a.new_name, servers: a.new_servers }); }
       if (f === 'drop_group') { T.groups = T.groups.filter(g => g.id !== a.gid); T.group_members = T.group_members.filter(x => x.group_id !== a.gid); }
