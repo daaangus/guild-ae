@@ -24,7 +24,7 @@ for(const w of [1280,390]){const p=await br.newPage({viewport:{width:w,height:90
   // on Events, a launch says whose base it is once
   await p.evaluate(()=>AEMODE.go(AEMODE.byId('plan')));await wait();await p.locator('.at-row',{hasText:'Sample Kite - C01:68:47:21'}).locator('.at-b [data-act=edit]').click();await wait();
   await put('#ev-plEd [data-rf=from]','C01:25:14:11');await p.selectOption('#ev-plEd [data-rf=ship]','CR');await wait();
-  await p.evaluate(()=>AEMODE.go(AEMODE.byId('today')));await wait(800);assert(/Sample Kite: Attack lands at C01:68:47:21/.test(await p.innerText('#tab-ev')),'Events');
+  await p.evaluate(()=>AEMODE.go(AEMODE.byId('today')));await wait(800);assert(/Sample Kite: Launch [^\n]* to C01:68:47:21/.test(await p.innerText('#tab-ev')),'Events');
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'scrolls sideways');
   assert.deepEqual(errs,[]);await p.close();console.log('ok',w)}
 console.log('attack names passed');await br.close()})().catch(e=>{console.error('FAILED',e.stack.slice(0,900));process.exit(1)});
