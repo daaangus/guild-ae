@@ -4,7 +4,7 @@
 // A line that gives away the 'sleep' permission is written as { sleep: 'the line' }: only people who have that permission see it (build/sleep-access.js).
 window.GUILD.notes = [
   ['1.34', '', ['The version number under the name at the top left, and this About page with patch notes.']],
-  ['1.33', '', ['A quick tour of the Target finder, the Attack planner and Execute for new members. The button on the Settings page shows it again.', 'The Paste help button at the paste box lists every game page you can paste there.']],
+  ['1.33', '', ['A quick tour of the Target finder, the Attack planner and Execute for new members. The button on the Settings page shows it again.', 'The Paste help button at the paste box lists every game page you can paste there.', 'Your own bedtime and wake time on Events are now one small line under the list.']],
   ['1.32', '2027-01-01', ['Shorter notifications: two lines on a phone, three at most on a computer.']],
   ['1.31', '2027-01-01', ['One Settings page for alerts, time and your account.', 'Alerts are on by default. Turn each kind on or off, and get up to five alerts for it at different times.', 'On the Admin page, Categories is now called Permissions and Groups is called Data Access, and categories can be put in any order.']],
   ['1.3', '2027-01-01', ['Push notifications for timers that are about to end, on computers and phones.']],
