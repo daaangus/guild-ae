@@ -1,20 +1,13 @@
-// On a computer, links to the game share one separate window, so this page stays put and the next link replaces what was there.
+// On a computer, links to the game share one normal browser tab: the next link replaces what was there and brings the tab to the front.
+// The tab can be dragged out into its own window and is still reused.
 // Ctrl, Cmd, Shift and middle click work as usual, and phones open links as before.
 (() => {
-  const NAME = 'guildae-game', GAME = /^https:\/\/(\w+\.)?astroempires\.com\//, mouse = matchMedia('(hover:hover) and (pointer:fine)');
+  const NAME = 'guildae-game-tab', GAME = /^https:\/\/(\w+\.)?astroempires\.com\//, mouse = matchMedia('(hover:hover) and (pointer:fine)');
   const browserOpen = window.open.bind(window); // kept from the start, as a tool loaded later puts its own function under this name
-  let win = null;
-  // true if the link opened. The window has to keep its tie to this page, or the browser won't let the next link reuse it; so only the game's own site gets it.
-  const open = url => {
-    if (!mouse.matches || !GAME.test(url)) return false;
-    // changing the address leaves the window where it is; window.open would bring it in front of this page
-    if (win && !win.closed) try { win.location.href = url; return true; } catch (e) { win = null; }
-    // to start with, the right half of the screen. After a reload this finds the window that is already open.
-    const s = screen, w = Math.max(600, Math.round(s.availWidth / 2));
-    win = browserOpen(url, NAME, `popup,width=${w},height=${s.availHeight},left=${(s.availLeft || 0) + s.availWidth - w},top=${s.availTop || 0}`);
-    return !!win;
-  };
-  // for buttons that open the game; without a mouse, or if the window is blocked, a plain new tab
+  // true if the link opened. The tab has to keep its tie to this page, or the browser won't let the next link reuse it; so only the game's own site gets it.
+  // Giving a size or any other window feature here would open a bare window without tabs, an address bar or a back button.
+  const open = url => mouse.matches && GAME.test(url) && !!browserOpen(url, NAME);
+  // for buttons that open the game; without a mouse, or if the tab is blocked, a plain new tab
   window.openGame = url => { if (!open(url)) browserOpen(url, '_blank', 'noopener'); };
   const click = own => e => {
     if (e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;

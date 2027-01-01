@@ -1,4 +1,4 @@
-// Links to the game share one separate window on a computer, and work as before on a phone. The game is stood in for, so nothing is sent to it.
+// Links to the game share one normal tab on a computer, and work as before on a phone. The game is stood in for, so nothing is sent to it.
 //   node build/preview.js <folder>, serve it on 8200, then node test/links.js <chrome> [address of the preview]
 const {chromium}=require('playwright-core'),assert=require('assert'),at=process.argv[3]||'http://localhost:8200/';
 (async()=>{const br=await chromium.launch({executablePath:process.argv[2],args:['--no-sandbox']});
@@ -9,6 +9,7 @@ const start=async o=>{const c=await br.newContext(o);await c.route(/astroempires
   return {c,p,urls:()=>c.pages().slice(1).map(x=>decodeURIComponent(x.url().split('/').pop()).replace('map.aspx?loc=','')),wait:()=>p.waitForTimeout(400)}};
 let {c,p,urls,wait}=await start({viewport:{width:1300,height:800}});
 await p.click('#t0');await wait();assert.deepEqual(urls(),['A10:10:10:10']);
+assert(await c.pages()[1].evaluate(()=>menubar.visible&&toolbar.visible),'a normal tab, not a bare window');
 await p.click('#t1');await wait();assert.deepEqual(urls(),['C20:20:20:20'],'reused');
 await p.click('#t2 rect');await wait();assert.deepEqual(urls(),['C30'],'map dots');
 // real links, wherever the page draws them; the Target finder has no buttons that open bases
@@ -24,4 +25,4 @@ await p.reload();await p.waitForTimeout(500);await p.evaluate(()=>openGame('http
 await c.close();
 ({c,p,urls,wait}=await start({viewport:{width:390,height:800},isMobile:true,hasTouch:true}));
 await p.tap('#t0');await wait();await p.tap('#t1');await wait();assert.equal(urls().length,2,'phones open tabs as before');
-console.log('game window passed');await br.close()})().catch(e=>{console.error('FAILED',e.message.slice(0,600));process.exit(1)});
+console.log('game tab passed');await br.close()})().catch(e=>{console.error('FAILED',e.message.slice(0,600));process.exit(1)});
