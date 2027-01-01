@@ -1,0 +1,12 @@
+/* alerts on the Account page */
+#mt-alerts h4{margin:0 0 4px;font-size:16px;font-weight:600}
+#mt-alerts .al-t{display:flex;align-items:center;gap:12px;min-height:48px;margin:0;font-size:16px;cursor:pointer}
+#mt-alerts .al-t input{flex:none;width:22px;height:22px;margin:0;accent-color:var(--sky)}
+#mt-alerts .al-t.big{font-size:18px;font-weight:600}
+#mt-alerts small{display:block;color:var(--mute);font-size:14px;font-weight:400}
+#mt-alerts .al-said{margin:6px 0 0;color:var(--ink)}#mt-alerts .al-said:empty{display:none}#mt-alerts .bad{color:var(--pink)}
+#mt-alerts .al-dev{margin:12px 0 0}
+#mt-alerts ul{margin:0 0 12px;padding:0;list-style:none}
+#mt-alerts li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+#mt-alerts .mt-row{margin:0}
+#mt-alerts .al-no{margin:12px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:10px;color:var(--ink)}
