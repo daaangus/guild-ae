@@ -359,7 +359,7 @@
 </div>
 </div>
 <main class="wrap">
-<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;align-items:center;margin-top:18px"><span id="inv-shotMsg" class="muted" role="status" style="font-size:14px"></span><button id="inv-copy">Copy summary</button><button id="inv-shotBtn">Copy picture of report</button><button id="inv-clearData">Clear processed data</button></div>
+<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;align-items:center;margin-top:18px"><div class="xsum"><label>Total trade routes<input id="inv-trSum" data-xsum="tr" inputmode="numeric" autocomplete="off" placeholder="0"></label><label>Total repair costs<input id="inv-repairSum" data-xsum="repair" inputmode="numeric" autocomplete="off" placeholder="0"></label></div><span id="inv-shotMsg" class="muted" role="status" style="font-size:14px"></span><button id="inv-copy">Copy summary</button><button id="inv-shotBtn">Copy picture of report</button><button id="inv-clearData">Clear processed data</button></div>
 <div id="inv-shot">
 <section id="inv-summary"></section>
 <div class="grid2">
@@ -371,10 +371,6 @@
 <section class="card"><h2>Your fleet lost</h2><div id="inv-mine"></div></section>
 </div>
 </div>
-</div>
-<div class="grid2" style="margin-top:16px">
-<section class="card"><h2>Repair costs</h2><p class="muted" style="margin:-8px 0 10px">Lowers your profit.</p><form class="xadd" data-xadd="repair" novalidate><div><label for="inv-repairAmt">Credits</label><input id="inv-repairAmt" inputmode="numeric" autocomplete="off" placeholder="0" aria-describedby="inv-repairMsg"></div><div><label for="inv-repairNote">Note (optional)</label><input id="inv-repairNote" autocomplete="off" placeholder="What was repaired"></div><button type="submit" aria-label="Add repair costs">Add</button></form><p id="inv-repairMsg" class="xmsg" role="status"></p><div id="inv-repairList"></div></section>
-<section class="card"><h2>Trade route income</h2><p class="muted" style="margin:-8px 0 10px">Raises your profit.</p><form class="xadd" data-xadd="tr" novalidate><div><label for="inv-trAmt">Credits</label><input id="inv-trAmt" inputmode="numeric" autocomplete="off" placeholder="0" aria-describedby="inv-trMsg"></div><div><label for="inv-trNote">Note (optional)</label><input id="inv-trNote" autocomplete="off" placeholder="e.g. A12 to B34"></div><button type="submit" aria-label="Add trade route income">Add</button></form><p id="inv-trMsg" class="xmsg" role="status"></p><div id="inv-trList"></div></section>
 </div>
 <section class="card" style="margin-top:16px"><h2>Battles</h2><p class="muted" style="margin-top:-8px">Grouped by player, then base, then each battle. A battle shows under both of its players, and ticking it in one place ticks it in the other. Tap a name to open it, and click a column title to sort. Nothing is deleted.</p><div id="inv-locs"></div></section>
 </main>
