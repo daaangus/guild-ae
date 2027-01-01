@@ -32,8 +32,21 @@ for(const w of [1280,390]){const p=await br.newPage({viewport:{width:w,height:90
   await p.fill('#bl-min','2.5m');assert.equal(await p.locator('#bl-list>.bl-card').count(),1);await p.fill('#bl-min','');
   // the base's own page then shows who is there, and what it no longer shows on the way is gone
   await paste(base(B,N,[['Home',N,'','50,000'],['x',V,'2:20:00','44,930']]));n=await nums(B);assert.deepEqual([n['On base'],n.Arriving,n.Total],['50,000','44,930','94,930']);
-  // an older copy: what has landed since is neither arriving nor on base
-  await paste(page([[N,A,'0:10:00','777']],{ago:3e5}));assert.equal((await nums(A)).Arriving,'575,777');await p.evaluate(()=>{const n=Date.now;Date.now=()=>n()+36e5;document.getElementById('bl-min').dispatchEvent(new Event('input'))});n=await nums(A);assert.equal(n.Arriving,'575,000');assert(/1 fleet of 777 in all should have landed/.test(await p.innerText(`.bl-card[data-loc="${A}"]`)));
+  // a fleet whose time is up counts as on base right away, and says so
+  await paste(page([[N,A,'0:10:00','777'],[V,'C01:77:12:30','0:12:00','1,200,000']],{ago:3e5}));assert.equal((await nums(A)).Arriving,'575,777');
+  const later=ms=>p.evaluate(ms=>{const n=Date.now;Date.now=()=>n()+ms;document.getElementById('bl-min').dispatchEvent(new Event('input'))},ms),card=l=>p.innerText(`.bl-card[data-loc="${l}"]`),C='C01:77:12:30';
+  assert.equal((await nums(C))['On base'],'Not read yet');await later(36e5);
+  n=await nums(A);assert.deepEqual([n['On base'],n.Arriving,n.Total],['1,955,777','575,000','2,530,777']);assert(/1 fleet of 777 in all is counted on base/.test(await card(A)));
+  n=await nums(C);assert.deepEqual([n['On base'],n.Arriving,n.Total],['1,200,000','0','1,200,000']);assert.deepEqual((await guild(C,'[SMP]')).slice(0,2),['1,200,000 (1)','0']);
+  if(shots)await p.locator(`.bl-card[data-loc="${A}"]`).screenshot({path:`${shots}/landed-${w}.png`});
+  // it still counts days later, after other pages of moving fleets, and once when a list of fleets shows it there too
+  await later(2*864e5);await p.waitForTimeout(100);
+  const at=await p.evaluate(()=>Date.now()),pg=rows=>page(rows,{ago:Date.now()-at});await paste(pg([[K,Q,'5:00:00','40']]));assert.equal((await nums(C))['On base'],'1,200,000');
+  const twice=await p.evaluate(([C,V])=>{const s=GUILD.blobs('Cosmos')[C][0];return s.f.length},[C,V]);assert.equal(twice,1);
+  // an unchanged page, pasted a minute after the last one, still shows that an expected fleet isn't there
+  {const D='C01:78:12:30',t0=await p.evaluate(()=>Date.now()),own=ms=>clock(t0+ms+36e5)+'\n'+base(D,N,[['Home',N,'','1,000,000']]);await paste(own(-24e4));await paste(pg([[V,D,'0:00:10','5,000']]));await later(6e4);assert.equal((await nums(D))['On base'],'1,005,000');await paste(own(5e4));assert.equal((await nums(D))['On base'],'1,000,000')}
+  // the base's own page decides: here the fleet isn't there
+  await paste(clock(at+36e5)+'\n'+base(C,N,[['Home',N,'','50,000']]));n=await nums(C);assert.deepEqual([n['On base'],n.Arriving],['50,000','0']);assert(!/counted on base/.test(await card(C)));
   assert(/no fleets on the move/.test(await paste(page([]))));
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.deepEqual(errs,[]);await p.close();console.log('ok ',w)}
 console.log('moving passed');await br.close()})().catch(e=>{console.error('FAILED',e.stack.slice(0,1200));process.exit(1)});
