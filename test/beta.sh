@@ -16,8 +16,8 @@ S
 N="select count(*) from records where coll='blob'"; H="select count(*) from record_history where coll='blob'"; add(){ echo "insert into records(coll,id,data) values('blob','Cosmos|C01:2|$RANDOM','{\"srv\":\"Cosmos\"}')"; }
 all="select md5(string_agg(r::text,'' order by coll,id)) from records r"; was=$($P -c "$all"); ms="select md5(string_agg(user_id::text||role,'' order by user_id)) from members"; wm=$($P -c "$ms")
 t 3 1 "$N"
-for n in 1 2; do out=$($P -f db/release-1.42.sql 2>&1); check "0|2" $? "$out" "release-1.42.sql, run $n"; done
-check "$was$wm" 0 "$($P -c "$all")$($P -c "$ms")" "nothing else changed"; t 1 no "select 1 from backup.members_before_release_1_42"; t 1 no "select 1 from backup.blobs_before_release_1_42"
+for n in 1 2; do out=$($P -f db/release-1.42.sql 2>&1); check "0|3|0" $? "$out" "release-1.42.sql, run $n"; done
+check "$was$wm" 0 "$($P -c "$all")$($P -c "$ms")" "nothing else changed"; t 1 no "select 1 from backup.members_before_release_1_42"; t 1 no "select 1 from backup.records_before_release_1_42"
 shut(){ t $1 0 "$N"; t $1 no "$(add)"; t $1 "" "update records set data='{}' where coll='blob' returning id"; t $1 0 "$H"; t $1 f "select is_beta()"; }
 t 1 2 "$N"; t 1 t "select is_beta()"; for w in 2 3 4 5; do shut $w; done; t 3 1 "select count(*) from records"
 # only the owner gives it, and nobody can write it themselves
@@ -26,7 +26,7 @@ t 1 ok "select set_beta('$(u 3)',true)"; t 3 1 "$N"; t 3 ok "$(add)"; t 3 t "sel
 t 1 ok "select set_beta('$(u 2)',true)"; t 2 2 "$N"; t 2 1 "$H"
 # it says nothing about rank: an officer still can or can't act on a member as before; it stays through a change of category and a second run
 t 1 ok "select set_beta('$(u 2)',false)"; t 2 no "select set_role('$(u 3)','admin')"; t 1 ok "select set_role('$(u 3)','admin')"; t 3 t "select is_beta()"; t 1 ok "select set_role('$(u 3)','member')"
-out=$($P -f db/release-1.42.sql 2>&1); check "1|2" $? "$out" "run again with a tester"
+out=$($P -f db/release-1.42.sql 2>&1); check "1|3|0" $? "$out" "run again with a tester"
 # removing someone ends it, also once they are back
 t 2 ok "select set_role('$(u 3)','removed')"; t 3 f "select is_beta()"; t 2 ok "select set_role('$(u 3)','member')"; t 3 f "select is_beta()"; $P -c "insert into group_members select id,'$(u 3)' from groups"; shut 3
 # the whole setup gives the same as the move

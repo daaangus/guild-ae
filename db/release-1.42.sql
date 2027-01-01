@@ -2,12 +2,14 @@
 -- Nobody but the owner is one until the owner ticks it on the Members tab. No saved data is changed. If any part fails, nothing is changed. It is safe to run again, and testers stay testers.
 begin;
 
--- Copies of the members and the Blobwatch readings as they are now, where the page can't reach them
+-- Copies of the members and all saved data as they are now, where the page can't reach them
 create schema if not exists backup;
 create table if not exists backup.members_before_release_1_42 as table public.members;
 alter table backup.members_before_release_1_42 enable row level security;
-create table if not exists backup.blobs_before_release_1_42 as select * from public.records where coll = 'blob';
-alter table backup.blobs_before_release_1_42 enable row level security;
+create table if not exists backup.records_before_release_1_42 as table public.records;
+alter table backup.records_before_release_1_42 enable row level security;
+create table if not exists backup.private_records_before_release_1_42 as table public.private_records;
+alter table backup.private_records_before_release_1_42 enable row level security;
 
 -- 11. BETA TESTERS: who sees features that are still being tried out ----------------
 -- Given by the owner to one member at a time, apart from their category. It isn't in perms_of, so it says nothing about rank.
@@ -46,5 +48,5 @@ revoke execute on function public.is_beta(), public.set_beta(uuid, boolean) from
 grant execute on function public.is_beta(), public.set_beta(uuid, boolean) to authenticated;
 commit;
 
--- What you should see: how many members are beta testers (0 the first time), and how many Blobwatch readings were copied
-select (select count(*) from public.members where beta) as beta_testers, (select count(*) from backup.blobs_before_release_1_42) as readings_copied;
+-- What you should see: how many members are beta testers (0 the first time), and how many shared and private rows were copied
+select (select count(*) from public.members where beta) as beta_testers, (select count(*) from backup.records_before_release_1_42) as shared_copied, (select count(*) from backup.private_records_before_release_1_42) as private_copied;
