@@ -8,10 +8,10 @@
   const initial = s => ((s.match(/[\p{L}\p{N}]/u) || [...s])[0] || '?').toUpperCase();
   let stop = null;
 
-  // o: who (the name they signed up with), signin ('username', 'discord', or 'email' for the first password accounts), role, waiting, names() per server, server() in view, page() and admin() to open the Account and Admin pages without a reload, out() which gives false when changes would be lost
+  // o: who (the name they signed up with), signin ('username', 'discord', or 'email' for the first password accounts), role, title (the name of their category, in the tools only), waiting, names() per server, server() in view, page() and admin() to open the Account and Admin pages without a reload, out() which gives false when changes would be lost
   window.GUILD.account = (host, o) => {
     if (stop) stop.abort(); stop = new AbortController(); const on = { signal: stop.signal };
-    const lead = ['owner', 'officer', 'admin'].includes(o.role), inside = lead || o.role === 'member';
+    const lead = 'title' in o ? !!o.admin : ['owner', 'officer', 'admin'].includes(o.role), inside = lead || 'title' in o || o.role === 'member';
     const btn = el('button', '', { type: 'button', id: 'acct-b' }), face = el('span'), menu = el('div', '', { id: 'acct-m', hidden: true });
     btn.setAttribute('aria-haspopup', 'menu'); btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-controls', 'acct-m'); face.setAttribute('aria-hidden', 'true'); btn.append(face);
     const badge = el('b'); btn.append(badge);
@@ -24,7 +24,7 @@
     function open() {
       const n = names(), top = el('div', '', { className: 'who' }), list = el('div'); draw();
       top.append(el('strong', shown(n)));
-      top.append(el('small', ({ username: 'Username: ', email: 'Email account: ' }[o.signin] || 'Discord: ') + o.who + ', ' + LABEL[o.role]));
+      top.append(el('small', ({ username: 'Username: ', email: 'Email account: ' }[o.signin] || 'Discord: ') + o.who + ', ' + (o.title || LABEL[o.role])));
       list.setAttribute('role', 'menu'); list.setAttribute('aria-label', 'Account');
       if (inside && o.page) { const e = item('a', 'Account', { href: 'tools.html#account' }); e.onclick = x => { x.preventDefault(); close(); o.page(); }; list.append(e); }
       if (lead) { const e = item('a', 'Admin', { href: 'tools.html#members' }); if (o.waiting) e.append(el('b', o.waiting + ' waiting')); e.onclick = x => { close(); if (o.admin) { x.preventDefault(); o.admin(); } }; list.append(e); }

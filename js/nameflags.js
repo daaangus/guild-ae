@@ -1,6 +1,6 @@
 // Guild tag changes to check, on the Name changes tab. js/store.js notices them in what people paste; nothing is renamed until someone says so here.
 (() => {
-  const G = window.GUILD, $ = i => document.getElementById(i), lead = () => document.documentElement.classList.contains('lead');
+  const G = window.GUILD, $ = i => document.getElementById(i), lead = () => G.can('names');
   const el = (tag, text, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); if (text) e.textContent = text; e.append(...kids); return e; };
   const day = t => new Date(t).toLocaleDateString([], { month: 'short', day: 'numeric' }), pl = n => n + ' player' + (n === 1 ? '' : 's'), low = s => String(s).toLowerCase();
   const bare = n => String(n).replace(/\[[^\]]*\]/g, ' ').replace(/\s+/g, ' ').trim();

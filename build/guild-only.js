@@ -23,21 +23,12 @@ module.exports = root => {
   threats(edit, find);
   uploads(edit, find);
   flags(edit, find);
-  saved(edit, find);
-};
-// pages saved on a phone and added later (js/import.js) count from when they were saved, and never replace something newer
-const saved = (edit, find) => {
-  const BASE = 'S.bi[loc]={at:Date.now(),', STAY = '`<span class="warn">Not changed for ${esc(o.loc)}: a newer copy is already here.</span>`';
-  edit(find(BASE), [[BASE, 'S.bi[loc]={at:GUILD.readAt(),'], ['m[k]={at:Date.now(),player:', 'm[k]={at:GUILD.readAt(),player:'],
-    ['putFleet(o.loc,o,"text")}else{', '{const x=((S.fi||{})[o.loc]||{})[keyOf(o.player||"")||"?"];if(x&&GUILD.older(x.at))return' + STAY + '}putFleet(o.loc,o,"text")}else{'],
-    ['putBase(o.loc,o,"text")}if(', '{const x=(S.bi||{})[o.loc];if(x&&GUILD.older(x.at))return' + STAY + '}putBase(o.loc,o,"text")}if('],
-    ['const now=Date.now(),by={};for(const x of bases)', 'const now=GUILD.readAt(),by={};for(const x of bases)'],
-    ['p=[];if(y.b.size){', 'p=[];if(y.b.size&&G.b&&GUILD.older(G.b.at)||y.f.length&&G.f&&GUILD.older(G.f.at)){said.push(g+": not changed, a newer copy is already here");continue}if(y.b.size){'],
-    ['fill()}const now=Date.now();let msg="";if(kind==="bases"){for(const r of rows){const k=keyOf(r.owner);if(k)', 'fill()}const now=GUILD.readAt();let msg="";if(kind==="bases"){for(const r of rows){const k=keyOf(r.owner);if(k&&!GUILD.older((S.be[k+"|"+r.base.toLowerCase()]||[])[2]))'],
-    ['const x=S.lv.m[k]||[r.name,null,now,null];', 'const x=S.lv.m[k]||[r.name,null,now,null];if(x[i]!=null&&GUILD.older(i===1&&x[4]||x[2]))continue;'], ['S.lv.at=now;save();render();', 'S.lv.at=Math.max(S.lv.at||0,now);save();render();']]);
-  const EV = 'for(const k of kind)S[k]=item;';
-  edit(find(EV), [[EV, 'for(const k of kind)if(!S[k]||!GUILD.older(S[k].at))S[k]=item;']]);
-  edit('tools.html', [['<link rel="stylesheet" href="css/tech.css">', '<link rel="stylesheet" href="css/tech.css">\n<link rel="stylesheet" href="css/import.css">'], ['<script src="js/links.js"></script>', '<script src="js/links.js"></script>\n<script src="js/import.js"></script>']]);
+  cats(edit, find);
+  invasion(edit, find);
+  pastes(edit, find);
+  range(edit, find);
+  blobSoon(edit, find);
+  settingTabs(edit, find);
 };
 // the Account page with the member's own names and tech (js/accountpage.js). The account menu opens it, so it has no button either.
 const account = (edit, find) => {
@@ -122,17 +113,21 @@ const times = (edit, find) => {
   const EV = 'foot.push("Times are in your time zone.");';
   edit(find(EV), [[EV, ''], ['when you want the fleets to land, in server time, and', 'when you want the fleets to land, and']]);
 };
-module.exports.saved = root => saved(...tools(root));
 // the member's own time zone and ages for colors, set on the Account page (js/zone.js and js/display.js)
 const display = (edit, find) => {
   edit('tools.html', [['<script src="js/times.js"></script>', '<script src="js/zone.js"></script>\n<script src="js/display.js"></script>\n<script src="js/times.js"></script>'],
-    ['<div id="mt-sleep"></div>', '<div id="mt-sleep"></div><div id="mt-set"><div id="mt-zoneb"></div><div id="mt-colors"></div></div>'], ['Only you can see your tech and sleep times.', 'Only you can see your tech and settings.']]);
+    ['<div id="mt-sleep"></div><div id="mt-list"></div>', '<section id="mt-time" class="mt-group" aria-labelledby="mt-time-h"><h2 id="mt-time-h" tabindex="-1">Time</h2><div id="mt-sleep"></div><div id="mt-zoneb"></div><div id="mt-colors"></div></section><section id="mt-server" class="mt-group" aria-labelledby="mt-server-h"><h2 id="mt-server-h" tabindex="-1">Server</h2><div id="mt-list"></div></section>'], ['Only you can see your tech and sleep times.', 'Only you can see your tech and settings.']]);
   // the galaxy circles on Home, which the Target finder's ages use too
   const TONE = 'const tone=ms=>ms==null?"no":ms<6*H?"ok":ms<24*H?"mid":"old";const toneB=ms=>ms==null?"no":ms<7*24*H?"ok":ms<14*24*H?"mid":"old";';
   edit(find(TONE), [[TONE, 'const tone=ms=>GUILD.colorTone("fleets",ms);const toneB=ms=>GUILD.colorTone("bases",ms);']]);
   // the clock in a pasted ticker page is the game's, so it is compared with this device and not with the picked zone
   const OFF = 'new Date().getTimezoneOffset()', f = find(OFF), DEV = '(this device)';
   edit(f, [['loc=now-' + OFF + '*6e4', 'loc=now-GUILD.deviceOffset()*6e4'], ['(a-b)/36e5-' + OFF + '/60', '(a-b)/36e5-GUILD.deviceOffset()/60'], ['x===ME?" ' + DEV + '":""', 'x===ME?GUILD.zone?" (your setting)":" ' + DEV + '":""']]);
+};
+// Time and Server, the two groups of settings, sit indented under Account beside the tools and jump to their group. js/accountpage.js says which one is in view (GUILD.settingsAt).
+const settingTabs = (edit, find) => {
+  const ME = '{id:"me",m:"me",n:"Account",t:"me"},', SHOWN = '!x.hide&&GUILD.canTab(x.t)).map(', MARK = 'const it=byId(a.dataset.i);cA(a,';
+  edit(find(ME), [[ME, ME + '{id:"me-time",m:"me",n:"Time",t:"me",jump:"mt-time",kid:1},{id:"me-server",m:"me",n:"Server",t:"me",jump:"mt-server",kid:1},'], [SHOWN, '!x.hide&&GUILD.canTab(x.t)&&(x.m!=="me"||!x.jump||GUILD.can("tools"))).map('], [MARK, 'const it=byId(a.dataset.i);if(it.m==="me"&&it.jump){const v=it.jump===GUILD.settingsAt?"true":null;if(a.getAttribute("aria-current")!==v)v?a.setAttribute("aria-current",v):a.removeAttribute("aria-current");continue}cA(a,']]);
 };
 module.exports.display = root => display(...tools(root));
 // Threats is a view of the Target finder's page, but has its own heading and description. The other views keep the page's.
@@ -157,7 +152,73 @@ const flags = (edit, find) => {
   edit('tools.html', [['<section class="panel" style="margin-top:18px">\n<h2>Changes so far ', '<section class="panel" id="nf-box" style="margin-top:18px"></section>\n<section class="panel" style="margin-top:18px">\n<h2>Changes so far '],
     ['<script src="js/links.js"></script>', '<script src="js/nameflags.js"></script>\n<script src="js/links.js"></script>']]);
 };
+// the Categories tab, and every page, button and paste only for those whose category opens it (GUILD.can and GUILD.canTab in js/store.js)
+const cats = (edit, find) => {
+  const GROUPS = '...(document.documentElement.classList.contains("owner")?[{id:"groups",m:"admin",n:"Groups",t:"groups"}]:[])';
+  const all = 'Object.entries(DEST).map(([k,d])=>', BR = 'br:{n:"Battle History and Invasion report",send:t=>{const a=$("tech-rep");a.value=t;a.dispatchEvent(new Event("paste"));const b=$("inv-paste");b.value=t;$("inv-pasteGo").click()},msg:["tech-saved","inv-pasteMsg"],open:"tech",also:"inv"}';
+  edit(find(GROUPS), [[GROUPS, '{id:"cats",m:"admin",n:"Categories",t:"cats"},{id:"groups",m:"admin",n:"Groups",t:"groups"}'],
+    ['ITEMS.filter(x=>x.m===m&&!x.hide)', 'ITEMS.filter(x=>x.m===m&&!x.hide&&GUILD.canTab(x.t))'],
+    ['go(byId(last[m])&&byId(last[m]).m===m?byId(last[m]):ITEMS.find(x=>x.m===m))', 'const ok=x=>x&&x.m===m&&GUILD.canTab(x.t);go(ok(byId(last[m]))?byId(last[m]):ITEMS.find(ok))'],
+    ['if(!it||!window.AEN)return;document', 'if(!it||!window.AEN||!GUILD.canTab(it.t))return;document'],
+    ['function playerAt(t){', 'function playerAt(t){if(!GUILD.can("tools"))return null;'],
+    ['function start(){$("modes").addEventListener("click"', 'function start(){for(const b of document.querySelectorAll("#modes [data-mode]"))b.hidden=!ITEMS.some(x=>x.m===b.dataset.mode&&GUILD.canTab(x.t));$("modes").addEventListener("click"'],
+    // the paste box: battle reports go to whichever of their two tools is open to this person, and nothing goes to a closed one
+    [BR, 'br:GUILD.can("tools")?GUILD.can("invasion")?{' + BR.slice(4) + ':{n:"Battle History",send:t=>{const a=$("tech-rep");a.value=t;a.dispatchEvent(new Event("paste"))},msg:["tech-saved"],open:"tech"}:{n:"Invasion report",send:t=>{const b=$("inv-paste");b.value=t;$("inv-pasteGo").click()},msg:["inv-pasteMsg"],open:"inv"}'],
+    ['const LOCG=', 'if(!GUILD.can("tools"))for(const k of Object.keys(DEST))if(k!=="br"||!GUILD.can("invasion"))delete DEST[k];document.documentElement.classList.toggle("no-paste",!Object.keys(DEST).length);const LOCG='],
+    ['if(k!=="tz"&&window.AETZ&&AETZ.feed)', 'if(k!=="tz"&&GUILD.can("tools")&&window.AETZ&&AETZ.feed)'],
+    ['const r=sortOut(t);let jwn="";try{if(window.AEJW&&', 'const r=sortOut(t);if(r&&!DEST[r.k]){show("<p>That looks like "+esc(r.what)+". Your category only opens the Invasion report, which reads battle reports.</p>");return}let jwn="";try{if(GUILD.can("tools")&&window.AEJW&&'],
+  ]);
+  const GATE = 'if((t==="names"||t==="members")&&!document.documentElement.classList.contains("lead"))t="home";if(t==="groups"&&!document.documentElement.classList.contains("owner"))t="home";';
+  edit(find(GATE), [[GATE, 'if(!GUILD.canTab(t))t=GUILD.firstTab();'], ['groups:"groups",', 'groups:"groups",cats:"categories",']]);
+  edit('tools.html', [['<div id="tab-groups" class="tool" hidden>', '<div id="tab-cats" class="tool" hidden>\n<header><h1>Categories</h1></header>\n<main><div id="ct-list"><p>Loading\u2026</p></div><p id="ct-msg" role="status"></p></main>\n</div>\n<div id="tab-groups" class="tool" hidden>'],
+    ['<script src="js/groups.js"></script>', '<script src="js/groups.js"></script>\n<script src="js/categories.js"></script>']]);
+};
+// The Invasion report draws itself empty, stamped with the current time, before the saved one arrives, and then took the saved one for older: a reload lost it.
+// The database always wins here, so the times aren't compared.
+const invasion = (edit, find) => { const OLD = '&&(+r.savedAt||0)>=(+S.savedAt||0)&&(r.reports.length||!S.reports.length)'; edit(find(OLD), [[OLD, '&&(r.reports.length||!S.reports.length)']]); };
+module.exports.invasion = root => invasion(...tools(root));
+module.exports.cats = root => cats(...tools(root));
 module.exports.flags = root => flags(...tools(root));
+// The Target finder has no list of saved pastes. The pastes themselves stay saved, and the line beside the paste box still shows how old they are.
+const pastes = (edit, find) => {
+  const cut = (f, a, z) => { const t = fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), i = t.indexOf(a), j = t.indexOf(z, i); if (i < 0 || j < 0) throw new Error('the saved pastes changed in ' + f); return [t.slice(i, j), '']; };
+  const f = find('$("tf-g-list").innerHTML=');
+  edit(f, [cut(f, '$("tf-lv-st").innerHTML=', 'const gl=Object.keys(S.gals).sort();'), cut(f, '$("tf-g-list").innerHTML=', 'const{out,cnt,'), cut(f, '$("tf-lv-clr").addEventListener(', 'const inp=(id,k)=>'),
+    [',ne=V.filter(r=>r[3]!=null).length,nbe=Object.keys(S.be).length;', ';']]);
+  edit('tools.html', [cut('tools.html', '<details class="panel" id="tf-saved">', '<details class="panel" id="tf-range">'), cut('tools.html', '#tab-tf .gl{', '#tab-tf .head{')]);
+};
+module.exports.pastes = root => pastes(...tools(root));
+// Your range is one slim line at the top of the Target finder, and opens to a single row of boxes
+const range = (edit, find) => {
+  const page = fs.readFileSync(path.join(__dirname, '../tools.html'), 'utf8'), a = page.indexOf('<details class="panel" id="tf-range">'), z = page.indexOf('</details>\n', a) + 11, TOP = '<main>\n<section class="panel" aria-live="polite">\n<div class="head"><h2 style="margin:0">Targets ';
+  if (a < 0 || z < 11) throw new Error('the range panel changed in tools.html');
+  const box = `<details class="panel" id="tf-range"><summary>Your range <span class="note" id="tf-rng"></span></summary>
+<div class="rg-in">
+<div><label for="tf-me">Your player name</label><input id="tf-me" type="text" autocomplete="off" spellcheck="false" placeholder="Leaves your bases out"></div>
+<div><label for="tf-lvl">Your level</label><input id="tf-lvl" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Not set"></div>
+<div><label for="tf-skip">Guild tags to leave out</label><input id="tf-skip" type="text" autocomplete="off" spellcheck="false" placeholder="Separated by commas"></div>
+<div class="rg-ck"><label class="chk"><input type="checkbox" id="tf-showf" checked> Show bases with a fleet</label>
+<label class="chk"><input type="checkbox" id="tf-showo" checked> Show occupied bases</label></div>
+</div>
+<p class="st" id="tf-me-st"></p>
+</details>
+`;
+  edit('tools.html', [[page.slice(a, z), ''], [TOP, TOP.replace('<main>\n', '<main>\n' + box)]]);
+  const WAS = 'You can attack players above level ${(Math.floor(min*100)/100).toFixed(2)}, which is your level ${ml.toFixed(2)} divided by 1.5. Levels from ${(Math.ceil(ml*150)/100).toFixed(2)} up show in red: those players can\'t attack you, since your level is at or below theirs divided by 1.5.', f = find(WAS);
+  edit(f, [[WAS, 'Levels in red, ${(Math.ceil(ml*150)/100).toFixed(2)} and up, can\'t attack you.'], ['rk.toFixed(2)+" from the ranking":"From the Level ranking"', 'rk.toFixed(2):"Not set"'],
+    ['under Your range at the bottom of the page to see', 'under Your range at the top of the page to see'], ['Check Your range at the bottom of the page.', 'Check Your range at the top of the page.']]);
+};
+module.exports.range = root => range(...tools(root));
+// a placeholder for Blobwatch under Scout. The real page (branch blobwatch) uses the same tab id and link: when it comes, it takes this
+// whole function's place, its call above and css/soon.css.
+const blobSoon = (edit, find) => {
+  const JW = '{id:"jw",m:"scout"', TABS = 'names:"names",members:"members",';
+  edit(find(JW), [[JW, '{id:"blob",m:"scout",n:"Blobwatch",t:"blob"},' + JW]]);
+  edit(find(TABS), [[TABS, TABS + 'blob:"blobwatch",']]);
+  edit('tools.html', [['<div id="tab-members" class="tool" hidden>', '<div id="tab-blob" class="tool" hidden>\n<header><h1>Blobwatch</h1></header>\n<main><section><h2>Coming soon</h2><p>Blobwatch will track blobs: big groups of fleets gathered at one base. Paste a base page with fleets on it, and it will show how big the blob is and how much it has grown or shrunk since the last paste.</p></section></main>\n</div>\n<div id="tab-members" class="tool" hidden>'],
+    ['<link rel="stylesheet" href="css/tech.css">', '<link rel="stylesheet" href="css/tech.css">\n<link rel="stylesheet" href="css/soon.css">']]);
+};
+module.exports.blobSoon = root => blobSoon(...tools(root));
 module.exports.times = root => times(...tools(root));
 module.exports.groups = root => groups(...tools(root), root);
 module.exports.account = root => account(...tools(root));

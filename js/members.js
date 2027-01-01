@@ -1,47 +1,50 @@
 // The member list with its approve, change and remove buttons. It is the Members tab of the Admin page.
 (() => {
-  const RANK = { pending: 0, owner: 1, officer: 2, admin: 3, member: 4, removed: 5 };
-  const LABEL = { owner: 'Owner', admin: 'Admin', officer: 'Officer', member: 'Member', pending: 'Waiting', removed: 'Removed' };
   const HOW = { username: 'username', email: 'email account', discord: 'Discord' };
   const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
-  // the levels each role may give and take away; officers and the owner also approve and remove. The database checks the same rules in set_role.
-  const GIVES = { owner: ['officer', 'admin', 'member'], officer: ['member'] };
-  window.GUILD.gives = role => GIVES[role] || [];
-
-  // the role list on a person's row: it shows their role now, and choosing another saves it
-  const pick = (m, roles, send, acts, box) => {
-    const s = el('select'); s.setAttribute('aria-label', 'Role for ' + m.name); s.dataset.now = m.role;
-    for (const r of roles) { const o = el('option', LABEL[r]); o.value = r; s.append(o); }
-    s.value = m.role; s.onchange = () => { box.dataset.back = m.user_id; send(s.value); }; acts.append(s);
+  // a list of categories to choose from on a person's row
+  const pick = (label, cats, now, acts) => {
+    const s = el('select'); s.setAttribute('aria-label', label);
+    for (const c of cats) { const o = el('option', c.name); o.value = c.id; s.append(o); }
+    s.value = now; acts.append(s); return s;
   };
 
-  // all: every member, me: the one looking, change(member, role): saves it, reset(member): gives a temporary password
+  // all: every member, me: the one looking, change(member, category id or 'removed'): saves it, reset(member): gives a temporary password.
+  // What is offered follows the same rules as set_role in the database.
   window.GUILD.memberList = (box, { all, me, groups = [], change, reset }) => {
-    const gives = window.GUILD.gives(me.role), lead = gives.length > 0, back = box.dataset.back; delete box.dataset.back; box.classList.add('members'); box.replaceChildren();
-    const parts = [['Waiting for approval', m => m.role === 'pending'], ['In the guild', m => RANK[m.role] > 0 && RANK[m.role] < 5], ['Removed', m => m.role === 'removed']];
+    const G = window.GUILD, gives = G.cats().filter(c => G.outranks(c.perms)), lead = G.can('approve'), in_ = m => !['pending', 'removed'].includes(m.role), cat = m => m.category || m.role;
+    const rank = m => m.role === 'owner' ? -1 : G.cats().findIndex(c => c.id === cat(m)), back = box.dataset.back; delete box.dataset.back; box.classList.add('members'); box.replaceChildren();
+    const parts = [['Waiting for approval', m => m.role === 'pending'], ['In the guild', in_], ['Removed', m => m.role === 'removed']];
     for (const [title, test] of parts) {
-      const ms = all.filter(test).sort((a, b) => RANK[a.role] - RANK[b.role] || a.name.localeCompare(b.name));
+      const ms = all.filter(test).sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
       if (!ms.length || (!lead && title !== 'In the guild')) continue;
       box.append(el('h2', title + ' (' + ms.length + ')'));
       for (const m of ms) {
         const row = el('div', '', 'row'), who = el('div', m.name + (m.user_id === me.user_id ? ' (you)' : ''), 'who'), acts = el('div', '', 'acts');
-        who.append(el('small', LABEL[m.role] + (HOW[m.signin] ? ', ' + HOW[m.signin] : '') + ', first signed in ' + new Date(m.created_at).toLocaleDateString()));
-        if (RANK[m.role] > 0 && RANK[m.role] < 5) { const l = groups.filter(g => g.people.includes(m.user_id)).map(g => g.name); who.append(el('small', m.role === 'owner' ? 'Sees every server' : l.length ? 'Groups: ' + l.join(', ') : 'No group yet, so they see nothing', m.role === 'owner' || l.length ? '' : 'care')); }
+        who.append(el('small', G.title(m) + (HOW[m.signin] ? ', ' + HOW[m.signin] : '') + ', first signed in ' + new Date(m.created_at).toLocaleDateString()));
+        if (in_(m)) { const l = groups.filter(g => g.people.includes(m.user_id)).map(g => g.name); who.append(el('small', m.role === 'owner' ? 'Sees every server' : l.length ? 'Groups: ' + l.join(', ') : 'No group yet, so they see nothing', m.role === 'owner' || l.length ? '' : 'care')); }
         if (m.signin !== 'discord' && m.signin && m.role === 'pending') who.append(el('small', 'This is a name they made up. Approve it only if a guildmate told you it\u2019s theirs.', 'care'));
         const send = role => { for (const x of box.querySelectorAll('button,select')) x.disabled = true; change(m, role); };
         const add = (label, role, cls, confirm) => {
           const b = el('button', label, cls); b.type = 'button';
           b.onclick = () => {
             if (confirm && !b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Press again to remove'; return; }
-            send(role);
+            send(typeof role === 'function' ? role() : role);
           };
           acts.append(b); };
         if (m.user_id !== me.user_id) {
-          if (m.role === 'pending' && lead) { add('Approve', 'member', 'go'); add('Turn away', 'removed'); }
-          if (m.role === 'removed' && lead) add('Add back', 'member');
-          if (gives.includes(m.role)) { if (gives.length > 1) pick(m, gives, send, acts, box); add('Remove', 'removed', '', true); }
+          if (!in_(m) && lead) {
+            const first = gives.find(c => c.id === 'member') || gives[0]; let s = null;
+            if (gives.length > 1) s = pick('Category for ' + m.name, gives, first.id, acts);
+            if (first) add(m.role === 'pending' ? 'Approve' : 'Add back', () => s ? s.value : first.id, m.role === 'pending' ? 'go' : '');
+            if (m.role === 'pending') add('Turn away', 'removed');
+          }
+          if (in_(m) && m.role !== 'owner' && G.outranks(G.permsOf(m))) {
+            if (G.can('assign') && gives.length > 1) { const s = pick('Category for ' + m.name, gives, cat(m), acts); s.dataset.now = cat(m); s.onchange = () => { box.dataset.back = m.user_id; send(s.value); }; }
+            if (lead) add('Remove', 'removed', '', true);
+          }
         }
-        if (me.role === 'owner' && reset && ['username', 'email'].includes(m.signin) && m.role !== 'removed' && m.user_id !== me.user_id) {
+        if (reset && G.canReset(m)) {
           const b = el('button', 'Reset password'); b.type = 'button'; acts.append(b);
           b.onclick = async () => {
             if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Press again to reset'; return; }

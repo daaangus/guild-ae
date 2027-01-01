@@ -75,14 +75,14 @@
     const { f, said, say } = card('When colors change', 'Data starts green, turns yellow, then red as it gets older.'), box = {}, go = el('button', 'Save colors', { type: 'submit', className: 'go' }), row = el('div', '', { className: 'mt-row' });
     const sync = () => { go.disabled = !Object.keys(draft).length; };
     for (const [k, d] of Object.entries(KINDS)) {
-      const now = G.colorAges(k), s = el('fieldset', '', { className: 'mt-ages' }); s.append(el('legend', d.n), el('small', d.where)); const line = el('div', '');
+      const now = G.colorAges(k), s = el('fieldset', '', { className: 'mt-ages' }); s.append(el('legend', d.n), el('small', d.where)); 
       for (const [c, w] of [['ok', 'Yellow after'], ['mid', 'Red after']]) {
         const id = 'mt-' + k + '-' + c, l = el('label', '', { htmlFor: id }), i = box[id] = el('input', '', { type: 'text', inputMode: 'decimal', id, maxLength: 6, autocomplete: 'off', value: id in draft ? draft[id] : String(now[c]) });
         l.append(el('i', '', { className: 'mt-dot ' + (c === 'ok' ? 'mid' : 'old') }), w); i.setAttribute('aria-label', d.n + ': ' + w.toLowerCase() + ', in ' + d.unit);
         i.oninput = () => { if (i.value.trim() === String(now[c])) delete draft[id]; else draft[id] = i.value; sync(); }; i.onfocus = () => i.select();
-        const g = el('span', '', { className: 'mt-age' }); g.append(l, i, el('span', d.unit)); line.append(g);
+        const g = el('div', '', { className: 'mt-line' }); g.append(l, i, el('span', d.unit)); s.append(g);
       }
-      s.append(line); f.append(s);
+      f.append(s);
     }
     const num = t => /^\d+([.,]\d+)?$/.test(t.trim()) ? +t.trim().replace(',', '.') : NaN;
     const store = async (ages, text) => {

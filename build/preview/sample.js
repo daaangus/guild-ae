@@ -6,31 +6,35 @@
   Object.defineProperty(window, 'indexedDB', { configurable: true, value: undefined });
   const now = Date.now(), day = n => new Date(now - n * 864e5).toISOString().slice(0, 10), since = new Date(now).toISOString();
   let kept = {}; try { kept = JSON.parse(sessionStorage.getItem('pvw') || '{}'); sessionStorage.removeItem('pvw'); } catch (e) { /* starts over */ }
-  const person = (user_id, name, role, signin = 'discord') => ({ user_id, name, role, signin, created_at: since });
+  const person = (user_id, name, role, signin = 'discord', category = null) => ({ user_id, name, role, signin, category, created_at: since });
+  const PERMS = ['tools', 'invasion', 'members', 'names', 'delete', 'approve', 'assign', 'reset', 'groups'];
   // look at the page as any of these people. Group changes and what each person saved live through the switch.
   const ME = kept.me || 'me';
-  const T = { members: kept.members || [person('me', 'Preview tester', 'owner'), person('p1', 'Sample captain', 'officer'), person('p2', 'Sample helper', 'admin'), person('p3', 'Sample pilot', 'member'), person('p4', 'sample-trader', 'member', 'username'), person('p6', 'Sample recruit', 'member'), person('new', 'sample-kite', 'pending', 'username'), person('p5', 'Sample leaver', 'removed')], records: [], private_records: kept.mine || [],
+  const T = { members: kept.members || [person('me', 'Preview tester', 'owner'), person('p1', 'Sample captain', 'officer'), person('p2', 'Sample helper', 'admin'), person('p3', 'Sample pilot', 'member'), person('p4', 'sample-trader', 'member', 'username'), person('p6', 'Sample recruit', 'member'), person('p7', 'Sample ally', 'member', 'discord', 'c1'), person('new', 'sample-kite', 'pending', 'username'), person('p5', 'Sample leaver', 'removed')], records: [], private_records: kept.mine || [],
+    categories: kept.cats || [{ id: 'officer', name: 'Officer', perms: PERMS.slice(0, 6) }, { id: 'admin', name: 'Admin', perms: PERMS.slice(0, 5) }, { id: 'member', name: 'Member', perms: PERMS.slice(0, 2) }, { id: 'c1', name: 'Invasion only', perms: ['invasion'] }],
     groups: kept.groups || [{ id: 'g1', name: 'Cosmos guild', servers: ['Cosmos'] }, { id: 'g2', name: 'Altair guild', servers: ['Altair'] }],
-    group_members: kept.inside || [['g1', 'p1'], ['g2', 'p1'], ['g1', 'p2'], ['g1', 'p3'], ['g2', 'p4']].map(([group_id, user_id]) => ({ group_id, user_id })) };
+    group_members: kept.inside || [['g1', 'p1'], ['g2', 'p1'], ['g1', 'p2'], ['g1', 'p3'], ['g2', 'p4'], ['g1', 'p7']].map(([group_id, user_id]) => ({ group_id, user_id })) };
   // everyone already gave their player names, so the preview opens on the tools
   if (!kept.mine) for (const [user_id, c, a] of [['me', 'Sample Lyra', 'Sample Altan'], ['p1', 'Sample Rigel', 'Sample Birch'], ['p2', 'Sample Nova', ''], ['p3', 'Sample Kite', ''], ['p4', '', 'Sample Altan'], ['p6', 'Recruit C', '']]) {
-    const names = { ...(c ? { Cosmos: { me: c } } : {}), ...(a ? { Altair: { me: a } } : {}) };
+    const names = { ...(c ? { Cosmos: { me: c, bi: { 'C01:20:30:10': { owner: c, at: now, fl: [] } } } } : {}), ...(a ? { Altair: { me: a } } : {}) };
     T.private_records.push({ user_id, coll: 'doc', id: 'targets', data: { servers: names } }, { user_id, coll: 'doc', id: 'techasked', data: {} });
   }
+  if (!kept.mine) T.private_records.push({ user_id: 'p7', coll: 'doc', id: 'invasion', data: { me: 'Sample Ally', debrisOn: '1', extras: [], guilds: {}, savedAt: now, reports: [['C01:23:40:21', 1, 'Sample Rigel', 'DEMO', 60, 25], ['C01:32:47:21', 2, 'Sample Vega', 'SMP', 40, 12]].map(([location, d, name, guild, a, b], i) => ({ id: 'r' + i, location, time: day(d) + ' 14:20', pillage: 4200 * d, debris: 900 * d, players: [{ id: 'a' + i, name: 'Sample Ally', guild: '', side: 'attacker', units: [{ name: 'Cruisers', start: 80, end: 71 }, { name: 'Heavy Cruisers', start: 20, end: 18 }] }, { id: 'd' + i, name, guild, side: 'defender', units: [{ name: 'Cruisers', start: a, end: b }, { name: 'Fighters', start: 900, end: 0 }] }] })) } });
   const self = T.members.find(m => m.user_id === ME), role = self.role;
+  const cat = m => T.categories.find(c => c.id === (m.category || m.role)), title = m => m.role === 'owner' ? 'owner' : cat(m).name.toLowerCase(), can = p => role === 'owner' || cat(self).perms.includes(p);
   const sees = who => { const m = T.members.find(x => x.user_id === who); return ['Cosmos', 'Altair'].filter(s => m.role === 'owner' || T.groups.some(g => g.servers.includes(s) && T.group_members.some(x => x.group_id === g.id && x.user_id === who))); };
-  window.previewKeep = who => { try { sessionStorage.setItem('pvw', JSON.stringify({ me: who || ME, mine: T.private_records, members: T.members, groups: T.groups, inside: T.group_members })); } catch (e) { /* starts over */ } };
+  window.previewKeep = who => { try { sessionStorage.setItem('pvw', JSON.stringify({ me: who || ME, mine: T.private_records, members: T.members, groups: T.groups, cats: T.categories, inside: T.group_members })); } catch (e) { /* starts over */ } };
   const words = document.querySelector('#pvw span'), was = () => 'PREVIEW, sample data. View as:'; let t = 0;
   window.previewSay = s => { words.textContent = s; clearTimeout(t); t = setTimeout(() => { words.textContent = was(); }, 6000); };
   const pick = document.getElementById('pvw-r'); words.textContent = was();
-  for (const m of T.members) if (m.role !== 'pending' && m.role !== 'removed') pick.append(Object.assign(document.createElement('option'), { value: m.user_id, textContent: m.name + ' (' + m.role + ')', selected: m.user_id === ME }));
+  for (const m of T.members) if (m.role !== 'pending' && m.role !== 'removed') pick.append(Object.assign(document.createElement('option'), { value: m.user_id, textContent: m.name + ' (' + title(m) + ')', selected: m.user_id === ME }));
   pick.onchange = () => { window.previewKeep(pick.value); location.reload(); };
   // the sign-in page is a separate page with its own made-up guild, shown over the tools
   const frame = document.getElementById('pvw-f'), inOut = document.getElementById('pvw-s');
   window.previewSignIn = () => { const on = frame.hidden; if (on) frame.src = 'signin/index.html'; else frame.removeAttribute('src'); frame.hidden = !on; document.getElementById('pvw').classList.toggle('in', on); inOut.textContent = on ? 'Back to the tools' : 'Sign-in page'; clearTimeout(t); words.textContent = on ? 'PREVIEW of the sign-in page' : was(); };
   inOut.onclick = window.previewSignIn;
   // Home's Last uploads shows every color: levels are fresh on Cosmos and 9 days old on Altair; the owner's tech is 23 days old on Cosmos and was never uploaded on Altair
-  if (!kept.mine) for (const [user_id, srv, days] of [['me', 'Cosmos', 23], ['p1', 'Cosmos', 2], ['p1', 'Altair', 10], ['p2', 'Cosmos', 12]]) T.private_records.push({ user_id, coll: 'doc', id: 'mytech-' + srv, data: { v: 1, srv, name: '', at: now - days * 864e5, t: { Energy: { lv: 15, b: '+75%' }, Laser: { lv: 12, b: '+60%' } } } });
+  if (!kept.mine) for (const [user_id, srv, days] of [['me', 'Cosmos', 23], ['p1', 'Cosmos', 2], ['p1', 'Altair', 10], ['p2', 'Cosmos', 12]]) T.private_records.push({ user_id, coll: 'doc', id: 'mytech-' + srv, data: { v: 1, srv, name: '', at: now - days * 864e5, t: { Energy: { lv: 15, b: '+75%' }, Laser: { lv: 12, b: '+60%' }, Stealth: { lv: 14, b: '+70%' }, 'Warp Drive': { lv: 12, b: '+60%' }, 'Stellar Drive': { lv: 14, b: '+70%' } } } });
   let tick = now - 1e6; const stamp = () => new Date(tick += 1000).toISOString();
   const add = (coll, id, data) => T.records.push({ coll, id, data, deleted: false, added_by: 'other', updated_by: 'other', updated_at: stamp() });
   const names = ['[SMP] Sample Orion', '[SMP] Sample Vega', '[DEMO] Sample Lyra', '[DEMO] Sample Rigel', '[TEST] Sample Nova', '[TEST] Sample Kite'], bare = n => n.replace(/\[[^\]]*\]\s*/, '').toLowerCase();
@@ -53,14 +57,34 @@
   });
   add('tflv', 'Cosmos|other', { srv: 'Cosmos', m: lv });
   add('tfgal', 'Cosmos-C01-b', { srv: 'Cosmos', gal: 'C01', kind: 'b', d: { at: now - 36e5, l: bases } }); add('tfgal', 'Cosmos-C01-f', { srv: 'Cosmos', gal: 'C01', kind: 'f', d: { at: now - 36e5, l: fleets } });
+  // jump gates, some with their guild picked, and a wormhole
+  [['Cosmos', 'C01:23:40:21', '7', 'SMP'], ['Cosmos', 'C01:32:47:21', '5', 'SMP'], ['Cosmos', 'C01:41:40:21', '9', 'DEMO'], ['Cosmos', 'C01:59:54:21', '4', ''], ['Altair', 'A40:31:52:11', '6', 'ALT'], ['Altair', 'A40:47:52:11', '3', '']].forEach(([srv, loc, jg, g]) => {
+    add('gate', srv + '|' + loc, { srv, loc, b: { jg, wh: '', lc: '', t: 'jg' } }); if (g) add('gateguild', srv + '|' + loc, { srv, loc, g, at: now - 864e5 });
+  });
+  add('gate', 'Cosmos|C01:77:15:30', { srv: 'Cosmos', loc: 'C01:77:15:30', b: { jg: '', wh: '300', lc: '', t: 'wh' } });
   // your own fleets on the way, so that Events has something before and after a night
   const own = [['Sample haulers', 3], ['Sample raiders', 9], ['Sample freighters', 20], ['Sample wing', 31]].map(([n, h], i) => [n, 'Sample port (C01:20:3' + i + ':10)', 'Sample harbor (C01:21:4' + i + ':20)', h + ':12:00', '6,' + i + '00'].join('\t'));
-  // two recycler fleets parked, one with its debris entered, and the haulers above carry recyclers too
-  own.push('Sample recyclers\tSample port (C01:20:30:10)\t\t\t2,400', 'Sample sweepers\tSample moon (C01:25:14:11)\t\t\t800');
-  const kinds = ['FT', 'BO', 'HB', 'IB', 'CV', 'RC'], made = [['Sample haulers', 'C01:20:30:10*', 150, '6,000'], ['Sample recyclers', 'C01:20:30:10', 300, '2,400'], ['Sample sweepers', 'C01:25:14:11', 100, '800']]
+  // recyclers parked at the member's own base (the port) stay out of the panel; the two parked elsewhere and the haulers on their way are listed
+  own.push('Sample recyclers\tSample port (C01:20:30:10)\t\t\t2,400', 'Sample sweepers\tSample moon (C01:25:14:11)\t\t\t800', 'Sample scrappers\tNova capital (C01:59:40:21)\t\t\t1,600');
+  const kinds = ['FT', 'BO', 'HB', 'IB', 'CV', 'RC'], made = [['Sample haulers', 'C01:20:30:10*', 150, '6,000'], ['Sample recyclers', 'C01:20:30:10', 300, '2,400'], ['Sample sweepers', 'C01:25:14:11', 100, '800'], ['Sample scrappers', 'C01:59:40:21', 200, '1,600']]
     .map(([n, at, rc, size]) => [n, at, ...kinds.map(k => k === 'RC' ? rc : k === 'FT' && n === 'Sample haulers' ? 960 : ''), size].join('\t'));
-  const comp = { raw: 'Server: Cosmos\nFleet\tLocation\n' + kinds.join('\t') + '\n' + made.join('\n') + '\n', at: now }, deb = { 'L:C01:20:30:10': { deb: '21000', at: now } };
-  if (!kept.mine) T.private_records.push({ user_id: ME, coll: 'doc', id: 'events', data: { servers: { Cosmos: { flt: { raw: 'Server: Cosmos\nFleet\tLocation\tDestination\tArrival\tSize\n' + own.join('\n') + '\n', at: now }, comp, deb } }, cur: 'Cosmos', savedAt: now }, updated_at: since });
+  const comp = { raw: 'Server: Cosmos\nFleet\tLocation\n' + kinds.join('\t') + '\n' + made.join('\n') + '\n', at: now }, deb = { 'L:C01:59:40:21': { deb: '21000', at: now } };
+  // attacks at every stage: about to launch, tomorrow, on its way, without fleets, switched off and landed
+  const H = 36e5, places = [['Home port', 'C01:20:30:10'], ['Sample moon', 'C01:25:14:11'], ['Nova capital', 'C01:59:40:21']].map(([name, loc], i) => ({ id: 'place' + i, name, loc })), bonus = { 'C01:20:30:10': { jg: '5', wh: '', lc: '10' }, 'C01:25:14:11': { jg: '3', wh: '', lc: '' } };
+  const plan = (id, name, target, o, ...rows) => ({ id, name, target, type: 'invasion', active: true, tick: 0, auto: false, before: 300, gap: 120, ...o, rows: rows.map(([from, ship, role = 'main', dur = ''], i) => ({ id: id + i, fleet: '', from, ship, role, dur })) });
+  const plans = [plan('hit', 'Hit on Nova capital', 'C01:59:40:21', { tick: now + 3.6 * H }, ['C01:20:30:10', 'BS'], ['C01:25:14:11', 'CR'], ['C01:20:30:10', 'RC', 'rec']), plan('ninja', 'Quick ninja on Kite', 'C01:68:47:21', { type: 'ninja', manual: true, landAt: now + 30 * H }, ['C01:25:14:11', 'CR']),
+    plan('way', 'Orion outpost', 'C01:21:40:20', { tick: now + 3 * H }, ['C01:20:30:10', 'CR', 'main', '5:00:00']), plan('new', 'Vega moon', 'C01:32:54:21', {}), plan('off', 'Backup hit on Rigel', 'C01:50:40:21', { active: false, tick: now + 9 * H }, ['C01:25:14:11', 'BS']), plan('old', 'First strike', 'C01:41:47:21', { tick: now - 20 * H }, ['C01:25:14:11', 'CR'])];
+  // what already passed is dismissed, so Execute starts without a count. A dismissal needs the moment it was for, give or take five minutes.
+  const mark = t => Math.ceil((t - 18e5) / H) * H + 18e5, landed = mark(now - 20 * H) - 3e5, dis = [['l|old|old0', landed - 6325e3], ['a|old', landed], ['l|way|way0', mark(now + 3 * H) - 3e5 - 5 * H]].map(([k, end]) => ({ k, end, at: now }));
+  if (!kept.mine) T.private_records.push({ user_id: ME, coll: 'doc', id: 'events', data: { servers: { Cosmos: { flt: { raw: 'Server: Cosmos\nFleet\tLocation\tDestination\tArrival\tSize\n' + own.join('\n') + '\n', at: now }, comp, deb, dis, warp: '12', stellar: '14', plans, places, bonus } }, cur: 'Cosmos', savedAt: now }, updated_at: since });
+  if (!kept.mine) T.private_records.push({ user_id: ME, coll: 'doc', id: 'browser', data: { 'ae-pp-size': JSON.stringify({ 'Cosmos|hit': 61000, 'Cosmos|ninja': 9000 }) } });
+  // battles for the attack history: a few still in the Invasion report, older ones kept after it was started over
+  const fight = (i, d, me, name, guild, location, base, loot, pillage, debris, lost) => ({ id: 'h' + i, file: 'Pasted page', location, base, time: day(d) + ' 14:2' + i % 10 + ':00', notes: '', loot, pillage, debris, players: [{ id: 'ha' + i, name: me, guild: '', side: 'attacker', lost, units: [{ name: 'Cruiser', start: 80 + i, end: 80 + i - Math.round(lost / 200) }] }, { id: 'hd' + i, name, guild, side: 'defender', lost: loot * 2, units: [{ name: 'Fighters', start: 900 + i, end: 0 }] }] });
+  if (!kept.mine) {
+    T.private_records.push({ user_id: 'me', coll: 'doc', id: 'invasion', data: { me: 'Sample Lyra', debrisOn: '1', extras: [{ id: 'x1', kind: 'repair', name: '', amount: 2400, srv: 'Cosmos' }, { id: 'x2', kind: 'tr', name: '', amount: 3500, srv: 'Cosmos' }], guilds: {}, savedAt: now, reports: [fight(1, 1, 'Sample Lyra', 'Sample Nova', 'TEST', 'C01:41:47:21', 'Sample base 13', 9400, 6200, 5100, 7800), fight(2, 2, 'Sample Lyra', 'Sample Vega', 'SMP', 'C01:32:47:21', 'Sample base 5', 3100, 1800, 900, 0), fight(3, 3, 'Sample Lyra', 'Sample Rigel', 'DEMO', 'C01:50:40:21', 'Sample base 10', 4200, 0, 3600, 11400), fight(4, 4, 'Sample Rigel', 'Sample Lyra', 'DEMO', 'C01:20:30:10', 'Home port', 5000, 0, 2000, 3000), fight(5, 5, 'Sample Altan', 'Sample Birch', 'ALT', 'A40:39:52:11', 'Altair base 2', 2600, 3900, 1200, 2400)] } });
+    [['Sample Nova', 'TEST', 'C01:59:47:21', 'Sample base 14', 12800, 9100, 7400, 9600, 16], ['Sample Nova', 'TEST', 'C01:59:40:21', 'Sample base 13', 7600, 4300, 2900, 5200, 27], ['Sample Kite', 'TEST', 'C01:68:47:21', 'Sample base 17', 2200, 1500, 800, 3900, 34], ['Sample Orion', 'SMP', 'C01:23:40:21', 'Sample base 1', 18500, 12400, 9800, 14200, 41]]
+      .forEach(([n, g, loc, base, loot, pil, deb, lost, d], i) => T.private_records.push({ user_id: 'me', coll: 'doc', id: 'hit-old' + i, data: { srv: 'Cosmos', n, g, loc, base, w: day(d) + ' 20:1' + i + ':00', loot, pil, deb, lost } }));
+  }
   const copy = v => JSON.parse(JSON.stringify(v));
   class Q {
     constructor(t) { this.t = t; this.f = []; this.op = 'read'; }
@@ -68,7 +92,7 @@
     eq(k, v) { this.f.push(x => x[k] === v); return this; } gte(k, v) { this.f.push(x => x[k] >= v); return this; }
     upsert(v, o) { this.op = 'add'; this.v = [].concat(v); this.keep = o.ignoreDuplicates; this.keys = o.onConflict.split(','); return this; } update(v) { this.op = 'edit'; this.v = v; return this; } delete() { this.op = 'drop'; return this; }
     run() {
-      const mine = sees(ME), rows = T[this.t], hit = rows.filter(x => this.t === 'records' ? !x.data.srv || mine.includes(x.data.srv) : this.t === 'private_records' ? x.user_id === ME : true).filter(x => this.f.every(f => f(x)));
+      const mine = sees(ME), rows = T[this.t], hit = rows.filter(x => this.t === 'records' ? can('tools') && (!x.data.srv || mine.includes(x.data.srv)) : this.t === 'private_records' ? x.user_id === ME : true).filter(x => this.f.every(f => f(x)));
       if (this.op === 'drop') { T[this.t] = rows.filter(x => !hit.includes(x)); return []; }
       if (this.op === 'edit') { for (const x of hit) Object.assign(x, copy(this.v), { updated_by: ME, updated_at: stamp() }); return hit; }
       if (this.op === 'add') return this.v.flatMap(v => { const o = rows.find(x => this.keys.every(k => x[k] === v[k])); if (o) { if (this.keep) return []; Object.assign(o, copy(v), { updated_at: stamp() }); return [o]; } const n = { deleted: false, added_by: ME, updated_by: ME, ...copy(v), updated_at: stamp() }; rows.push(n); return [n]; });
@@ -79,8 +103,11 @@
   window.supabase = { createClient: () => ({ auth: { getSession: async () => ({ data: { session: { user: { id: ME } } } }) }, from: t => new Q(t), rpc: async (f, a) => {
       await new Promise(r => setTimeout(r, 40)); const no = { data: null, error: null, status: 204 };
       if (f === 'reset_password') return { data: 'sample-4f9c21', error: null };
-      if (f === 'set_role') T.members.find(m => m.user_id === a.target).role = a.new_role;
-      if (f !== 'set_role' && role !== 'owner') return { data: null, status: 403, error: { message: 'Only the owner can do that' } };
+      if (f === 'set_role') { const m = T.members.find(m => m.user_id === a.target), own = ['removed', 'member', 'admin', 'officer'].includes(a.new_role); m.role = own ? a.new_role : 'member'; m.category = own ? null : a.new_role; }
+      if (f === 'save_category' && T.categories.some(c => c.id !== a.cid && c.name.toLowerCase() === a.new_name.toLowerCase())) return { data: null, status: 400, error: { message: 'That name is already used' } };
+      if (f !== 'set_role' && !(can('groups') && f.endsWith('_group')) && role !== 'owner') return { data: null, status: 403, error: { message: 'Only the owner can do that' } };
+      if (f === 'save_category') { const c = T.categories.find(x => x.id === a.cid); if (c) Object.assign(c, { name: a.new_name, perms: a.new_perms }); else T.categories.push({ id: 'c' + Date.now(), name: a.new_name, perms: a.new_perms }); }
+      if (f === 'drop_category') T.categories = T.categories.filter(c => c.id !== a.cid);
       if (f === 'save_group') { const g = T.groups.find(x => x.id === a.gid); if (g) Object.assign(g, { name: a.new_name, servers: a.new_servers }); else T.groups.push({ id: 'g' + Date.now(), name: a.new_name, servers: a.new_servers }); }
       if (f === 'drop_group') { T.groups = T.groups.filter(g => g.id !== a.gid); T.group_members = T.group_members.filter(x => x.group_id !== a.gid); }
       if (f === 'set_group') { T.group_members = T.group_members.filter(x => !(x.group_id === a.gid && x.user_id === a.target)); if (a.inside) T.group_members.push({ group_id: a.gid, user_id: a.target }); }

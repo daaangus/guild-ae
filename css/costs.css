@@ -1,0 +1,5 @@
+/* Total trade routes and repair costs on the Invasion report */
+#tab-inv main>div:has(>.xsum){align-items:flex-end!important}
+#tab-inv .xsum{display:flex;gap:8px;margin-right:auto}
+#tab-inv .xsum input{display:block;width:136px}
+@media(max-width:700px){#tab-inv .xsum{display:grid;grid-template-columns:1fr 1fr;grid-column:1/-1;margin:0}#tab-inv .xsum input{width:100%}}

@@ -32,8 +32,31 @@
   const priv = new Map();      // this member's private documents
   const given = new Map();     // per document: the items as the page last had them
   let queue = new Map(), flushing = null, lastPriv = '', ready = false;
-  // who can delete what others added and open the Admin page
-  const lead = () => me && (['owner', 'admin', 'officer'].includes(me.role));
+  // ---- categories: what each person can do. The owner can do everything. The database checks the same rules (db/setup.sql, part 7).
+  const PERMS = ['tools', 'invasion', 'members', 'names', 'delete', 'approve', 'assign', 'reset', 'groups'], PLAIN = ['tools', 'invasion'], within = (a, b) => a.every(x => b.includes(x));
+  let cats = [];
+  const catOf = m => cats.find(c => c.id === (m.category || m.role)), inside = m => ['member', 'admin', 'officer', 'owner'].includes(m.role);
+  const permsOf = m => !m || !inside(m) ? [] : m.role === 'owner' ? PERMS : (catOf(m) || { perms: [] }).perms;
+  const can = p => permsOf(me).includes(p);
+  async function readCats() {
+    const first = ['officer', 'admin', 'member'], at = c => (first.indexOf(c.id) + 1) || 9;
+    cats = ok(await sb.from('categories').select('id,name,perms').order('name')).sort((a, b) => at(a) - at(b) || a.name.localeCompare(b.name));
+  }
+  window.GUILD.can = can; window.GUILD.permsOf = permsOf; window.GUILD.cats = () => cats;
+  window.GUILD.title = m => m.role === 'owner' ? 'Owner' : m.role === 'pending' ? 'Waiting' : m.role === 'removed' ? 'Removed' : (catOf(m) || { name: 'Member' }).name;
+  // only what allows less than your own category can be given, taken away or acted on; without 'assign' it also can't hold an admin permission
+  const outranks = p => me.role === 'owner' || (within(p, permsOf(me)) && !within(permsOf(me), p) && (can('assign') || within(p, PLAIN)));
+  window.GUILD.outranks = outranks;
+  window.GUILD.canReset = m => ['username', 'email'].includes(m.signin) && !['owner', 'removed'].includes(m.role) && m.user_id !== uid && can('reset')
+    && (me.role === 'owner' || (within(permsOf(m), permsOf(me)) && !within(permsOf(me), permsOf(m)) && within(seen(m), mineSrv)));
+  // which pages someone can open; every page that isn't here needs 'tools'
+  const NEEDS = { inv: 'invasion', members: 'members', names: 'names', groups: 'groups' };
+  const canTab = t => t === 'me' || (t === 'cats' ? me.role === 'owner' : can(NEEDS[t] || 'tools'));
+  window.GUILD.canTab = canTab;
+  window.GUILD.firstTab = () => ['home', 'inv', 'members', 'me'].find(canTab);
+  window.GUILD.adminTab = () => ['members', 'names'].find(canTab);
+  // who can delete what others added
+  const lead = () => can('delete');
   const live = coll => [...rows.values()].filter(r => r.coll === coll && !r.deleted);
 
   // ---- how two versions of the same item combine: the newer reading wins, per tech level where there are several
@@ -46,6 +69,7 @@
       return o;
     },
     tfgal: newer(x => x.d && x.d.at), tfbase: newer(x => x.d && x.d.at), tffleet: newer(x => x.d && x.d.at),
+    gateguild: newer(x => x.at),
     // the later tag change wins; for the same one, whoever marked it last
     nameflag: (a, b) => (b.at - a.at || (b.s || 0) - (a.s || 0)) >= 0 ? b : a,
     landings: (a, b) => b, warps: newer(x => x.updated), killed: newer(x => x.at),
@@ -162,16 +186,20 @@
   const keepQueue = () => { clearTimeout(keepT); keepT = setTimeout(storeQueue, 30); };
   const storeQueue = () => { clearTimeout(keepT); try { if (queue.size) localStorage.setItem(queueKey, JSON.stringify([...queue])); else localStorage.removeItem(queueKey); } catch (e) { /* storage full: the change still waits in memory */ } };
   function want(k, change) {
+    ownersNow = null;
+    if (!can(change.private ? 'invasion' : 'tools') && (!change.private || k === '~doc\ninvasion')) return; // the database would refuse it
     if (!change.private && !change.del) { const [coll, id] = unK(k); if (!open(coll, id, change.data)) { tell(closed); return; } }
     const tags = change.private || change.del || adding ? [] : sight(unK(k)[0], change.data);
     queue.set(k, change); keepQueue();
     for (const f of tags) want(K('nameflag', f.srv + '|' + bareName(f.name)), { data: f });
     if (tags.length || k.startsWith('nameflag\n')) document.dispatchEvent(new Event('guild-flags'));
+    if (TAGGED.includes(unK(k)[0])) document.dispatchEvent(new Event('guild-tags'));
   }
 
   // ---- players whose guild tag differs from the last one seen. One row per player, for an officer to look at on the Name changes tab (js/nameflags.js).
   const bareName = n => String(n || '').replace(/\[[^\]]*\]/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase(), tagName = n => { const m = String(n || '').match(/\[([^\]]+)\]/); return m ? m[1].trim() : ''; };
-  let adding = false, tagsNow = null; // tagsNow: server|player -> [tag, when it was seen, the name as written]
+  let adding = false, ownersNow = null, tagsNow = null; // tagsNow: server|player -> [tag, when it was seen, the name as written]
+  const TAGGED = ['tflv', 'tfgal', 'tfbase', 'tffleet', 'tech', 'days']; // the shared items that can hold tagged names
   // every tagged name in a shared item, and when it was true: the game's own time for battles, the time of the paste for pages
   function sightings(coll, d) {
     const o = [], add = (n, at, srv = d.srv) => { if (srv && +at && tagName(n) && bareName(n)) o.push([srv, n, Math.min(+at, Date.now())]); };
@@ -209,6 +237,13 @@
     const m = new Map(live('nameflag').map(r => [r.id, r.data])); for (const [k, c] of queue) if (k.startsWith('nameflag\n') && c.data) m.set(unK(k)[1], c.data);
     return [...m].map(([id, d]) => ({ id, ...copy(d) }));
   };
+  // ---- the guild each jump gate belongs to (js/gates.js): one shared item per gate, apart from the gate itself, so a paste or an edit of the gate can't lose it
+  const gateRow = (srv, loc) => { const k = K('gateguild', srv + '|' + loc), q = queue.get(k), r = rows.get(k); return obj(q ? q.data : r && !r.deleted && r.data); };
+  window.GUILD.gateTag = (srv, loc) => String(gateRow(srv, loc).g || '');
+  window.GUILD.gateTags = srv => live('gate').filter(r => r.data.srv === srv).map(r => window.GUILD.gateTag(srv, r.data.loc)).filter(Boolean);
+  window.GUILD.setGateTag = async (srv, loc, g) => { want(K('gateguild', srv + '|' + loc), { data: { srv, loc, g, at: Date.now() } }); await flush(); };
+  // every guild tag known on a server
+  window.GUILD.tags = srv => { const m = new Map(); for (const [k, x] of tagIndex()) if (x[0] && k.startsWith(srv + '|')) m.set(x[0].toLowerCase(), x[0]); return [...m.values()]; };
   // the players last seen with a tag on a server, and when
   window.GUILD.tagged = (srv, t) => { const o = []; for (const [k, x] of tagIndex()) if (k.startsWith(srv + '|') && x[0].toLowerCase() === t.toLowerCase()) o.push(x[1]); return o; };
   window.GUILD.markFlags = async (ids, no) => { const s = Date.now(), all = new Map(window.GUILD.tagFlags().map(f => [f.id, f])); for (const i of ids) { const { id, ...d } = all.get(i) || {}; if (id) want(K('nameflag', id), { data: { ...d, no: no ? 1 : 0, s } }); } await flush(); };
@@ -225,7 +260,13 @@
       let bad = null;
       const guard = async (list, f) => { try { await f(); } catch (e) { bad = bad || e; if (e.refused) for (const [k, c] of list) done(k, c); } };
       // private documents: this member is the only writer
-      for (const [k, c] of mineToo) await guard([[k, c]], async () => {
+      // a page of battle reports adds many battles to the history at once
+      const hits = mineToo.filter(([k, c]) => !c.del && unK(k)[1].startsWith(HIT));
+      for (let i = 0; i < hits.length; i += 200) { const b = hits.slice(i, i + 200); await guard(b, async () => {
+        ok(await sb.from('private_records').upsert(b.map(([k, c]) => ({ user_id: uid, coll: 'doc', id: unK(k)[1], data: c.data })), { onConflict: 'user_id,coll,id' }));
+        for (const [k, c] of b) done(k, c);
+      }); }
+      for (const [k, c] of mineToo) if (!hits.some(h => h[1] === c)) await guard([[k, c]], async () => {
         const id = unK(k)[1], coll = 'doc';
         ok(c.del ? await sb.from('private_records').delete().eq('coll', coll).eq('id', id) : await sb.from('private_records').upsert({ user_id: uid, coll, id, data: c.data }, { onConflict: 'user_id,coll,id' }));
         done(k, c);
@@ -273,14 +314,14 @@
     // the page never deletes this many at once, so a list this short means something went wrong: keep them all
     if (some.length > 25) kept = some.length; else for (const k of some) if (!remove(k, name === 'targets')) kept++;
     given.set(name, now.items);
-    if (kept) tell('Only an officer or admin can delete what someone else added. It comes back when you refresh.');
+    if (kept) tell('You don\u2019t have permission to delete what someone else added. It comes back when you refresh.');
   }
   // this member's own row in a list kept per member
   function addMine(coll, list) {
     const by = {}; for (const [i, d] of list) { const n = i.indexOf('|'); (by[i.slice(0, n)] = by[i.slice(0, n)] || {})[i.slice(n + 1)] = d; }
     for (const [srv, m] of Object.entries(by)) { const k = K(coll, srv + '|' + uid), q = queue.get(k); want(k, { data: MERGE[coll]({ srv, m: q && q.data ? q.data.m : {} }, { srv, m }) }); }
   }
-  function clearLists() { if (lead()) for (const c of ['tflv', 'tfbe']) for (const r of live(c)) want(K(r.coll, r.id), { del: 1 }); else tell('Only an officer or admin can delete the guild\u2019s saved rankings.'); }
+  function clearLists() { if (lead()) for (const c of ['tflv', 'tfbe']) for (const r of live(c)) want(K(r.coll, r.id), { del: 1 }); else tell('You don\u2019t have permission to delete the guild\u2019s saved rankings.'); }
   function remove(k, quiet) {
     const r = rows.get(k);
     if (!r) { queue.delete(k); keepQueue(); return true; }
@@ -312,11 +353,49 @@
   window.GUILD.setNames = async names => {
     const v = { ...copy(obj(priv.get('targets'))) }; v.servers = obj(v.servers);
     withNames(v, chosen = { ...names });
+    for (const n of NAMED) if (n in names && !names[n] && priv.get('myguild-' + n)) savePrivate('myguild-' + n, {}); // a removed account takes its typed guild along
     savePrivate('targets', v); tidy(); await flush();
   };
   // the member's own technology levels, one private record per server, and whether they were asked for them
   window.GUILD.tech = srv => { const v = priv.get('mytech-' + srv); return v && v.t ? copy(v) : null; };
   window.GUILD.setTech = async (srv, v) => { savePrivate('mytech-' + srv, v || {}); document.dispatchEvent(new Event('guild-tech')); await flush(); };
+  // the member's own guild on a server: {g: its tag or '', typed: set by hand, auto: the tag pasted pages last showed next to their name, at: when}.
+  // Only a tag typed by hand is saved, in one private record per server; it wins until it is taken away. '' typed means no guild.
+  window.GUILD.guild = srv => {
+    const me = bareName(window.GUILD.names()[srv]), v = priv.get('myguild-' + srv), x = me && tagIndex().get(srv + '|' + me); let auto = x ? x[0] : '', at = x ? x[1] : 0;
+    // the member's own bases and fleets are in no shared item, so look at the private copies too
+    const see = (coll, d) => { for (const [, n, t] of sightings(coll, d)) if (t > at && bareName(n) === me) { auto = tagName(n); at = t; } }, own = obj(obj(obj(priv.get('targets')).servers)[srv]);
+    if (me) {
+      for (const d of Object.values(obj(own.bi))) see('tfbase', { srv, d });
+      for (const F of Object.values(obj(own.fi))) for (const d of Object.values(obj(F))) see('tffleet', { srv, d });
+      for (const [k, d] of Object.entries(obj(priv.get('ownfleets')))) if (k.startsWith(srv + '-')) see('tfgal', { srv, d });
+    }
+    if (auto && window.AEN) auto = AEN.tag(auto); // a guild that was renamed since shows under its new tag
+    const typed = !!v && typeof v.g === 'string'; return { g: typed ? v.g : auto, typed, auto, at };
+  };
+  // g: the tag, '' for no guild, or null to follow the pasted pages again
+  window.GUILD.setGuild = async (srv, g) => { savePrivate('myguild-' + srv, g == null ? {} : { g }); await flush(); };
+  // who held a base when a page last showed it: {at: when, mine: it was this member}, or null when no page did
+  window.GUILD.baseOwner = (srv, loc) => {
+    const me = bareName(window.GUILD.names()[srv]), x = obj(obj(obj(priv.get('targets')).servers)[srv]); let o = null;
+    const see = (n, at) => { if (bareName(n) && +at && (!o || at > o.at)) o = { at: +at, mine: bareName(n) === me }; };
+    if (!me) return null;
+    for (const d of [obj(x.bi)[loc], obj((rows.get(K('tfbase', srv + '|' + loc)) || {}).data).d]) if (d) see(d.owner, d.at);
+    for (const { data: { srv: s, kind, d } } of live('tfgal')) if (s === srv && kind === 'b' && d) for (const r of d.l || []) if (r[0] === loc) see(r[2], d.at);
+    return o;
+  };
+  // the player who held a base when a page last showed it, without their guild tag, or '' when no page did
+  window.GUILD.ownerName = (srv, loc) => {
+    if (!ownersNow) {
+      ownersNow = new Map(); const see = (s, l, n, at) => { const k = s + '|' + l, o = ownersNow.get(k); if (bareName(n) && +at && (!o || at > o[1])) ownersNow.set(k, [n, +at]); };
+      const shared = (coll, d) => { if (!d || !d.d) return; if (coll === 'tfbase') see(d.srv, d.loc, d.d.owner, d.d.at); else if (coll === 'tfgal' && d.kind === 'b') for (const r of d.d.l || []) see(d.srv, r[0], r[2], d.d.at); };
+      for (const r of rows.values()) if (!r.deleted) shared(r.coll, r.data);
+      for (const [k, c] of queue) if (!c.private && !c.del) shared(unK(k)[0], c.data); // pasted a moment ago
+      for (const [s, x] of Object.entries(obj(obj(priv.get('targets')).servers))) for (const [l, d] of Object.entries(obj(obj(x).bi))) if (d) see(s, l, d.owner, d.at);
+    }
+    const o = ownersNow.get(srv + '|' + String(loc || '').trim().toUpperCase()); if (!o) return '';
+    return String(window.AEN ? AEN.canon(o[0]) : o[0]).replace(/\[[^\]]*\]/g, ' ').replace(/\s+/g, ' ').trim();
+  };
   // when anyone last pasted this server's player levels, counting pastes still waiting to be saved. 0 for never.
   window.GUILD.levelsAt = srv => {
     let at = 0; const see = d => { if (d && d.srv === srv) for (const r of Object.values(obj(d.m))) if (r[1] != null) at = Math.max(at, +r[4] || +r[2] || 0); };
@@ -332,6 +411,15 @@
   window.GUILD.drives = srv => { const x = obj(obj(obj(priv.get('events')).servers)[srv]); return { warp: x.warp || '', stellar: x.stellar || '' }; };
   window.GUILD.setDrives = (srv, d) => { const v = { ...copy(obj(priv.get('events'))) }; v.servers = obj(v.servers); v.servers[srv] = { ...obj(v.servers[srv]), ...d }; savePrivate('events', v); };
   window.GUILD.techAsked = set => { if (!set) return !!priv.get('techasked'); savePrivate('techasked', { at: Date.now() }); return flush(); };
+  // the member's attack history (js/history.js): one private record per battle, so two open devices never write over each other's
+  const HIT = 'hit-'; let hitsT = 0;
+  window.GUILD.hits = () => [...priv].filter(([k]) => k.startsWith(HIT));
+  window.GUILD.setHits = (set, del) => {
+    let any = false;
+    for (const [k, v] of set) if (!same(priv.get(k), v)) { savePrivate(k, v); any = true; }
+    for (const k of del) if (priv.delete(k)) { want('~' + K('doc', k), { private: 1, del: 1 }); any = true; }
+    if (any) { document.dispatchEvent(new Event('guild-hits')); clearTimeout(hitsT); hitsT = setTimeout(() => flush().catch(() => {}), 1500); }
+  };
   function savePrivate(path, value) { if (same(priv.get(path), value)) return; priv.set(path, copy(value)); want('~' + K('doc', path), { private: 1, data: priv.get(path) }); }
 
   // ---- lists of documents
@@ -343,7 +431,7 @@
         const had = new Set(live('days').filter(r => r.data.day === id).flatMap(r => r.data.ev.map(e => JSON.stringify(e)))), ev = (v.ev || []).filter(e => !had.has(JSON.stringify(e)));
         const k = K('days', id + '|' + uid), q = queue.get(k); if (ev.length) want(k, { data: { day: id, ev: union(q && q.data && q.data.ev, ev) } });
       },
-      del(id) { for (const r of live('days')) if (r.data.day === id && !remove(K('days', r.id))) tell('Only an officer or admin can delete what someone else added.'); },
+      del(id) { for (const r of live('days')) if (r.data.day === id && !remove(K('days', r.id))) tell('You don\u2019t have permission to delete what someone else added.'); },
     },
     techchecks: {
       all() {
@@ -352,9 +440,9 @@
         return Object.entries(m);
       },
       set(id, v) { for (const [rid, h] of Object.entries(obj(v.c))) this.one(id, v, rid, h); },
-      one(id, v, rid, h) { const k = K('techcheck', id + '|' + rid); if (h) want(k, { data: { doc: id, srv: v.srv, key: v.key, name: v.name, rid, h } }); else if (!remove(k)) tell('Only an officer or admin can delete what someone else added. It comes back when you refresh.'); },
+      one(id, v, rid, h) { const k = K('techcheck', id + '|' + rid); if (h) want(k, { data: { doc: id, srv: v.srv, key: v.key, name: v.name, rid, h } }); else if (!remove(k)) tell('You don\u2019t have permission to delete what someone else added. It comes back when you refresh.'); },
       update(id, v) { const o = live('techcheck').find(r => r.data.doc === id); if (!o) throw err('invalid_argument', 'no such document'); this.set(id, { srv: o.data.srv, key: o.data.key, name: v.name, c: v.c }); },
-      del(id) { let no = 0; for (const r of live('techcheck')) if (r.data.doc === id && !remove(K('techcheck', r.id))) no++; if (no) tell('Only an officer or admin can delete what someone else added. It comes back when you refresh.'); },
+      del(id) { let no = 0; for (const r of live('techcheck')) if (r.data.doc === id && !remove(K('techcheck', r.id))) no++; if (no) tell('You don\u2019t have permission to delete what someone else added. It comes back when you refresh.'); },
     },
     tfgals: {
       all() { const m = {}; for (const { data: { srv, gal, kind, d } } of live('tfgal')) { const x = m[srv + '-' + gal] = m[srv + '-' + gal] || { v: 1, srv, gal, G: {} }, o = obj(priv.get('ownfleets'))[srv + '-' + gal]; x.G[kind] = kind === 'f' && o && o.at === d.at ? { ...d, l: [...d.l, ...o.l] } : d; } return Object.entries(m); },
@@ -370,7 +458,7 @@
   const plain = (coll, keep = () => true) => ({
     all: () => live(coll).filter(r => keep(r.data)).map(r => [r.id, r.data]),
     set(id, v) { want(K(coll, id), { data: v }); },
-    del(id) { if (!remove(K(coll, id))) tell('Only an officer or admin can delete what someone else added. It comes back when you refresh.'); },
+    del(id) { if (!remove(K(coll, id))) tell('You don\u2019t have permission to delete what someone else added. It comes back when you refresh.'); },
   });
   LISTS.battlereports = plain('battlereports');
   LISTS.landings = plain('landings', d => d.t > Date.now() - 3 * 864e5);
@@ -378,7 +466,7 @@
   // galaxies removed on the page show up as missing from the target finder's own list
   function galaxies(v) {
     const was = given.get('gals') || new Set(), now = new Set(); for (const [srv, x] of Object.entries(obj(v.servers))) for (const g of x.galKeys || []) now.add(srv + '-' + g);
-    for (const g of was) if (!now.has(g)) for (const s of ['b', 'f']) if (!remove(K('tfgal', g + '-' + s))) tell('Only an officer or admin can delete what someone else added. It comes back when you refresh.');
+    for (const g of was) if (!now.has(g)) for (const s of ['b', 'f']) if (!remove(K('tfgal', g + '-' + s))) tell('You don\u2019t have permission to delete what someone else added. It comes back when you refresh.');
     given.set('gals', now);
   }
 
@@ -431,7 +519,7 @@
       let q = sb.from('records').select(COLS).order('updated_at').order('coll').order('id').limit(PAGE); if (from) q = q.gte('updated_at', from);
       const got = ok(await q), add = got.filter(r => { const o = rows.get(K(r.coll, r.id)); return !o || Date.parse(o.updated_at) < Date.parse(r.updated_at) || (o.updated_at !== r.updated_at && o.updated_at < r.updated_at); });
       for (const r of add) rows.set(K(r.coll, r.id), r);
-      if (add.length) { tagsNow = null; if (add.some(r => r.coll === 'nameflag')) document.dispatchEvent(new Event('guild-flags')); }
+      if (add.length) { tagsNow = ownersNow = null; document.dispatchEvent(new Event('guild-tags')); if (add.some(r => r.coll === 'nameflag')) document.dispatchEvent(new Event('guild-flags')); }
       cachePut(add); news.push(...add);
       const last = got.length && got[got.length - 1].updated_at;
       if (got.length < PAGE || last === from) return news;
@@ -474,7 +562,7 @@
   const count = () => ({ players: live('tech').length, reports: live('battlereports').length, checks: live('techcheck').length, battles: LISTS.days.all().reduce((n, x) => n + x[1].ev.length, 0), galaxies: new Set(live('tfgal').map(r => r.data.srv + r.data.gal)).size, bases: live('tfbase').length, levels: Object.values(perServer('tflv')).reduce((n, m) => n + Object.keys(m).length, 0) });
   window.GUILD.add = async file => {
     if (!file || file.format !== 'guild-ae-import-1' || !file.docs) throw err('format', 'That isn\u2019t the saved data file.');
-    if (!lead()) throw err('role', 'Only an officer or admin can add saved data.');
+    if (!lead() || !can('names')) throw err('role', 'You don\u2019t have permission to add saved data.');
     const docs = copy(file.docs), again = !!priv.get('imported'), addShared = (k, data) => { if (!rows.has(k) || (!rows.get(k).deleted && MERGE[unK(k)[0]])) want(k, { data }); };
     // private documents first, so your own bases and fleets are known before anything is shared
     const shared = []; adding = true; try {
@@ -500,7 +588,7 @@
       else if (['battlereports', 'landings', 'warps', 'killed'].includes(c)) addShared(K(c, i), v);
     }
     tidy();
-    } finally { adding = false; tagsNow = null; }
+    } finally { adding = false; tagsNow = ownersNow = null; }
     await flush();
     savePrivate('imported', { at: Date.now() }); await flush();
     return count();
@@ -534,12 +622,13 @@
     if (!session) return { go: 'login' };
     uid = session.user.id; queueKey = 'guild-queue-' + uid;
     members = ok(await sb.from('members').select('*')); me = members.find(m => m.user_id === uid);
-    if (!me || !['member', 'officer', 'admin', 'owner'].includes(me.role)) { await wipe(); return { go: 'login' }; }
+    if (!me || !inside(me)) { await wipe(); return { go: 'login' }; }
     if (localStorage.getItem('guild-user') !== uid) { await wipe(); localStorage.setItem('guild-user', uid); }
-    await readGroups();
+    await Promise.all([readGroups(), readCats()]);
     if (!mineSrv.length) { await wipe(); return { go: 'group', me }; }
     // someone taken out of a group, or put in one, starts with a clean copy: old rows would stay, and new ones would be missed
-    const key = mineSrv.join();
+    // and so does someone whose category no longer opens the guild's data
+    const key = can('tools') ? mineSrv.join() : 'none';
     if (localStorage.getItem('guild-servers') !== key) { const had = localStorage.getItem('guild-servers'); if (had !== null) { await wipe(); localStorage.setItem('guild-user', uid); } localStorage.setItem('guild-servers', key); }
     idb = await openCache();
     for (const r of await cacheAll()) if (open(r.coll, r.id, r.data)) rows.set(K(r.coll, r.id), r);
@@ -561,7 +650,7 @@
     setInterval(poll, POLL); setInterval(saveChoices, 5000);
     document.addEventListener('visibilitychange', () => { if (document.hidden) saveChoices(); else poll(); });
     addEventListener('online', () => flush().catch(() => {}));
-    return { me, waiting: window.GUILD.gives(me.role).length ? members.filter(m => m.role === 'pending').length : 0, lead: lead() };
+    return { me, waiting: can('approve') ? members.filter(m => m.role === 'pending').length : 0, add: lead() && can('names') };
   };
   // ---- groups: each opens one or more servers. The owner sees every server; everyone else sees the servers of their groups.
   let groups = [];
@@ -577,8 +666,10 @@
   window.GUILD.saveGroup = async (id, name, servers) => { ok(await sb.rpc('save_group', { gid: id, new_name: name, new_servers: servers })); };
   window.GUILD.dropGroup = async id => { ok(await sb.rpc('drop_group', { gid: id })); };
   window.GUILD.setGroup = async (id, who, inside) => { ok(await sb.rpc('set_group', { gid: id, target: who, inside })); };
-  // the Admin page: the member list as it is now, and changing someone's role
-  window.GUILD.members = async () => { members = ok(await sb.from('members').select('*')); me = members.find(m => m.user_id === uid) || me; return { all: members, me }; };
+  window.GUILD.saveCat = async (id, name, perms) => { ok(await sb.rpc('save_category', { cid: id, new_name: name, new_perms: perms })); };
+  window.GUILD.dropCat = async id => { ok(await sb.rpc('drop_category', { cid: id })); };
+  // the Admin page: the member list as it is now, and changing someone's category (role is a category's id, or 'removed')
+  window.GUILD.members = async () => { await readCats(); members = ok(await sb.from('members').select('*')); me = members.find(m => m.user_id === uid) || me; return { all: members, me }; };
   window.GUILD.setRole = async (id, role) => { ok(await sb.rpc('set_role', { target: id, new_role: role })); };
   // gives a temporary password, for someone who forgot theirs
   window.GUILD.resetPassword = async id => ok(await sb.rpc('reset_password', { target: id }));
