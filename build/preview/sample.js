@@ -7,15 +7,15 @@
   const now = Date.now(), day = n => new Date(now - n * 864e5).toISOString().slice(0, 10), since = new Date(now).toISOString();
   let kept = {}; try { kept = JSON.parse(sessionStorage.getItem('pvw') || '{}'); sessionStorage.removeItem('pvw'); } catch (e) { /* starts over */ }
   const person = (user_id, name, role, signin = 'discord', category = null) => ({ user_id, name, role, signin, category, created_at: since });
-  const PERMS = ['tools', 'invasion', 'members', 'names', 'delete', 'approve', 'assign', 'reset', 'groups'];
+  const PERMS = ['tools', 'invasion', 'sleep', 'members', 'names', 'delete', 'approve', 'assign', 'reset', 'groups'];
   // look at the page as any of these people. Group changes and what each person saved live through the switch.
   const ME = kept.me || 'me';
-  const T = { members: kept.members || [person('me', 'Preview tester', 'owner'), person('p1', 'Sample captain', 'officer'), person('p2', 'Sample helper', 'admin'), person('p3', 'Sample pilot', 'member'), person('p4', 'sample-trader', 'member', 'username'), person('p6', 'Sample recruit', 'member'), person('p7', 'Sample ally', 'member', 'discord', 'c1'), person('new', 'sample-kite', 'pending', 'username'), person('p5', 'Sample leaver', 'removed')], records: [], private_records: kept.mine || [],
-    categories: kept.cats || [{ id: 'officer', name: 'Officer', perms: PERMS.slice(0, 6) }, { id: 'admin', name: 'Admin', perms: PERMS.slice(0, 5) }, { id: 'member', name: 'Member', perms: PERMS.slice(0, 2) }, { id: 'c1', name: 'Invasion only', perms: ['invasion'] }],
+  const T = { members: kept.members || [person('me', 'Preview tester', 'owner'), person('p1', 'Sample captain', 'officer'), person('p2', 'Sample helper', 'admin'), person('p3', 'Sample pilot', 'member'), person('p4', 'sample-trader', 'member', 'username'), person('p6', 'Sample recruit', 'member'), person('p7', 'Sample ally', 'member', 'discord', 'c1'), person('p8', 'Sample scout', 'member', 'discord', 'c2'), person('new', 'sample-kite', 'pending', 'username'), person('p5', 'Sample leaver', 'removed')], records: [], private_records: kept.mine || [],
+    categories: kept.cats || [{ id: 'officer', name: 'Officer', perms: ['tools', 'invasion', 'members', 'names', 'delete', 'approve'] }, { id: 'admin', name: 'Admin', perms: ['tools', 'invasion', 'members', 'names', 'delete'] }, { id: 'member', name: 'Member', perms: PERMS.slice(0, 2) }, { id: 'c1', name: 'Invasion only', perms: ['invasion'] }, { id: 'c2', name: 'Trusted', perms: ['tools', 'invasion', 'sleep'] }],
     groups: kept.groups || [{ id: 'g1', name: 'Cosmos guild', servers: ['Cosmos'] }, { id: 'g2', name: 'Altair guild', servers: ['Altair'] }],
-    group_members: kept.inside || [['g1', 'p1'], ['g2', 'p1'], ['g1', 'p2'], ['g1', 'p3'], ['g2', 'p4'], ['g1', 'p7']].map(([group_id, user_id]) => ({ group_id, user_id })) };
+    group_members: kept.inside || [['g1', 'p1'], ['g2', 'p1'], ['g1', 'p2'], ['g1', 'p3'], ['g2', 'p4'], ['g1', 'p7'], ['g1', 'p8']].map(([group_id, user_id]) => ({ group_id, user_id })) };
   // everyone already gave their player names, so the preview opens on the tools
-  if (!kept.mine) for (const [user_id, c, a] of [['me', 'Sample Lyra', 'Sample Altan'], ['p1', 'Sample Rigel', 'Sample Birch'], ['p2', 'Sample Nova', ''], ['p3', 'Sample Kite', ''], ['p4', '', 'Sample Altan'], ['p6', 'Recruit C', '']]) {
+  if (!kept.mine) for (const [user_id, c, a] of [['me', 'Sample Lyra', 'Sample Altan'], ['p1', 'Sample Rigel', 'Sample Birch'], ['p2', 'Sample Nova', ''], ['p3', 'Sample Kite', ''], ['p4', '', 'Sample Altan'], ['p6', 'Recruit C', ''], ['p8', 'Sample Owl', '']]) {
     const names = { ...(c ? { Cosmos: { me: c, bi: { 'C01:20:30:10': { owner: c, at: now, fl: [] } } } } : {}), ...(a ? { Altair: { me: a } } : {}) };
     T.private_records.push({ user_id, coll: 'doc', id: 'targets', data: { servers: names } }, { user_id, coll: 'doc', id: 'techasked', data: {} });
   }
@@ -55,6 +55,9 @@
   [['Sample Fern', 'OLD', 'NEW'], ['Sample Gale', 'OLD', 'NEW'], ['Sample Heath', 'OLD', 'NEW'], ['Sample Iris', 'TEST', 'DEMO']].forEach(([n, from, to], i) => {
     const name = '[' + to + '] ' + n; lv[bare(name)] = [name, 24 + i, now - 36e5, 700 + 50 * i, now - 36e5]; add('nameflag', 'Cosmos|' + bare(name), { srv: 'Cosmos', name, from, to, at: now - 36e5 });
   });
+  // a month of battles from the combat ticker, each player active at their own hours, which the sleep guesses come from
+  { const days = {}; names.forEach((name, i) => { for (let d = 1; d <= 28; d++) for (let h = 0; h < 17; h += 2 + (d + i) % 3) { const t = Math.floor(now / 864e5 - d) * 864e5 + ((h + 13 + i * 3) % 24) * 36e5 + (d * 7 + h * 11) % 60 * 6e4, k = new Date(t).toISOString().slice(0, 10); (days[k] = days[k] || []).push([t, name, 100 + i, 40 + d * 3 + h, 2]); } });
+    for (const [k, ev] of Object.entries(days)) add('days', k + '|other', { day: k, ev }); }
   add('tflv', 'Cosmos|other', { srv: 'Cosmos', m: lv });
   add('tfgal', 'Cosmos-C01-b', { srv: 'Cosmos', gal: 'C01', kind: 'b', d: { at: now - 36e5, l: bases } }); add('tfgal', 'Cosmos-C01-f', { srv: 'Cosmos', gal: 'C01', kind: 'f', d: { at: now - 36e5, l: fleets } });
   // jump gates, some with their guild picked, and a wormhole
@@ -76,7 +79,7 @@
     plan('way', 'Orion outpost', 'C01:21:40:20', { tick: now + 3 * H }, ['C01:20:30:10', 'CR', 'main', '5:00:00']), plan('new', 'Vega moon', 'C01:32:54:21', {}), plan('off', 'Backup hit on Rigel', 'C01:50:40:21', { active: false, tick: now + 9 * H }, ['C01:25:14:11', 'BS']), plan('old', 'First strike', 'C01:41:47:21', { tick: now - 20 * H }, ['C01:25:14:11', 'CR'])];
   // what already passed is dismissed, so Execute starts without a count. A dismissal needs the moment it was for, give or take five minutes.
   const mark = t => Math.ceil((t - 18e5) / H) * H + 18e5, landed = mark(now - 20 * H) - 3e5, dis = [['l|old|old0', landed - 6325e3], ['a|old', landed], ['l|way|way0', mark(now + 3 * H) - 3e5 - 5 * H]].map(([k, end]) => ({ k, end, at: now }));
-  if (!kept.mine) T.private_records.push({ user_id: ME, coll: 'doc', id: 'events', data: { servers: { Cosmos: { flt: { raw: 'Server: Cosmos\nFleet\tLocation\tDestination\tArrival\tSize\n' + own.join('\n') + '\n', at: now }, comp, deb, dis, warp: '12', stellar: '14', plans, places, bonus } }, cur: 'Cosmos', savedAt: now }, updated_at: since });
+  if (!kept.mine) for (const user_id of ['me', 'p3']) T.private_records.push({ user_id, coll: 'doc', id: 'events', data: { servers: { Cosmos: { flt: { raw: 'Server: Cosmos\nFleet\tLocation\tDestination\tArrival\tSize\n' + own.join('\n') + '\n', at: now }, comp, deb, dis, warp: '12', stellar: '14', plans, places, bonus } }, cur: 'Cosmos', savedAt: now }, updated_at: since });
   if (!kept.mine) T.private_records.push({ user_id: ME, coll: 'doc', id: 'browser', data: { 'ae-pp-size': JSON.stringify({ 'Cosmos|hit': 61000, 'Cosmos|ninja': 9000 }) } });
   // battles for the attack history: a few still in the Invasion report, older ones kept after it was started over
   const fight = (i, d, me, name, guild, location, base, loot, pillage, debris, lost) => ({ id: 'h' + i, file: 'Pasted page', location, base, time: day(d) + ' 14:2' + i % 10 + ':00', notes: '', loot, pillage, debris, players: [{ id: 'ha' + i, name: me, guild: '', side: 'attacker', lost, units: [{ name: 'Cruiser', start: 80 + i, end: 80 + i - Math.round(lost / 200) }] }, { id: 'hd' + i, name, guild, side: 'defender', lost: loot * 2, units: [{ name: 'Fighters', start: 900 + i, end: 0 }] }] });
@@ -92,16 +95,17 @@
     eq(k, v) { this.f.push(x => x[k] === v); return this; } gte(k, v) { this.f.push(x => x[k] >= v); return this; }
     upsert(v, o) { this.op = 'add'; this.v = [].concat(v); this.keep = o.ignoreDuplicates; this.keys = o.onConflict.split(','); return this; } update(v) { this.op = 'edit'; this.v = v; return this; } delete() { this.op = 'drop'; return this; }
     run() {
-      const mine = sees(ME), rows = T[this.t], hit = rows.filter(x => this.t === 'records' ? can('tools') && (!x.data.srv || mine.includes(x.data.srv)) : this.t === 'private_records' ? x.user_id === ME : true).filter(x => this.f.every(f => f(x)));
+      const mine = sees(ME), rows = T[this.t], hit = rows.filter(x => this.t === 'records' ? can('tools') && (x.coll !== 'days' || can('sleep')) && (!x.data.srv || mine.includes(x.data.srv)) : this.t === 'private_records' ? x.user_id === ME : true).filter(x => this.f.every(f => f(x)));
       if (this.op === 'drop') { T[this.t] = rows.filter(x => !hit.includes(x)); return []; }
       if (this.op === 'edit') { for (const x of hit) Object.assign(x, copy(this.v), { updated_by: ME, updated_at: stamp() }); return hit; }
       if (this.op === 'add') return this.v.flatMap(v => { const o = rows.find(x => this.keys.every(k => x[k] === v[k])); if (o) { if (this.keep) return []; Object.assign(o, copy(v), { updated_at: stamp() }); return [o]; } const n = { deleted: false, added_by: ME, updated_by: ME, ...copy(v), updated_at: stamp() }; rows.push(n); return [n]; });
       const l = hit.sort((a, b) => a.updated_at < b.updated_at ? -1 : 1); return this.r ? l.slice(this.r[0], this.r[1] + 1) : this.n ? l.slice(0, this.n) : l;
     }
-    then(a, b) { return new Promise(r => setTimeout(r, 40)).then(() => ({ data: copy(this.run()), error: null, status: 200 })).then(a, b); }
+    then(a, b) { return new Promise(r => setTimeout(r, 40)).then(() => ({ data: copy(this.run()).map(x => this.t === 'categories' ? { ...x, perms: x.perms.filter(p => p !== 'sleep') } : x), error: null, status: 200 })).then(a, b); }
   }
   window.supabase = { createClient: () => ({ auth: { getSession: async () => ({ data: { session: { user: { id: ME } } } }) }, from: t => new Q(t), rpc: async (f, a) => {
       await new Promise(r => setTimeout(r, 40)); const no = { data: null, error: null, status: 204 };
+      if (f === 'sleep_categories') return { data: T.categories.filter(c => c.perms.includes('sleep') && (role === 'owner' || cat(self) === c)).map(c => c.id), error: null, status: 200 };
       if (f === 'reset_password') return { data: 'sample-4f9c21', error: null };
       if (f === 'set_role') { const m = T.members.find(m => m.user_id === a.target), own = ['removed', 'member', 'admin', 'officer'].includes(a.new_role); m.role = own ? a.new_role : 'member'; m.category = own ? null : a.new_role; }
       if (f === 'save_category' && T.categories.some(c => c.id !== a.cid && c.name.toLowerCase() === a.new_name.toLowerCase())) return { data: null, status: 400, error: { message: 'That name is already used' } };
