@@ -432,7 +432,7 @@
     want(K('blob', srv + '|' + d.loc + '|' + d.at), { data: d }); if (!o.more) flush().catch(() => {});
     return { saved: d, before };
   };
-  window.GUILD.blobSave = () => flush().catch(() => {});
+  window.GUILD.blobSave = async () => { try { await flush(); } catch (e) {} };
   window.GUILD.mineBase = (loc, b) => mine().base(loc, b);
   window.GUILD.galBase = (srv, loc) => { const r = rows.get(K('tfgal', srv + '-' + loc.slice(0, 3) + '-b')); return r && !r.deleted && r.data.d.l.find(x => x[0] === loc); };
   window.GUILD.dropBlob = id => { if (!remove(K('blob', id))) tell('Only an officer or admin can delete what someone else added.'); flush().catch(() => {}); };

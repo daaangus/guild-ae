@@ -81,7 +81,7 @@
     }
     if (!n) return { said: 'There are no fleets on the move on that page, so nothing was saved.' };
     for (const [g, l] of Object.entries(by)) { srv = G.serverOf(g); if (G.servers.includes(srv)) own += G.addMoving(srv, g, l, now); }
-    G.blobSave(); setTimeout(draw, 0);
+    G.blobSave().then(draw);
     return { srv, said: 'Saved ' + many(n - own, 'moving fleet') + ' in ' + Object.keys(by).join(', ') + '.' + (own ? ' Left out ' + (own === 1 ? 'one of your own' : own + ' of your own') + ', which stay private.' : '') + (G.canTab('blob') ? ' Blobwatch counts them as arriving.' : '') };
   };
 

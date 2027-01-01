@@ -12,7 +12,7 @@ for(const w of [1280,390]){const p=await br.newPage({viewport:{width:w,height:90
   for(const one of [false,true]){const r=await p.evaluate(t=>GUILD.blobRead(t,1e6),page('C01:10:11:12','[AA] One',[['Fleet','[AA] One','','1,200 (3)'],['Fleet 2','[AA] Two','1:00:10','500'],['Third','Three','4,000']],{one}));
     assert.deepEqual([r.loc,r.name,r.owner,r.f,r.in],['C01:10:11:12','Made-up base','[AA] One',[['Fleet','[AA] One',1200],['Third','Three',4000]],[['Fleet 2','[AA] Two',500,1e6+3610e3]]])}
   await go();await card('C01:44:32:20').waitFor();
-  let t=await card('C01:44:32:20').innerText();assert(/1,955,000/.test(t),t);assert(/\+635,000 \(\+48%\)/.test(t),t);assert(/\+475,000/.test(t));
+  let t=await card('C01:44:32:20').innerText();assert(/1,955,000/.test(t),t);assert(/\+635,000 \(\+48%\)/.test(t),t);assert(/475,000/.test(t)&&/2,430,000/.test(t),t);
   assert(/−775,000/.test(await card('C02:62:15:10').innerText()));assert(!await card('C01:71:50:30').isVisible());
   await p.screenshot({path:`/tmp/shots/blob-${w}.png`,fullPage:true});
   // the filters: the biggest first, and a guild hides only the places it isn't at, never the other guilds' fleets where it is
@@ -21,7 +21,7 @@ for(const w of [1280,390]){const p=await br.newPage({viewport:{width:w,height:90
   const where=await p.evaluate(()=>Object.fromEntries(Object.entries(GUILD.blobs('Cosmos')).map(([k,l])=>[k,[...l[0].f,...l[0].in].map(f=>(f[1].match(/\[[^\]]+\]/)||['none'])[0])])));
   assert.deepEqual(guilds.slice(1).sort(),[...new Set(Object.values(where).flat())].sort());
   for(const g of guilds.slice(1)){await p.selectOption('#bl-guild',g);assert.deepEqual(await locs(),[S,O].filter(l=>where[l].includes(g)),g);if(where[S].includes(g))assert.equal(await card(S).innerText(),full)}
-  await p.selectOption('#bl-guild','');await p.fill('#bl-min','1.5m');assert.deepEqual(await locs(),[S]);assert(/Showing 1 of 2 blobs/.test(await p.innerText('#bl-count')));await p.fill('#bl-min','1,955,000');assert.deepEqual(await locs(),[S]);await p.fill('#bl-min','1955001');assert(/match these filters/.test(await p.innerText('#bl-list')));
+  await p.selectOption('#bl-guild','');await p.fill('#bl-min','1.5m');assert.deepEqual(await locs(),[S]);assert(/Showing 1 of 2 blobs/.test(await p.innerText('#bl-count')));await p.fill('#bl-min','2,430,000');assert.deepEqual(await locs(),[S]);await p.fill('#bl-min','2430001');assert(/match these filters/.test(await p.innerText('#bl-list')));
   await p.fill('#bl-min','lots');assert.deepEqual(await locs(),[S,O]);assert(/as a number/.test(await p.innerText('#bl-count')));await p.fill('#bl-min','300k');await p.selectOption('#bl-gal','C02');assert.deepEqual(await locs(),[O]);await p.selectOption('#bl-gal','C01');await p.screenshot({path:`/tmp/shots/blob-filter-${w}.png`});assert.equal(await p.locator('#tab-blob header p').count(),0);{const z=await p.locator('#bl-filter :is(input,select,button)').evaluateAll(l=>l.map(e=>{const r=e.getBoundingClientRect();return Math.round(r.width)+'x'+Math.round(r.height)}));assert.equal(z.length,4);assert.equal(new Set(z).size,1,z.join(' '))}assert.deepEqual(await locs(),[S]);
   await p.click('#bl-clear');assert.equal(await p.inputValue('#bl-min')+await p.inputValue('#bl-gal'),'');assert(!await p.isVisible('#bl-clear'));
   await p.click('[data-more="C01:44:32:20"]');t=await card('C01:44:32:20').innerText();assert(/Gone, −390,000/.test(t),t);assert(/New, \+740,000/.test(t),t);
