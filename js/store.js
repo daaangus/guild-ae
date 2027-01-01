@@ -33,28 +33,32 @@
   const given = new Map();     // per document: the items as the page last had them
   let queue = new Map(), flushing = null, lastPriv = '', ready = false;
   // ---- categories: what each person can do. The owner can do everything. The database checks the same rules (db/setup.sql, part 7).
-  const PERMS = ['tools', 'invasion', 'members', 'names', 'delete', 'approve', 'assign', 'reset', 'groups'], PLAIN = ['tools', 'invasion'], within = (a, b) => a.every(x => b.includes(x));
+  const PERMS = ['tools', 'invasion', 'sleep', 'members', 'names', 'delete', 'approve', 'assign', 'reset', 'groups'], PLAIN = ['tools', 'invasion'], within = (a, b) => a.every(x => b.includes(x));
   let cats = [];
   const catOf = m => cats.find(c => c.id === (m.category || m.role)), inside = m => ['member', 'admin', 'officer', 'owner'].includes(m.role);
   const permsOf = m => !m || !inside(m) ? [] : m.role === 'owner' ? PERMS : (catOf(m) || { perms: [] }).perms;
   const can = p => permsOf(me).includes(p);
   async function readCats() {
     const first = ['officer', 'admin', 'member'], at = c => (first.indexOf(c.id) + 1) || 9;
-    cats = ok(await sb.from('categories').select('id,name,perms').order('name')).sort((a, b) => at(a) - at(b) || a.name.localeCompare(b.name));
+    // who sees when players sleep isn't in the list itself: the owner gets every category that allows it, anyone else at most their own
+    const [c, s] = await Promise.all([sb.from('categories').select('id,name,perms').order('name'), sb.rpc('sleep_categories')]), more = ok(s) || [];
+    cats = ok(c).map(x => more.includes(x.id) ? { ...x, perms: [...x.perms, 'sleep'] } : x).sort((a, b) => at(a) - at(b) || a.name.localeCompare(b.name));
   }
   window.GUILD.can = can; window.GUILD.permsOf = permsOf; window.GUILD.cats = () => cats;
   window.GUILD.title = m => m.role === 'owner' ? 'Owner' : m.role === 'pending' ? 'Waiting' : m.role === 'removed' ? 'Removed' : (catOf(m) || { name: 'Member' }).name;
-  // only what allows less than your own category can be given, taken away or acted on; without 'assign' it also can't hold an admin permission
-  const outranks = p => me.role === 'owner' || (within(p, permsOf(me)) && !within(permsOf(me), p) && (can('assign') || within(p, PLAIN)));
+  // only the owner can give or take away 'sleep'. Otherwise only what allows less than your own category can be given, taken away or acted on; without 'assign' it also can't hold an admin permission
+  const outranks = p => me.role === 'owner' || (!p.includes('sleep') && within(p, permsOf(me)) && !within(permsOf(me), p) && (can('assign') || within(p, PLAIN)));
   window.GUILD.outranks = outranks;
   window.GUILD.canReset = m => ['username', 'email'].includes(m.signin) && !['owner', 'removed'].includes(m.role) && m.user_id !== uid && can('reset')
     && (me.role === 'owner' || (within(permsOf(m), permsOf(me)) && !within(permsOf(me), permsOf(m)) && within(seen(m), mineSrv)));
   // which pages someone can open; every page that isn't here needs 'tools'
-  const NEEDS = { inv: 'invasion', members: 'members', names: 'names', groups: 'groups' };
+  const NEEDS = { tz: 'sleep', inv: 'invasion', members: 'members', names: 'names', groups: 'groups' };
   const canTab = t => t === 'me' || (t === 'cats' ? me.role === 'owner' : can(NEEDS[t] || 'tools'));
   window.GUILD.canTab = canTab;
   window.GUILD.firstTab = () => ['home', 'inv', 'members', 'me'].find(canTab);
   window.GUILD.adminTab = () => ['members', 'names'].find(canTab);
+  // the combat ticker holds when players were active, which is what the sleep guesses come from
+  const shut = k => k.startsWith('days\n') && !can('sleep');
   // who can delete what others added
   const lead = () => can('delete');
   const live = coll => [...rows.values()].filter(r => r.coll === coll && !r.deleted);
@@ -187,6 +191,7 @@
   const storeQueue = () => { clearTimeout(keepT); try { if (queue.size) localStorage.setItem(queueKey, JSON.stringify([...queue])); else localStorage.removeItem(queueKey); } catch (e) { /* storage full: the change still waits in memory */ } };
   function want(k, change) {
     ownersNow = null;
+    if (!change.private && shut(k)) return;
     if (!can(change.private ? 'invasion' : 'tools') && (!change.private || k === '~doc\ninvasion')) return; // the database would refuse it
     if (!change.private && !change.del) { const [coll, id] = unK(k); if (!open(coll, id, change.data)) { tell(closed); return; } }
     const tags = change.private || change.del || adding ? [] : sight(unK(k)[0], change.data);
@@ -227,6 +232,8 @@
       if (x && at <= x[1]) continue;
       m.set(id, [t, at, n]);
       if (!x || x[0].toLowerCase() === t.toLowerCase()) continue;
+      // someone without the 'sleep' permission knows fewer names, so a change that was already noticed isn't a new one
+      { const f = rows.get(K('nameflag', id)); if (f && !f.deleted && f.data.to.toLowerCase() === t.toLowerCase() && f.data.at >= x[1]) continue; }
       // a tag that goes back to what it was before anyone looked leaves nothing to check
       const k = K('nameflag', id), q = queue.get(k), r = rows.get(k), was = out.get(id) || (q && q.data) || (r && !r.deleted && r.data), back = was && !was.no && was.from.toLowerCase() === t.toLowerCase();
       out.set(id, { srv, name: n, from: back ? t : x[0], to: t, at });
@@ -540,6 +547,7 @@
   });
   const cacheAll = () => new Promise(res => { if (!idb) return res([]); let q; try { q = idb.transaction('rows').objectStore('rows').getAll(); } catch (e) { return res([]); } q.onsuccess = () => res(q.result); q.onerror = () => res([]); });
   function cachePut(l) { if (!idb || !l.length) return; try { const s = idb.transaction('rows', 'readwrite').objectStore('rows'); for (const r of l) s.put(r, K(r.coll, r.id)); } catch (e) { /* the cache is only a shortcut */ } }
+  function cacheDrop(l) { if (!idb || !l.length) return; try { const s = idb.transaction('rows', 'readwrite').objectStore('rows'); for (const k of l) s.delete(k); } catch (e) { /* they are skipped anyway */ } }
   async function pull() {
     // a minute of overlap catches saves that were still finishing last time
     let from = ''; for (const r of rows.values()) if (r.updated_at > from) from = r.updated_at;
@@ -661,11 +669,16 @@
     const key = can('tools') ? mineSrv.join() : 'none';
     if (localStorage.getItem('guild-servers') !== key) { const had = localStorage.getItem('guild-servers'); if (had !== null) { await wipe(); localStorage.setItem('guild-user', uid); } localStorage.setItem('guild-servers', key); }
     idb = await openCache();
-    for (const r of await cacheAll()) if (open(r.coll, r.id, r.data)) rows.set(K(r.coll, r.id), r);
+    // someone who gets the 'sleep' permission reads everything again once, because those items are older than the newest one here; someone who loses it loses this copy too
+    const more = can('sleep'), fresh = more && localStorage.getItem('guild-more') !== '1', gone = [];
+    if (!more) localStorage.removeItem('guild-more');
+    for (const r of await cacheAll()) { const k = K(r.coll, r.id); if (shut(k)) gone.push(k); else if (!fresh && open(r.coll, r.id, r.data)) rows.set(k, r); }
+    cacheDrop(gone);
     const privately = async () => { for (let n = 0; ; n += PAGE) { const l = ok(await sb.from('private_records').select('coll,id,data').order('coll').order('id').range(n, n + PAGE - 1)); for (const r of l) priv.set(r.id, r.data); if (l.length < PAGE) return; } };
-    await Promise.all([pull(), privately()]);
+    await Promise.all([pull(), privately()]); if (more) localStorage.setItem('guild-more', '1');
     // changes that never reached the database last time
     try { queue = new Map(JSON.parse(localStorage.getItem(queueKey) || '[]')); } catch (e) { queue = new Map(); }
+    for (const k of [...queue.keys()]) if (shut(k)) queue.delete(k);
     for (const [k, c] of queue) if (c.private && !c.del) priv.set(unK(k)[1], c.data);
     tidy();
     if (queue.size) await flush().catch(() => {});
