@@ -10,7 +10,7 @@
   // which category a line on Events belongs to
   const catOf = e => e.launch ? 'launch' : e.type === 'atk' ? 'land' : e.type === 'fleet' ? (String(e.id).startsWith('d|') ? 'own' : 'land') : ['res', 'prod', 'con'].includes(e.type) ? e.type : 'own';
 
-  // ---- the wording: one sentence, as in "Laser 12 finishes at Home at 3:45". brief gives [what happens, where], and sw.js adds the time.
+  // ---- the wording: one sentence, as in "Laser 12 finishes at Home in 5 min". brief gives [what happens, where], and sw.js adds the time left.
   // A base of the member's own goes by its name, any other place by its galaxy and region, as in C41:44.
   const where = (e, loc) => ((e.bases || []).find(b => b.loc === loc) || {}).name || loc.split(':').slice(0, 2).join(':');
   const verb = (who, many, one) => who + ' ' + (/[^s\W\d]s( \d+)?$/.test(who) && !/(ic|u)s( \d+)?$/.test(who) ? many : one);

@@ -67,7 +67,7 @@ for(const w of [1280,390]){
     const notes=()=>p.evaluate(async()=>(await (await navigator.serviceWorker.getRegistration()).getNotifications()).map(n=>[n.title,n.body,n.tag]));
     const sw=c.serviceWorkers()[0]||await c.waitForEvent('serviceworker');await sw.evaluate(()=>{self.shown=[];self.registration.showNotification=async(t,o)=>{self.shown.push([t,o.body,o.tag])}});
     const at=Date.now()+60000;for(const d of [JSON.stringify({id:'f|C10:23:33:10|5',title:'Early lands',body:'at C10:23',at,zone:'Asia/Tokyo'}),JSON.stringify({id:'test',title:'Test alert',body:'Alerts work on this device.',at:Date.now()}),'not json'])await k.send('ServiceWorker.deliverPushMessage',{origin:'http://localhost:8123',registrationId:reg,data:d});
-    await until(async()=>(await sw.evaluate(()=>self.shown)).length===3);const n=await sw.evaluate(()=>self.shown);assert.equal(n[0][0],'Early lands at C10:23 at '+new Date(at).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Tokyo'}).replace(/\s?[AP]M/,''));assert.equal(n[0][1],'');assert.equal(n[1][0],'Test alert: it works');assert.equal(n[2][0],'A timer is up');assert.equal(n[0][2],'f|C10:23:33:10');
+    await until(async()=>(await sw.evaluate(()=>self.shown)).length===3);const n=await sw.evaluate(()=>self.shown);assert.equal(n[0][0],'Early lands at C10:23 in 1 min');assert.equal(n[0][1],'');assert.equal(n[1][0],'Test alert: it works');assert.equal(n[2][0],'A timer is up');assert.equal(n[0][2],'f|C10:23:33:10');
     assert.equal(await sw.evaluate(async()=>{const l=await clients.matchAll({type:'window'});l[0].postMessage('events');return l.length}),1);await until(()=>p.locator('#tab-ev').isVisible());await go('my-settings');
   }
   // the main switch calls everything off; removing the device; blocked notifications
@@ -83,10 +83,11 @@ for(const w of [1280,390]){
   assert.deepEqual(errs,[]);await c.close();
 }
 // what sw.js shows: the sentence on one line, or split in two when it is long; the device adds one more line
-{const run=d=>{let on,out;new Function('self','Intl',require('fs').readFileSync(require('path').join(__dirname,'../sw.js'),'utf8'))({addEventListener:(n,f)=>{if(n==='push')on=f},registration:{showNotification:(t,o)=>{out=[t,o.body]}}},{DateTimeFormat:function(l,o){return new Intl.DateTimeFormat('en-US',o)}});on({data:{json:()=>d},waitUntil(){}});return out.map(x=>x.replace(/\b\d+:\d\d\b/,'#').replace(/\s/g,' '))};
-const d=(title,body,h=0)=>run({id:'f|x|1',title,body,at:Date.now()+h*36e5+65e3,zone:'UTC'});
-assert.deepEqual(d('Laser 12 finishes','at Home'),['Laser 12 finishes at Home at #','']);assert.deepEqual(d('Sample raiders land','at C41:44'),['Sample raiders land','at C41:44 at #']);assert.deepEqual(d('Check the gate',''),['Check the gate at #','']);assert.match(d('Night lands','at C41:44',13).join(' '),/ at # [AP]M ?$/);
-assert.deepEqual(d('Laser 12 at Home','Cosmos \u00b7 nothing queued'),['Laser 12 at Home at #','']);const r=d('A fleet with a name that goes on and on lands','at A base with a name that goes on and on and on');assert(r[0].length<=34&&r[1].length<=40&&/ at #$/.test(r[1]),r.join('|'));
+{const run=d=>{let on,out;new Function('self',require('fs').readFileSync(require('path').join(__dirname,'../sw.js'),'utf8'))({addEventListener:(n,f)=>{if(n==='push')on=f},registration:{showNotification:(t,o)=>{out=[t,o.body]}}});on({data:{json:()=>d},waitUntil(){}});return out};
+const d=(title,body,min=1)=>run({id:'f|x|1',title,body,at:Date.now()+min*6e4-2e3});
+assert.deepEqual(d('Laser 12 finishes','at Home',5),['Laser 12 finishes at Home in 5 min','']);assert.deepEqual(d('Sample raiders land','at C41:44'),['Sample raiders land','at C41:44 in 1 min']);assert.deepEqual(d('Check the gate','',30),['Check the gate in 30 min','']);
+for(const[m,t]of[[.6,' in 1 min'],[.2,' now'],[-1,' now'],[-4,''],[119,' in 119 min'],[120,' in 2 hours'],[149,' in 2 h 30 min'],[1440,' in 24 hours']])assert.deepEqual(d('Night lands','',m),['Night lands'+t,'']);
+assert.deepEqual(d('Laser 12 at Home','Cosmos \u00b7 nothing queued'),['Laser 12 at Home in 1 min','']);const r=d('A fleet with a name that goes on and on lands','at A base with a name that goes on and on and on');assert(r[0].length<=35&&r[1].length<=40&&/ in 1 min$/.test(r[1]),r.join('|'));
 assert.deepEqual(run({id:'test',title:'Test alert',body:'Alerts work on this device.',at:Date.now()}),['Test alert: it works','']);assert.deepEqual(run({}),['A timer is up',''])}
 // an iPhone in Safari, not on the Home Screen
 {const c=await br.newContext({viewport:{width:390,height:850},userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1'}),p=await c.newPage(),exp=Math.floor(Date.now()/1e3)+9e6,s={access_token:[b({alg:'HS256',typ:'JWT'}),b({sub:u(3),exp}),'x'].join('.'),refresh_token:'r',expires_at:exp,expires_in:9e6,token_type:'bearer',user:{id:u(3)}};

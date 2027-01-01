@@ -139,8 +139,8 @@
   let sub = null;
   window.GUILD = { url: '', key: '', phone: { no: () => '', sub: async () => sub, on: async () => sub = { endpoint: 'sample', toJSON: () => ({ endpoint: 'sample', keys: {} }), unsubscribe: async () => { sub = null; } } } };
   window.previewAlert = () => {
-    const at = new Date(Date.now() + 5 * 6e4).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), n = document.createElement('div'), t = (tag, s) => Object.assign(document.createElement(tag), { textContent: s });
+    const n = document.createElement('div'), t = (tag, s) => Object.assign(document.createElement(tag), { textContent: s });
     n.id = 'pvw-n'; n.setAttribute('role', 'status'); n.style.cssText = 'position:fixed;top:46px;left:50%;transform:translateX(-50%);z-index:1001;width:min(380px,calc(100% - 24px));box-sizing:border-box;display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:18px;background:#f2f4f7;color:#101418;font:15px/1.35 system-ui,sans-serif;box-shadow:0 8px 30px #0008';
-    const i = Object.assign(document.createElement('img'), { src: 'img/icon-192.png', alt: '', width: 40, height: 40 }), d = document.createElement('div'); i.style.borderRadius = '9px'; d.append(t('strong', 'Launch Raid A to C01:59 at ' + at.replace(/\s?[AP]M/i, '')), t('div', 'from Guild AE'), t('small', 'Example of an alert. This preview can\u2019t send real ones.')); n.append(i, d); document.body.append(n); setTimeout(() => n.remove(), 9000);
+    const i = Object.assign(document.createElement('img'), { src: 'img/icon-192.png', alt: '', width: 40, height: 40 }), d = document.createElement('div'); i.style.borderRadius = '9px'; d.append(t('strong', 'Launch Raid A to C01:59 in 5 min'), t('div', 'from Guild AE'), t('small', 'Example of an alert. This preview can\u2019t send real ones.')); n.append(i, d); document.body.append(n); setTimeout(() => n.remove(), 9000);
   };
 })();
