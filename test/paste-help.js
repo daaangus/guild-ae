@@ -16,8 +16,8 @@ const PAGES={
   'Empire > Technologies':[['Server: Cosmos\n'+[['Energy',inc('all bases energy output'),'1,200',1,'',20,'+100%'],['Armour',inc('units and defenses armour'),'900',2,'',12,'+60%'],['Laser',inc('laser weapons power'),'800',2,'Energy 2',11,'+55%'],['Plasma',inc('plasma weapons power'),'821',6,'Energy 6 + Laser 4',7,'+35%']].map(r=>r.join('\t')).join('\n'),/your Technologies page and sent to your settings/]],
   'Combat ticker':[['12:00:00 Sample Vega vs. Sample Cedar losses: 1,200 / 3,400',/in-game ticker text and sent to Sleep Profile/]],
 };
-// Blobwatch lists two pages again
-const NAMES=Object.keys(PAGES),BLOB=['A base\u2019s page','An astro\u2019s page, from the map'],ALL=NAMES.flatMap(n=>n===BLOB[1]?[n,...BLOB]:[n]),PLAIN=ALL.slice(0,-1);
+// Blobwatch lists two pages again, for beta testers
+const NAMES=Object.keys(PAGES),BLOB=['A base\u2019s page','An astro\u2019s page, from the map'],ALL=NAMES.flatMap(n=>n===BLOB[1]?[n,...BLOB]:[n]),PLAIN=ALL.slice(0,-1),NOBLOB=NAMES.slice(0,-1);
 (async()=>{const br=await chromium.launch({executablePath:process.argv[2],args:['--no-sandbox']});
 const open=async(w,h,touch)=>{const c=await br.newContext({viewport:{width:w,height:h},hasTouch:touch,isMobile:touch}),p=await c.newPage();p.setDefaultTimeout(8000);p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));await p.goto('http://localhost:8200/');await ready(p);return p};
 const ready=p=>p.waitForFunction(()=>!document.getElementById('gload')&&window.AEMODE&&document.getElementById('acct-b')).then(async()=>{const t=p.locator('#tour button',{hasText:'Skip tour'});if(await t.count())await t.click()});
@@ -40,6 +40,6 @@ for(const n of NAMES)for(const [t,want] of PAGES[n]){const said=await paste(p,t)
 assert.match(await paste(p,PAGES[BLOB[1]][0][0].replace(/C01:23:40:21/g,'C01:23:40:22')),/Blobwatch: 1 fleet, size 66,900/);
 // nobody is told about pages they can't use
 const sleepy=/sleep|ticker|AE Bits|awake/i;
-for(const [who,want,br1] of [['Sample pilot (member)',PLAIN,'For Battle History and Invasion report'],['Sample captain (officer)',PLAIN,'For Battle History and Invasion report'],['Sample ally (invasion only)',['Messages'],'For Invasion report'],['Sample scout (trusted)',ALL,'For Battle History and Invasion report']]){
-  await as(p,who);await p.click('#ph-b');assert.deepEqual(await list(p),want,who);const t=await p.innerText('#ph');assert(t.includes(br1),t);assert.equal(sleepy.test(t),want===ALL,who);if(shots)await p.screenshot({path:`${shots}/help-${who.split(' ')[1]}.png`})}
+for(const [who,want,br1] of [['Sample pilot (member)',PLAIN,'For Battle History and Invasion report'],['Sample captain (officer)',NOBLOB,'For Battle History and Invasion report'],['Sample ally (invasion only)',['Messages'],'For Invasion report'],['Sample scout (trusted)',NAMES,'For Battle History and Invasion report']]){
+  await as(p,who);await p.click('#ph-b');assert.deepEqual(await list(p),want,who);const t=await p.innerText('#ph');assert(t.includes(br1),t);assert.equal(sleepy.test(t),who.includes('scout'),who);assert.equal(/blobwatch/i.test(t),want===PLAIN,who);if(shots)await p.screenshot({path:`${shots}/help-${who.split(' ')[1]}.png`})}
 assert.deepEqual(p.errs,[]);console.log('paste help passed');await br.close()})().catch(e=>{console.error('FAILED',e.stack.slice(0,1200));process.exit(1)});
