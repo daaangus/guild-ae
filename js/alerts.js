@@ -10,14 +10,37 @@
   // which category a line on Events belongs to
   const catOf = e => e.launch ? 'launch' : e.type === 'atk' ? 'land' : e.type === 'fleet' ? (String(e.id).startsWith('d|') ? 'own' : 'land') : ['res', 'prod', 'con'].includes(e.type) ? e.type : 'own';
 
+  // ---- the wording. A phone shows only the title, with the time sw.js puts in front, and adds a line with the page's name: two lines in all.
+  // A computer also gets the details, on one line. Names too long for a title of WIDE characters are cut, the longest first, but never coordinates.
+  const WIDE = 27, LOC = /^[A-Z]\d{2}(:\d{2}){3}$/;
+  const fit = (say, ...names) => {
+    const size = names.map(n => LOC.test(n) ? 0 : n.length), now = () => say(...names.map((n, i) => size[i] && size[i] < n.length ? n.slice(0, size[i] - 1).trimEnd() + '\u2026' : n));
+    if (now().length > WIDE && names.some(n => LOC.test(n))) { const long = say; say = (...l) => long(...l).replace(/ (at|to) (?=[A-Z]\d{2}(:\d{2}){3}$)/, (t, w) => w === 'to' ? ': ' : ' '); }
+    for (let big; now().length > WIDE && (big = Math.max(...size)) > 4;) size[size.indexOf(big)]--;
+    return now();
+  };
+  // a place as Events writes it, "Name (C10:22:33:10)", without the coordinates when it has a name
+  const spot = t => String(t || '').replace(/^(.+) \([A-Z]\d{2}(:\d{2}){3}\)$/, '$1');
+  // [title, details] for a line on Events. What it is about comes from its id and title; a title that reads differently is used as it is.
+  const brief = e => {
+    const t = String(e.title), sub = String(e.sub || ''), id = String(e.id).split('|'), kind = id[0], end = ' at ' + id[2]; let m;
+    if (kind === 'q' && t.endsWith(end)) return [fit((a, b) => a + ' at ' + b, t.slice(0, -end.length), id[2]), (sub.match(/\d+ more queued|nothing queued/) || [''])[0]];
+    if (kind === 'pg') { const l = id.slice(1).join('|').split(','); return ['Production ends at ' + l.length + ' bases', l.join(', ')]; }
+    if (kind === 'f' && (m = t.match(/^(.+) lands at (.+)$/))) { const from = sub.match(/^From (.+?) · size ([^ ]+)/); return [fit((a, b) => a + ' lands at ' + b, m[1], spot(m[2])), from ? 'size ' + from[2] + ' from ' + spot(from[1]) : '']; }
+    if (kind === 'd' && (m = t.match(/^Move recyclers off (.+ \([A-Z]\d{2}(?::\d{2}){3}\)|[A-Z]\d{2}(?::\d{2}){3})/))) return [fit(a => 'Recyclers done at ' + a, spot(m[1])), (sub.match(/^\S+ debris/) || [''])[0]];
+    if (kind === 'l' && (m = t.match(/^(?:.*: )?Launch (.+?)(?: from (.+))? to (.+)$/))) return [fit((a, b) => 'Launch ' + a + ' to ' + b, m[1] === 'recyclers' && spot(m[3]).length > 7 ? 'RC' : m[1], spot(m[3])), m[2] ? 'from ' + spot(m[2]) : ''];
+    if ((kind === 'a' || kind === 'r') && (m = t.match(/(Attack lands|Recyclers land) at (.+)$/))) return [fit(a => m[1] + ' at ' + a, spot(m[2])), (sub.match(/\d+ fleets?/) || [''])[0]];
+    return [fit(a => a, t), ''];
+  };
+
   // ---- the list. The Events tool calls alertsFrom each time it draws or saves, with every timer that isn't dismissed.
   let last = null, sent = '', wait = 0, tried = 0, any = null; // any: whether some device of the member gets alerts, once known. Without one the list stays here.
   const list = () => {
     const p = prefs(), now = Date.now(); if (!p.on || !last) return [];
     // One alert per time, each with its own id. A time that passed is left out, or the database would send it at the end instead; the shortest one may do that.
     // One that passed just now stays, because it can still be waiting for the sender, which comes by every minute.
-    return last.filter(e => e.end > now && p.cats[catOf(e)].on).flatMap(e => p.cats[catOf(e)].leads.filter((n, i, l) => i === l.length - 1 || e.end - n * 6e4 > now - 9e4)
-      .map(lead => ({ id: (e.server + '|' + e.id).slice(0, 190) + '|' + lead, title: ((G.servers.length > 1 ? e.server + ': ' : '') + e.title).slice(0, 180), body: String(e.sub || '').slice(0, 280), at: Math.round(e.end), lead, ...(G.zone ? { zone: G.zone } : {}) })))
+    return last.filter(e => e.end > now && p.cats[catOf(e)].on).map(e => [e, brief(e)]).flatMap(([e, b]) => p.cats[catOf(e)].leads.filter((n, i, l) => i === l.length - 1 || e.end - n * 6e4 > now - 9e4)
+      .map(lead => ({ id: (e.server + '|' + e.id).slice(0, 190) + '|' + lead, title: b[0], body: [G.servers.length > 1 ? e.server : '', b[1]].filter(Boolean).join(' · ').slice(0, 280), at: Math.round(e.end), lead, ...(G.zone ? { zone: G.zone } : {}) })))
       .sort((a, b) => (a.at - a.lead * 6e4) - (b.at - b.lead * 6e4)).slice(0, 300);
   };
   // Compared without the alerts whose time came meanwhile, so a page left open on another device sends nothing until something is changed there.
