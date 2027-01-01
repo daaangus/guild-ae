@@ -30,6 +30,7 @@ module.exports = root => {
   blobSoon(edit, find);
   settingTabs(edit, find);
   alerts(edit, find);
+  settings(edit, find);
 };
 // alerts (js/alerts.js): their card, and every coming timer on Events handed over whenever that list is drawn or saved
 const alerts = (edit, find) => {
@@ -40,6 +41,15 @@ const alerts = (edit, find) => {
   edit('tools.html', [['<div id="mt-sleep"></div>', '<div id="mt-sleep"></div><div id="mt-alerts"></div>'], ['<link rel="stylesheet" href="css/tech.css">', '<link rel="stylesheet" href="css/tech.css">\n<link rel="stylesheet" href="css/alerts.css">'], ['<script src="js/names.js"></script>', '<script src="js/alerts.js"></script>\n<script src="js/names.js"></script>']]);
 };
 module.exports.alerts = root => alerts(...tools(root));
+// the Settings page: alerts, the time zone and the ages for colors. It sits under Account in the account menu, so it has no button either.
+const settings = (edit, find) => {
+  const ME = '{id:"me-server",m:"me",n:"Server",t:"me",jump:"mt-server",kid:1},';
+  edit(find(ME), [['me:"Account"};', 'me:"Account",set:"Settings"};'], [ME, ME + '{id:"set",m:"set",n:"Settings",t:"set"},']]);
+  edit(find('me:"account",prof:'), [['me:"account",prof:', 'me:"account",set:"my-settings",prof:']]);
+  edit('tools.html', [['<div id="mt-alerts"></div><div id="mt-zoneb"></div><div id="mt-colors"></div>', ''], ['Only you can see your tech and settings.', 'Only you can see your tech and sleep times.'],
+    ['<div id="tab-cats" class="tool" hidden>', '<div id="tab-set" class="tool" hidden>\n<header><h1>Settings</h1><p>These count for you alone, on every device you sign in on.</p></header>\n<main><div id="mt-set"><div id="mt-alerts"></div><div id="mt-zoneb"></div><div id="mt-colors"></div></div></main>\n</div>\n<div id="tab-cats" class="tool" hidden>']]);
+};
+module.exports.settings = root => settings(...tools(root));
 // the Account page with the member's own names and tech (js/accountpage.js). The account menu opens it, so it has no button either.
 const account = (edit, find) => {
   const MEMBERS = '{id:"members",m:"admin",n:"Members",t:"members"}', KIND = 'function sortOut(t){', DEST = 'const DEST={', JW = 'if(window.AEJW)jwn=AEJW.scan(t).note';

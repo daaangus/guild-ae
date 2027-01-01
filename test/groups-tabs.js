@@ -12,7 +12,7 @@ for(const [w,h,i] of [[1440,900,3],[1000,800,3],[700,800,4],[390,780,4],[320,600
   await p.goto('http://localhost:8123/tools.html');await p.waitForFunction(()=>!document.getElementById('gload')&&window.AEBR&&document.getElementById('acct-b'));await p.evaluate(()=>{location.hash='account'});await p.locator('#mt-name-Cosmos').waitFor();
   // which settings are in which group
   const inside=g=>p.locator(`#${g} :is(h3,h4)`).allInnerTexts();
-  assert.deepEqual(await inside('mt-time'),['Sleep times','Alerts','Time zone','When colors change']);assert.deepEqual(await inside('mt-server'),['Cosmos Orion','Player name','Guild','Technology','Altair Vega','Player name','Guild','Technology']);
+  assert.deepEqual(await inside('mt-time'),['Sleep times']);assert.deepEqual(await inside('mt-server'),['Cosmos Orion','Player name','Guild','Technology','Altair Vega','Player name','Guild','Technology']);
   // no two boxes side by side, and nothing wider than the screen
   const rows=await p.evaluate(()=>[...document.querySelectorAll('#tab-me main :is(input,textarea)')].map(e=>{const r=e.getBoundingClientRect();return [e.id||e.ariaLabel,r.top,r.bottom,r.left,r.right]}).sort((a,b)=>a[1]-b[1]));
   assert(rows.length>40);for(let k=1;k<rows.length;k++)assert(rows[k][1]>=rows[k-1][2],rows[k-1][0]+' and '+rows[k][0]+' share a line');assert(rows.every(r=>r[3]>=0&&r[4]<=w));assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));

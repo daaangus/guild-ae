@@ -1,4 +1,4 @@
-/* alerts on the Account page */
+/* alerts on the Settings page */
 #mt-alerts h4{margin:0 0 4px;font-size:16px;font-weight:600}
 #mt-alerts .al-t{display:flex;align-items:center;gap:12px;min-height:48px;margin:0;font-size:16px;cursor:pointer}
 #mt-alerts .al-t input{flex:none;width:22px;height:22px;margin:0;accent-color:var(--sky)}
@@ -10,3 +10,12 @@
 #mt-alerts li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 #mt-alerts .mt-row{margin:0}
 #mt-alerts .al-no{margin:12px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:10px;color:var(--ink)}
+#mt-alerts fieldset{min-width:0;margin:18px 0 0;padding:0;border:0}
+#mt-alerts fieldset:disabled{opacity:.55}
+#mt-alerts legend{padding:0;font-size:16px;font-weight:600}
+.al-cats{display:grid;grid-template-columns:minmax(0,1fr);}
+.al-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 0;border-bottom:1px solid var(--line)}
+.al-row .al-t{flex:1 1 auto;min-width:0}
+.al-min{flex:none;display:flex;align-items:center;gap:8px;color:var(--mute);font-size:14px;white-space:nowrap}
+.al-min input{box-sizing:border-box;width:60px;min-height:44px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:#071c33;color:var(--ink);font:700 16px "Hanken Grotesk",system-ui,sans-serif;text-align:right;font-variant-numeric:tabular-nums}
+.al-min input:disabled{opacity:.5}

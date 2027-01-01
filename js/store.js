@@ -51,7 +51,7 @@
     && (me.role === 'owner' || (within(permsOf(m), permsOf(me)) && !within(permsOf(me), permsOf(m)) && within(seen(m), mineSrv)));
   // which pages someone can open; every page that isn't here needs 'tools'
   const NEEDS = { inv: 'invasion', members: 'members', names: 'names', groups: 'groups' };
-  const canTab = t => t === 'me' || (t === 'cats' ? me.role === 'owner' : can(NEEDS[t] || 'tools'));
+  const canTab = t => t === 'me' || t === 'set' || (t === 'cats' ? me.role === 'owner' : can(NEEDS[t] || 'tools'));
   window.GUILD.canTab = canTab;
   window.GUILD.firstTab = () => ['home', 'inv', 'members', 'me'].find(canTab);
   window.GUILD.adminTab = () => ['members', 'names'].find(canTab);

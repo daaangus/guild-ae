@@ -1,4 +1,4 @@
-// Every time on the page is in the viewer's own time zone, or the one they picked in account settings (js/zone.js). The game writes its reports in server time, GMT+1 all year, and those are
+// Every time on the page is in the viewer's own time zone, or the one they picked in settings (js/zone.js). The game writes its reports in server time, GMT+1 all year, and those are
 // saved the way the game wrote them ("2026-12-30 23:34"), so they are changed here when they are shown. Nothing saved is changed.
 {
   const AHEAD = 36e5, p2 = n => String(n).padStart(2, '0'), RE = /(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/;

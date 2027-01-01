@@ -1,4 +1,4 @@
-// The time zone a member picked in account settings. Every tool reads and shows times with the browser's Date, so the zone is changed there,
+// The time zone a member picked in settings. Every tool reads and shows times with the browser's Date, so the zone is changed there,
 // once, before the tools open: getHours, setHours, toLocaleString, new Date(2026, 11, 31) and typed dates all follow it. Without a picked
 // zone nothing is touched and the device's own zone counts. Moments (milliseconds) are never changed.
 (() => {

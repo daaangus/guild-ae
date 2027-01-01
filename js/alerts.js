@@ -1,16 +1,19 @@
-// Alerts: a push notification for every timer on Events, also when the page is closed. This file has the card on the Account page and
+// Alerts: a push notification for every timer on Events, also when the page is closed. This file has the card on the Settings page and
 // hands the list of coming timers to the database, which calls the sender (db/guild-alerts.js). sw.js shows what arrives.
 (() => {
   const G = window.GUILD, el = (tag, text, props) => Object.assign(document.createElement(tag), { textContent: text }, props);
-  // how many minutes before the end each one goes out: launches early enough to get there, the rest just before
-  const lead = e => e.launch ? 5 : 1, on = () => G.alertPrefs().on === true;
+  // the categories, and how many minutes before the end each one goes out unless the member changes it
+  const CATS = [['res', 'Research', 1], ['prod', 'Production', 1, 'When a base runs out of it'], ['con', 'Construction', 1], ['land', 'Fleet landings', 1], ['launch', 'Fleet launches', 5, 'From your attack plans'], ['own', 'Other timers', 1, 'Your own, and recyclers done']];
+  const prefs = () => { const v = G.alertPrefs(), c = v.cats || {}; return { on: v.on === true, cats: Object.fromEntries(CATS.map(([k, , lead]) => { const x = c[k] || {}; return [k, { on: x.on !== false, lead: Number.isInteger(x.lead) && x.lead >= 0 && x.lead <= 1440 ? x.lead : lead }]; })) }; };
+  // which category a line on Events belongs to
+  const catOf = e => e.launch ? 'launch' : e.type === 'atk' ? 'land' : e.type === 'fleet' ? (String(e.id).startsWith('d|') ? 'own' : 'land') : ['res', 'prod', 'con'].includes(e.type) ? e.type : 'own';
 
   // ---- the list. The Events tool calls alertsFrom each time it draws or saves, with every timer that isn't dismissed.
   let last = null, sent = '', wait = 0, tried = 0;
   const list = () => {
-    const now = Date.now(); if (!on() || !last) return [];
-    return last.filter(e => e.end > now).sort((a, b) => a.end - b.end).slice(0, 300)
-      .map(e => ({ id: (e.server + '|' + e.id).slice(0, 200), title: ((G.servers.length > 1 ? e.server + ': ' : '') + e.title).slice(0, 180), body: String(e.sub || '').slice(0, 280), at: Math.round(e.end), lead: lead(e), ...(G.zone ? { zone: G.zone } : {}) }));
+    const p = prefs(), now = Date.now(); if (!p.on || !last) return [];
+    return last.filter(e => e.end > now && p.cats[catOf(e)].on).sort((a, b) => a.end - b.end).slice(0, 300)
+      .map(e => ({ id: (e.server + '|' + e.id).slice(0, 200), title: ((G.servers.length > 1 ? e.server + ': ' : '') + e.title).slice(0, 180), body: String(e.sub || '').slice(0, 280), at: Math.round(e.end), lead: p.cats[catOf(e)].lead, ...(G.zone ? { zone: G.zone } : {}) }));
   };
   // Compared without the timers that ran out meanwhile, so a page left open on another device sends nothing until something is changed there.
   const mark = (l, now) => JSON.stringify(l.filter(x => x.at > now));
@@ -18,7 +21,7 @@
     clearTimeout(wait); const now = Date.now(), l = list(), m = mark(l, now); if (sent && mark(JSON.parse(sent), now) === m) return; const was = sent; sent = JSON.stringify(l);
     try { await G.push.save(l); tried = 0; } catch (e) { sent = was; if (++tried < 10) wait = setTimeout(() => push().catch(() => {}), 30000); throw e; }
   }
-  G.alertsFrom = l => { last = l; if (!on()) return; clearTimeout(wait); wait = setTimeout(() => push().catch(e => console.error(e)), 1500); };
+  G.alertsFrom = l => { last = l; if (!prefs().on) return; clearTimeout(wait); wait = setTimeout(() => push().catch(e => console.error(e)), 1500); };
 
   // ---- this device
   const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), app = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
@@ -55,35 +58,43 @@
   };
 
   // ---- the card
-  const tab = document.getElementById('tab-me'), box = document.getElementById('mt-alerts'); let devices = null, here = '', busy = false, said = ['', false], run = 0;
+  const tab = document.getElementById('tab-set'), box = document.getElementById('mt-alerts'); let devices = null, here = '', busy = false, said = ['', false], run = 0;
   const say = (t, bad) => { said = [t, !!bad]; const p = box.querySelector('[role=status]'); if (p) { p.textContent = t; p.classList.toggle('bad', !!bad); } };
   const why = e => e.say || (e.refused ? 'The guild database didn\u2019t accept that: ' + e.message : 'That didn\u2019t work. Check your connection and try again.');
   // one thing at a time; the card is drawn again after it
   const act = async (f, doing = '') => { if (busy) return; busy = true; say(doing); for (const b of box.querySelectorAll('button,input')) b.disabled = true; let t = '', bad = false; try { t = await f() || ''; } catch (e) { console.error(e); t = why(e); bad = true; } busy = false; await load(); say(t, bad); };
-  const save = async on => { await G.setAlertPrefs({ ...G.alertPrefs(), on }); await push(); };
-  const tick = (id, on, text, more) => { const l = el('label', '', { className: 'al-t big', htmlFor: id }), i = el('input', '', { type: 'checkbox', id, checked: on }), s = el('span', text); if (more) s.append(el('small', more)); l.append(i, s); return [l, i]; };
+  const save = async p => { await G.setAlertPrefs(p); await push(); };
+  const tick = (id, on, text, more, big) => { const l = el('label', '', { className: 'al-t' + (big ? ' big' : ''), htmlFor: id }), i = el('input', '', { type: 'checkbox', id, checked: on }), s = el('span', text); if (more) s.append(el('small', more)); l.append(i, s); return [l, i]; };
   function draw() {
-    const live = on(), no = phone.no(), mine = devices && devices.find(d => d.endpoint === here), c = el('section', '', { className: 'mt-card' }), focus = box.contains(document.activeElement) && document.activeElement.id;
-    c.append(el('h3', 'Alerts'), el('p', 'A notification for every timer on Events a minute before it runs out, and 5 minutes before a launch in your attack plans, even when this page is closed. It can come up to a minute late, and only you get yours.'));
-    const [main, sw] = tick('al-on', live, 'Send me alerts', live ? 'On for all your devices listed below' : 'Off on every device');
+    const p = prefs(), no = phone.no(), mine = devices && devices.find(d => d.endpoint === here), c = el('section', '', { className: 'mt-card' }), focus = box.contains(document.activeElement) && document.activeElement.id;
+    c.append(el('h3', 'Alerts'), el('p', 'A notification for every timer on Events before it runs out, even when this page is closed. It can come up to a minute late, and only you get yours.'));
+    const [main, sw] = tick('al-on', p.on, 'Send me alerts', p.on ? 'On for all your devices listed below' : 'Off on every device', true);
     // turning alerts on also adds this device, so one tap is enough
-    sw.onchange = () => { const on = sw.checked; act(async () => { if (on && !no && !mine) await join(); await save(on); return !on ? 'Alerts are off.' : no && !(devices || []).length ? 'Alerts are on, but none of your devices gets them yet.' : 'Alerts are on.'; }, on ? 'Turning alerts on\u2026' : 'Turning alerts off\u2026'); };
+    sw.onchange = () => { const on = sw.checked; act(async () => { if (on && !no && !mine) await join(); await save({ ...p, on }); return !on ? 'Alerts are off.' : no && !(devices || []).length ? 'Alerts are on, but none of your devices gets them yet.' : 'Alerts are on.'; }, on ? 'Turning alerts on\u2026' : 'Turning alerts off\u2026'); };
     c.append(main, el('p', said[0], { className: 'al-said' + (said[1] ? ' bad' : '') })); c.lastChild.setAttribute('role', 'status');
-    if (live || (devices && devices.length)) {
+    if (p.on || (devices && devices.length)) {
       const d = el('div', '', { className: 'al-dev' }); d.append(el('h4', 'Devices'));
       if (!devices) d.append(el('p', 'The guild database did not answer. Open this page again to see your devices.'));
       else {
         const ul = el('ul'); for (const x of devices) { const li = el('li'), t = el('span', x.label), b = el('button', 'Remove', { type: 'button', ariaLabel: 'Remove ' + x.label }); if (x === mine) t.append(el('small', 'This device')); b.onclick = () => act(async () => { await G.push.drop(x.id); if (x === mine) await part(); return x.label + ' gets no more alerts.'; }); li.append(t, b); ul.append(li); }
         if (devices.length) d.append(ul); else d.append(el('p', 'No device gets your alerts yet.'));
         const row = el('div', '', { className: 'mt-row' });
-        if (!mine && !no) { const b = el('button', 'Add this device', { type: 'button', className: 'go' }); b.onclick = () => act(async () => { await join(); if (!live) await save(true); return 'This device gets your alerts now.'; }, 'Adding this device\u2026'); row.append(b); }
-        if (devices.length && live) { const b = el('button', 'Send a test', { type: 'button' }); b.onclick = () => act(test, 'Sending\u2026'); row.append(b); }
+        if (!mine && !no) { const b = el('button', 'Add this device', { type: 'button', className: 'go' }); b.onclick = () => act(async () => { await join(); if (!prefs().on) await save({ ...p, on: true }); return 'This device gets your alerts now.'; }, 'Adding this device\u2026'); row.append(b); }
+        if (devices.length && p.on) { const b = el('button', 'Send a test', { type: 'button' }); b.onclick = () => act(test, 'Sending\u2026'); row.append(b); }
         if (row.children.length) d.append(row);
       }
       c.append(d);
     }
     if (no && !mine) c.append(el('p', no, { className: 'al-no' }));
-    box.replaceChildren(c); if (focus && document.getElementById(focus)) document.getElementById(focus).focus({ preventScroll: true });
+    const f = el('fieldset', '', { disabled: !p.on }), t = el('div', '', { className: 'al-cats' }); f.append(el('legend', 'What to alert me about'), t);
+    for (const [k, name, , more] of CATS) {
+      const x = p.cats[k], r = el('div', '', { className: 'al-row' }), [l, i] = tick('al-' + k, x.on, name, more), m = el('input', '', { type: 'text', inputMode: 'numeric', maxLength: 4, value: String(x.lead), id: 'al-m-' + k, disabled: !x.on, ariaLabel: name + ', minutes before', autocomplete: 'off' }), n = el('span', '', { className: 'al-min' }), set = v => ({ ...p, cats: { ...p.cats, [k]: { ...x, ...v } } });
+      i.onchange = () => act(async () => { await save(set({ on: i.checked })); return name + ': alerts ' + (i.checked ? 'on.' : 'off.'); });
+      m.onfocus = () => m.select(); m.onkeydown = e => { if (e.key === 'Enter') m.blur(); };
+      m.onchange = () => { const v = m.value.trim(); if (!/^\d+$/.test(v) || +v > 1440) { say(name + ': type a number of minutes from 0 to 1440.', true); m.value = String(x.lead); return; } act(async () => { await save(set({ lead: +v })); return name + ': ' + (+v ? v + (+v === 1 ? ' minute' : ' minutes') + ' before.' : 'when the time is up.'); }); };
+      n.append(m, el('span', 'min before')); r.append(l, n); t.append(r);
+    }
+    c.append(f); box.replaceChildren(c); if (focus && document.getElementById(focus)) document.getElementById(focus).focus({ preventScroll: true });
   }
   async function load() { const mine = ++run; let d = null; try { d = await check(); const s = await phone.sub(); here = s ? s.endpoint : ''; } catch (e) { console.error(e); } if (mine !== run || busy) return; devices = d; draw(); }
   // sends one now and waits to hear what became of it
@@ -96,6 +107,6 @@
   G.alertsReady = () => {
     new MutationObserver(open).observe(tab, { attributes: true, attributeFilter: ['hidden'] }); open();
     try { navigator.serviceWorker.addEventListener('message', e => { if (e.data === 'events') location.hash = 'events'; }); } catch (e) { /* none in this browser */ }
-    if (on() && tab.hidden) check().catch(e => console.error(e));
+    if (prefs().on && tab.hidden) check().catch(e => console.error(e));
   };
 })();

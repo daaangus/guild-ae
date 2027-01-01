@@ -19,7 +19,7 @@ for(const [w,i] of [[1280,3],[390,4]]){
   await until(async()=>(await rows.innerText()).includes('Early'));
   // the panel is gone. Nothing is set and nothing made up: everything shows, with a link
   assert.equal(await p.locator('#ev-setP,#ev-bed,#ev-wake').count(),0);await lists('Early','Night','Late');assert.equal(saved(i),null);await fits();await shot('today-none');
-  assert.equal(await box.innerText().then(flat),'Bedtime not set Wake time not set Set in account settings');await box.getByRole('link').click();await bed.waitFor();await until(()=>bed.evaluate(e=>e===document.activeElement));
+  assert.equal(await box.innerText().then(flat),'Bedtime not set Wake time not set Set in your account');await box.getByRole('link').click();await bed.waitFor();await until(()=>bed.evaluate(e=>e===document.activeElement));
   assert(await p.locator('#mt-sleep').evaluate(e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight}));assert(await go.isDisabled());assert.deepEqual([await bed.inputValue(),await wake.inputValue(),await bed.getAttribute('placeholder')],['','','Not set']);await shot('account-none');await fits();
   // the usual ways to write a time, shown as they will be saved; the ones that can't be read are named and not saved
   for(const [x,y] of [['11pm','11:00 PM'],['11:30 PM','11:30 PM'],['23:30','11:30 PM'],['2330','11:30 PM'],['1147 p.m.','11:47 PM'],['12am','12:00 AM'],['12 p','12:00 PM'],['0:05','12:05 AM'],['07:15','7:15 AM'],['midnight','12:00 AM'],['','']]){await bed.fill(x);await bed.blur();assert.equal(await bed.inputValue(),y,x);assert.equal(await p.locator('#mt-said').innerText(),'')}
@@ -27,17 +27,17 @@ for(const [w,i] of [[1280,3],[390,4]]){
   await shot('account-bad');await fits();
   // bedtime alone: up to bedtime, and the link asks for the wake time
   await bed.fill('11pm');await go.click();await p.getByText('Your sleep times are saved.').waitFor();await until(()=>saved(i)&&saved(i).bed==='23:00');await today();await lists('Early');
-  await shot('today-bed');assert.equal(await box.innerText().then(flat),'Bedtime 11:00 PM Wake time not set Set in account settings');await box.getByRole('link').click();await until(()=>wake.evaluate(e=>e===document.activeElement));
+  await shot('today-bed');assert.equal(await box.innerText().then(flat),'Bedtime 11:00 PM Wake time not set Set in your account');await box.getByRole('link').click();await until(()=>wake.evaluate(e=>e===document.activeElement));
   // both: up to the wake time. A change not saved yet outlives a look elsewhere
   await wake.fill('7:00 am');await p.evaluate(()=>{location.hash='home'});await p.waitForTimeout(100);await p.evaluate(()=>{location.hash='account'});assert.equal(await wake.inputValue(),'7:00 AM');
-  await go.click();await until(()=>saved(i).wake==='07:00');await shot('account');await today();await lists('Early','Night');assert.equal(await box.innerText().then(flat),'Bedtime 11:00 PM Wake time 7:00 AM Change in account settings');assert.match(await rows.innerText(),/1 more finishes after you wake up/);await shot('today-both');
+  await go.click();await until(()=>saved(i).wake==='07:00');await shot('account');await today();await lists('Early','Night');assert.equal(await box.innerText().then(flat),'Bedtime 11:00 PM Wake time 7:00 AM Change in your account');assert.match(await rows.innerText(),/1 more finishes after you wake up/);await shot('today-both');
   // a reload keeps them, and so does a change of player name, which reloads the page with a time still being typed
   await p.reload();await up(p);await today();await lists('Early','Night');await p.evaluate(()=>{location.hash='account'});assert.deepEqual([await bed.inputValue(),await wake.inputValue()],['11:00 PM','7:00 AM']);
   await wake.fill('8.30 a.m.');const N=p.locator('#mt-name-Cosmos');await N.fill('Orion2');await Promise.all([p.waitForNavigation(),N.press('Enter')]);await up(p);assert.equal(await wake.inputValue(),'8:30 AM');assert.equal(saved(i).wake,'07:00');
   // no connection: it says so, and the change arrives later
   fs.writeFileSync(DOWN,'');await go.click();await p.getByText('Not saved to the guild database yet').waitFor();fs.rmSync(DOWN);await p.evaluate(()=>dispatchEvent(new Event('online')));await until(()=>saved(i).wake==='08:30');
   // cleared again: the link is back
-  await bed.fill('');await go.click();await until(()=>saved(i).bed==='');await today();assert.equal(await box.innerText().then(flat),'Bedtime not set Wake time 8:30 AM Set in account settings');await p.evaluate(()=>AEMODE.go(AEMODE.byId('plan')));assert(!await box.isVisible());
+  await bed.fill('');await go.click();await until(()=>saved(i).bed==='');await today();assert.equal(await box.innerText().then(flat),'Bedtime not set Wake time 8:30 AM Set in your account');await p.evaluate(()=>AEMODE.go(AEMODE.byId('plan')));assert(!await box.isVisible());
   // times from before this change, saved by the old panel, are simply there
   sql(`update private_records set data='{"bed":"22:10","wake":"06:45","at":1}' where id='eventsPrefs' and user_id='${u(i)}'`);await p.reload();await up(p);await p.evaluate(()=>{location.hash='account'});assert.deepEqual([await bed.inputValue(),await wake.inputValue()],['10:10 PM','6:45 AM']);await today();await lists('Early','Night');
   assert.deepEqual(errs,[]);await c.close();console.log('ok  '+w+' wide')}
