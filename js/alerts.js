@@ -10,20 +10,19 @@
   // which category a line on Events belongs to
   const catOf = e => e.launch ? 'launch' : e.type === 'atk' ? 'land' : e.type === 'fleet' ? (String(e.id).startsWith('d|') ? 'own' : 'land') : ['res', 'prod', 'con'].includes(e.type) ? e.type : 'own';
 
-  // ---- the wording: what happens, and the one name that matters, in plain words. sw.js adds how long is left, and on a computer a line with the time.
-  // Coordinates, sizes and queues stay on Events, where a tap on the alert goes. A title is at most `wide` characters; `place` is left off when it doesn't fit.
-  const fit = (wide, text, place) => place && (text + ' at ' + place).length <= wide ? text + ' at ' + place : text.length <= wide ? text : text.slice(0, wide - 1).trimEnd() + '\u2026';
-  // the name of a place as Events writes it, "Name (C10:22:33:10)", or '' when it only has coordinates
-  const spot = t => (String(t).match(/^(.+) \([A-Z]\d{2}(?::\d{2}){3}\)$/) || ['', ''])[1];
+  // ---- the wording: one sentence, as in "Laser 12 finishes at Home at 3:45". brief gives [what happens, where], and sw.js adds the time.
+  // A base of the member's own goes by its name, any other place by its galaxy and region, as in C41:44.
+  const where = (e, loc) => ((e.bases || []).find(b => b.loc === loc) || {}).name || loc.split(':').slice(0, 2).join(':');
+  const verb = (who, many, one) => who + ' ' + (/[^s\W\d]s( \d+)?$/.test(who) && !/(ic|u)s( \d+)?$/.test(who) ? many : one);
   // What it is about comes from the id and title of the line on Events; a title that reads differently is used as it is.
-  const brief = (e, lead) => {
-    const wide = lead > 1 ? 23 : 34, t = String(e.title), id = String(e.id).split('|'), kind = id[0], end = ' at ' + id[2]; let m;
-    if (kind === 'q' && t.endsWith(end)) return fit(wide, t.slice(0, -end.length) + ' done', id[2]);
-    if (kind === 'pg') return fit(wide, 'Production done', id.slice(1).join('|').split(',').length + ' bases');
-    if (kind === 'f' && (m = t.match(/^(.+) lands at (.+)$/))) return m[1].length + 6 > wide ? fit(wide - 6, m[1]) + ' lands' : fit(wide, m[1] + ' lands', spot(m[2]));
-    if (kind === 'd' && (m = t.match(/^Move recyclers off (.+? \([A-Z]\d{2}(?::\d{2}){3}\))/) || t.match(/^Move recyclers off/))) return fit(wide, 'Recyclers done', spot(m[1] || ''));
-    if (kind === 'l' && (m = t.match(/^(?:.*: )?Launch (.+?)(?: from .+)? to .+$/))) return fit(wide, 'Launch ' + m[1]);
-    return fit(wide, t);
+  const brief = e => {
+    const t = String(e.title), id = String(e.id).split('|'), kind = id[0], end = ' at ' + id[2], loc = (t.match(/[A-Z]\d{2}(?::\d{2}){3}(?=\)?(?:: |$))/g) || []).pop(); let m;
+    if (kind === 'q' && t.endsWith(end)) return [verb(t.slice(0, -end.length), 'finish', 'finishes'), 'at ' + id[2]];
+    if (kind === 'pg') return ['Production finishes', 'at ' + id.slice(1).join('|').split(',').length + ' bases'];
+    if (kind === 'f' && loc && (m = t.match(/^(.+) lands at /))) return [verb(m[1], 'land', 'lands'), 'at ' + where(e, loc)];
+    if (kind === 'd' && id[2]) return ['Recyclers finish', 'at ' + where(e, id[2])];
+    if (kind === 'l' && loc && (m = t.match(/^(?:.*: )?Launch (.+?)(?: from .+)? to .+$/))) return ['Launch ' + m[1], 'to ' + where(e, loc)];
+    return [t, ''];
   };
 
   // ---- the list. The Events tool calls alertsFrom each time it draws or saves, with every timer that isn't dismissed.
@@ -32,8 +31,8 @@
     const p = prefs(), now = Date.now(); if (!p.on || !last) return [];
     // One alert per time, each with its own id. A time that passed is left out, or the database would send it at the end instead; the shortest one may do that.
     // One that passed just now stays, because it can still be waiting for the sender, which comes by every minute.
-    return last.filter(e => e.end > now && p.cats[catOf(e)].on).flatMap(e => p.cats[catOf(e)].leads.filter((n, i, l) => i === l.length - 1 || e.end - n * 6e4 > now - 9e4)
-      .map(lead => ({ id: (e.server + '|' + e.id).slice(0, 190) + '|' + lead, title: brief(e, lead), body: G.servers.length > 1 ? e.server : '', at: Math.round(e.end), lead, ...(G.zone ? { zone: G.zone } : {}) })))
+    return last.filter(e => e.end > now && p.cats[catOf(e)].on).map(e => [e, brief(e)]).flatMap(([e, b]) => p.cats[catOf(e)].leads.filter((n, i, l) => i === l.length - 1 || e.end - n * 6e4 > now - 9e4)
+      .map(lead => ({ id: (e.server + '|' + e.id).slice(0, 190) + '|' + lead, title: b[0].slice(0, 200), body: b[1].slice(0, 280), at: Math.round(e.end), lead, ...(G.zone ? { zone: G.zone } : {}) })))
       .sort((a, b) => (a.at - a.lead * 6e4) - (b.at - b.lead * 6e4)).slice(0, 300);
   };
   // Compared without the alerts whose time came meanwhile, so a page left open on another device sends nothing until something is changed there.
