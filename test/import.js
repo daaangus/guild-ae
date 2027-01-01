@@ -38,9 +38,10 @@ for(const w of [320,390,820]){const now=Date.now(),L='C01:10:11:12',L2='C02:20:2
   const all=await p.evaluate(()=>JSON.stringify(Object.values({...localStorage})));assert(all.includes('Newer astro')&&!all.includes('Older astro'));
   // the text: styles from the file are used, accents survive, nothing in the page runs
   const t=await p.evaluate(async a=>GUILD.savedPage.asCopied(GUILD.savedPage.readArchive(new Uint8Array(a).buffer)),[...arc(base(L,1,now))]);assert(/Base Name\tLocation\nMédée ▼\tC01:10:11:12/.test(t),t);assert(!/Hidden menu/.test(t));assert.equal(await p.evaluate(()=>window.HACK),undefined);assert.equal(await p.locator('iframe[title="Saved page"]').count(),0);
-  await p.tap('#gim-out .px');assert(!await p.isVisible('#gim-out'));
+  // one list at a time: Paste help closes the result
+  await p.tap('#ph-b');assert(await p.isVisible('#ph')&&!await p.isVisible('#gim-out'));await p.tap('#ph .px');
   // no permission: the box comes back for pasting by hand
-  await p.context().clearPermissions();await p.evaluate(()=>{navigator.clipboard.readText=()=>Promise.reject(new Error('no'))});await p.tap('#gim button');await p.getByText('Press and hold the box above').waitFor();assert(await p.isVisible('#gpaste'));await p.screenshot({path:`/tmp/shots/import-hand-${w}.png`});
+  await p.context().clearPermissions();await p.evaluate(()=>{navigator.clipboard.readText=()=>Promise.reject(new Error('no'))});await p.tap('#gim button');await p.getByText('Press and hold the box above').waitFor();assert(await p.isVisible('#gpaste')&&await p.isVisible('#ph-b'));await p.screenshot({path:`/tmp/shots/import-hand-${w}.png`});
   await p.fill('#gpaste','hello');await p.locator('#gpaste').dispatchEvent('paste');await p.locator('#gpp').getByText('couldn’t tell what that page is').waitFor();assert(!await p.isVisible('#gpaste'));
   assert.deepEqual(p.errs,[]);await p.close()}
 // someone without the sleep permission: a ticker page is refused, and nothing on the phone's buttons says what it was

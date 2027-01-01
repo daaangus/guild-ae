@@ -107,5 +107,6 @@ require('./keep-tabs.js')(root);
 require('./saved-pages.js')(root);
 require('./sleep-access.js')(root);
 require('./tour.js')(root);
+require('./about.js')(root);
 require('./paste-help.js')(root);
 console.log(files.length + ' scripts, ' + Math.round(fs.statSync(path.join(root, 'tools.html')).size / 1024) + ' KB page');

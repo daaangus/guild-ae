@@ -33,7 +33,7 @@
   const given = new Map();     // per document: the items as the page last had them
   let queue = new Map(), flushing = null, lastPriv = '', ready = false;
   // ---- categories: what each person can do. The owner can do everything. The database checks the same rules (db/setup.sql, part 7).
-  const PERMS = ['tools', 'invasion', 'sleep', 'members', 'names', 'delete', 'approve', 'assign', 'reset', 'groups'], PLAIN = ['tools', 'invasion'], within = (a, b) => a.every(x => b.includes(x));
+  const PERMS = ['tools', 'invasion', 'sleep', 'notes', 'members', 'names', 'delete', 'approve', 'assign', 'reset', 'groups'], PLAIN = ['tools', 'invasion'], within = (a, b) => a.every(x => x === 'notes' || b.includes(x)); // reading the patch notes ('notes') says nothing about rank
   let cats = [];
   const catOf = m => cats.find(c => c.id === (m.category || m.role)), inside = m => ['member', 'admin', 'officer', 'owner'].includes(m.role);
   const permsOf = m => !m || !inside(m) ? [] : m.role === 'owner' ? PERMS : (catOf(m) || { perms: [] }).perms;
@@ -54,7 +54,7 @@
     && (me.role === 'owner' || (within(permsOf(m), permsOf(me)) && !within(permsOf(me), permsOf(m)) && within(seen(m), mineSrv)));
   // which pages someone can open; every page that isn't here needs 'tools'
   const NEEDS = { tz: 'sleep', inv: 'invasion', members: 'members', names: 'names', groups: 'groups' };
-  const canTab = t => t === 'me' || (t === 'cats' ? me.role === 'owner' : can(NEEDS[t] || 'tools'));
+  const canTab = t => t === 'me' || t === 'about' || (t === 'cats' ? me.role === 'owner' : can(NEEDS[t] || 'tools'));
   window.GUILD.canTab = canTab;
   // the page in the address. Account was a page of its own until it became a part of Settings; its address leads there.
   window.GUILD.hash = () => { const h = location.hash.slice(1); if (h !== 'account') return h; window.GUILD.toAccount = true; return 'my-settings'; };

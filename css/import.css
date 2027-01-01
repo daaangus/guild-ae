@@ -20,3 +20,5 @@ body #gtools.touch:not(.typing) #gbox{position:absolute;right:0;top:100%;width:0
 /* the Paste help button (css/paste-help.css) beside them */
 #gim #ph-b{position:static;flex:none;display:grid;width:38px;min-height:44px;padding:0;border:0;background:none;color:var(--sky)}
 #gim #ph-b span{display:none}
+/* the smallest phones: the server buttons give up some room, so all three fit */
+@media(max-width:345px){body:has(#gtools.touch) #srvbar>div>button{padding:0 3px;font-size:12px}#gim #ph-b{width:28px}#gim{gap:3px}#gim button{padding:0 2px}}

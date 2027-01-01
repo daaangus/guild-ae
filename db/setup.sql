@@ -699,3 +699,34 @@ begin
 end $$;
 revoke execute on function public.order_categories(text[]) from public, anon, authenticated;
 grant execute on function public.order_categories(text[]) to authenticated;
+
+-- 10. PATCH NOTES: who sees them on the About page ------------------------------
+-- The notes are a file of the page, so the page alone shows or hides them. It says nothing about rank: it never decides who can give a category, act on someone or reset a password.
+alter table public.categories drop constraint if exists categories_perms_check;
+alter table public.categories add constraint categories_perms_check check (cardinality(perms) > 0 and perms <@ array['tools','invasion','notes','members','names','delete','approve','assign','reset','groups']);
+create or replace function public.perms_of(who uuid) returns text[]
+language sql stable security definer set search_path = '' as $$
+  select coalesce((select case when m.role = 'owner' then array['tools','invasion','sleep','notes','members','names','delete','approve','assign','reset','groups']
+    when m.role in ('member','admin','officer') then (select c.perms || case when c.sleep then array['sleep'] else '{}' end from public.categories c where c.id = coalesce(m.category, m.role)) end
+    from public.members m where m.user_id = who), '{}')
+$$;
+create or replace function public.outranks(p text[]) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select public.my_role() = 'owner' or (not 'sleep' = any (q) and q <@ m and not m <@ q and ('assign' = any (m) or q <@ array['tools','invasion']))
+    from (select array_remove(public.perms_of(auth.uid()), 'notes') m, array_remove(p, 'notes') q) x
+$$;
+create or replace function public.reset_password(target uuid) returns text
+language plpgsql security definer set search_path = '' as $$
+declare t text := encode(extensions.gen_random_bytes(6), 'hex'); mine text[] := array_remove(public.perms_of(auth.uid()), 'notes'); theirs text[] := array_remove(public.perms_of(target), 'notes');
+begin
+  if not public.can('reset') then raise exception 'You don''t have permission to do that'; end if;
+  if target = auth.uid() or not exists (select 1 from public.members where user_id = target and signin in ('username','email') and role not in ('owner','removed')) then
+    raise exception 'That person has no password'; end if;
+  if public.my_role() is distinct from 'owner' and (not (theirs <@ mine) or mine <@ theirs
+     or not (public.group_servers(target) <@ public.group_servers(auth.uid()))) then
+    raise exception 'Only the owner can reset that password: that person can do or see something you can''t'; end if;
+  update auth.users set encrypted_password = extensions.crypt(t, extensions.gen_salt('bf', 10)),
+    raw_user_meta_data = coalesce(raw_user_meta_data, '{}'::jsonb) || '{"new_password": true}'::jsonb, updated_at = now() where id = target;
+  delete from auth.sessions where user_id = target;
+  return t;
+end $$;

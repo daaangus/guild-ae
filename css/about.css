@@ -1,0 +1,22 @@
+/* the version under the name at the top left */
+#bname{flex:none;display:flex;flex-direction:column;align-items:flex-start}
+body .appbar .brand{line-height:1.15}
+#ver{padding:3px 8px 3px 0;color:var(--mute);font-size:13px;font-weight:600;line-height:1.15;text-decoration:none}
+#ver:hover{color:var(--sky);text-decoration:underline}
+#ver:focus-visible{outline:2px solid var(--sky);outline-offset:1px;border-radius:4px}
+@media(max-width:700px){#bname{display:none}}
+#acct-m [role=menuitem] small{color:var(--mute);font-weight:400}
+/* the About page */
+#tab-about :is(header,main){max-width:1240px;margin:0 auto;padding:24px 18px}
+#tab-about main{padding-top:0}
+#tab-about h1{font-weight:300;font-size:clamp(32px,6vw,52px);line-height:1.05;margin:0}
+#tab-about p{max-width:68ch;margin:8px 0 0;color:var(--mute)}
+#tab-about #ab-by{color:var(--ink)}
+#tab-about #ab-v{color:var(--ink);font-size:18px;font-weight:700}
+#ab-notes h2{margin:8px 0 12px;font-size:22px;font-weight:700}
+.ab-r{max-width:760px;margin:0 0 10px;padding:14px 18px;border-radius:12px;background:var(--card)}
+.ab-r h3{margin:0 0 6px;font-size:17px;font-weight:700}
+.ab-r small{margin-left:6px;color:var(--mute);font-size:14px;font-weight:400}
+.ab-r ul{margin:0;padding-left:20px;line-height:1.5}
+.ab-r li+li{margin-top:4px}
+@media(max-width:700px){#tab-about header{padding:16px 16px 14px}#tab-about main{padding:0 16px 20px}}
