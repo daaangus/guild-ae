@@ -44,3 +44,5 @@
 @media(max-width:700px){.bl-more .n{padding-left:8px}.bl-more th{padding-right:0}}
 @media(max-width:700px){#bl-filter{display:grid;grid-template-columns:1fr 1fr}}
 .bl-note{margin:0 0 10px;color:var(--mute);font-size:15px}
+.bl-g :is(th,td):first-child{white-space:nowrap}
+@media (max-width:640px){.bl-g td:first-child small{display:none}.bl-g .n{padding-left:8px}.bl-g .n small{display:block}}

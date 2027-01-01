@@ -49,7 +49,7 @@ for(const w of [1280,390]){const p=await br.newPage({viewport:{width:w,height:90
   t=await paste(day('10:00')+page(G,'[AA] One',[ODD]));assert(/1 fleet, size 100,000\./.test(t),t);
   {const r=(await at(G)).sort((a,b)=>a.at-b.at);assert.deepEqual(r.map(x=>x.at),[T-1196e3,T,T+55e3]);assert.deepEqual(r[1].in,[['Back','[BB] Three',1760175,T+7506e3]]);assert.equal(r[2].in[0][3],T+7506e3);assert.equal(r[2].name,'Made-up base')}
   t=await paste(day('30:51')+astro(G,[ODD]));assert(/already has this copy/.test(t),t);
-  await go();{const c=await card(G).innerText();assert(/Change in 1 minute\s+\u2212900,000/.test(c),c);await p.click(`[data-more="${G}"]`);assert(/Gone, \u2212900,000/.test(await card(G).innerText()))}
+  await go();{const c=await card(G).innerText();assert(/Change on base in 1 minute\s+\u2212900,000/.test(c),c);await p.click(`[data-more="${G}"]`);assert(/Gone, \u2212900,000/.test(await card(G).innerText()))}
   // recorded data is as old as it says and isn't kept twice, and an astro without fleets in sight says nothing about the blob
   const H='C01:85:11:12';await paste(day('30:00')+astro(H,F,'3 hour(s)'));t=await paste(day('31:00')+astro(H,F,'3 hour(s)'));assert(/no change since/.test(t),t);assert.deepEqual((await at(H)).map(x=>x.at),[T+4e3-3*36e5]);
   await paste(day('32:00')+astro(H,[]));assert.equal((await at(H)).length,1);
