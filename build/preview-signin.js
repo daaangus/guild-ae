@@ -2,7 +2,7 @@
 //   node build/preview-signin.js <empty output folder>      Never publish that folder to the main branch.
 const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..'), out = path.resolve(process.argv[2]);
 if (out.startsWith(root)) throw new Error('Choose a folder outside the repository, so the preview can never be published as the real page.');
-const read = f => fs.readFileSync(path.join(root, f), 'utf8'), put = (f, t) => { fs.mkdirSync(path.dirname(path.join(out, f)), { recursive: true }); fs.writeFileSync(path.join(out, f), t); };
+const read = f => require('./stamp.js').bare(fs.readFileSync(path.join(root, f), 'utf8')), put = (f, t) => { fs.mkdirSync(path.dirname(path.join(out, f)), { recursive: true }); fs.writeFileSync(path.join(out, f), t); };
 const swap = (t, a, b) => { if (t.split(a).length !== 2) throw new Error('the page changed: check build/preview-signin.js for ' + a); return t.replace(a, () => b); };
 let h = read('index.html').replace(/<link rel="(manifest|icon|apple-touch-icon)"[^>]*>\n/g, '');
 h = swap(h, '<title>Guild AE</title>', '<title>PREVIEW Guild AE sign-in</title>\n<meta name="claude:search" content="A preview of the Guild AE sign-in page for the browser game Astro Empires, with a made-up guild and sample data. Sign in or create an account with a made-up username and password, then switch to the owner view to approve it. Dark navy page with a bright yellow preview banner.">');

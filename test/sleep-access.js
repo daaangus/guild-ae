@@ -21,7 +21,7 @@ const open=async i=>{const c=await br.newContext({viewport:{width:1280,height:85
   const exp=Math.floor(now/1e3)+9e4,s={access_token:[b({alg:'HS256',typ:'JWT'}),b({sub:u(i),exp}),'x'].join('.'),refresh_token:'r',expires_at:exp,expires_in:9e4,token_type:'bearer',user:{id:u(i)}};
   await c.addInitScript(v=>{if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('sb-localhost-auth-token',v)}},JSON.stringify(s));await p.goto('http://localhost:8123/tools.html');await up(p);return p};
 const up=p=>p.waitForFunction(()=>!document.getElementById('gload')&&window.AEBR&&document.getElementById('acct-b'));
-const again=async p=>{p.got.length=0;await p.reload();await up(p)},loaded=p=>['03.js','04.js'].filter(f=>p.got.some(x=>x.endsWith('/tools/'+f))).length;
+const again=async p=>{p.got.length=0;await p.reload();await up(p)},loaded=p=>['03.js','04.js'].filter(f=>p.got.some(x=>x.split('?')[0].endsWith('/tools/'+f))).length;
 const cached=p=>p.evaluate(()=>new Promise(r=>{const q=indexedDB.open('guild-ae',1);q.onsuccess=()=>{const g=q.result.transaction('rows').objectStore('rows').getAll();g.onsuccess=()=>{q.result.close();r([g.result.filter(x=>x.coll==='days').length,g.result.length])}}}));
 const m=await open(3),profile=async p=>{await go(p,'player-profiles');await p.evaluate(()=>AEPP.open(AEPP.find('Vega')));await p.waitForTimeout(200);return p.innerText('#pp-out')};
 const without=async at=>{assert.equal(loaded(m),0,at);assert.equal((await cached(m))[0],0,at);assert((await cached(m))[1]>0);assert(/Laser/.test(await profile(m)));await clean(m,at);assert.equal(await m.evaluate(()=>!!(window.AETZ||window.CORE)||GUILD.can('sleep')),false);await go(m,'time-zones');assert.notEqual(await m.evaluate(()=>AEN.tab),'tz')};
