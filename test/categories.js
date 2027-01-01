@@ -7,8 +7,8 @@ const run=async(br,w)=>{const p=await br.newPage({viewport:{width:w,height:900}}
   const shown=()=>p.evaluate(()=>[...document.querySelectorAll('.tool')].filter(x=>!x.hidden).map(x=>x.id.slice(4)).join()),modes=()=>p.locator('#modes button:visible').evaluateAll(l=>l.map(b=>b.dataset.mode).join()),rail=()=>p.locator('#rail a>span:first-child').allTextContents();
   const menu=async()=>{await p.click('#acct-b');const t=(await p.getByRole('menuitem').allTextContents()).map(x=>x.replace(/\d+ waiting/,''));await p.keyboard.press('Escape');return t.join()};
   const card=n=>p.locator('.gr-card',{has:p.getByRole('heading',{name:n,exact:true})}),fits=async()=>assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)),shot=n=>p.screenshot({path:`/tmp/shots/${n}-${w}.png`,fullPage:true});
-  const EVERY=['home','events','target-finder','tech-reader','player-profiles','time-zones','invasion','members','names','groups','categories'],open=async()=>{const o=[];for(const h of EVERY){await hash('account');await hash(h);if((await p.evaluate(()=>location.hash.slice(1)))===h)o.push(h)}return o.join()};
-  const TOOLS=EVERY.slice(0,6).join();
+  const EVERY=['home','events','target-finder','tech-reader','player-profiles','time-zones','invasion','members','names','groups','categories'],open=async()=>{const o=[];for(const h of EVERY){await hash('account');await hash(h);if((await p.evaluate(()=>location.hash.slice(1)))===h&&(h!=='time-zones'||await p.evaluate(()=>AEN.tab==='tz')))o.push(h)}return o.join()};
+  const TOOLS=EVERY.slice(0,5).join();
   const paste=async t=>{await p.fill('#gpaste',t);await p.locator('#gpaste').dispatchEvent('paste');await p.waitForTimeout(900);return p.innerText('#gpp')};
   await p.goto('http://localhost:8200/');await p.waitForSelector('#acct-b');assert.equal(await open(),EVERY.join());
   // the Categories tab
@@ -21,7 +21,7 @@ const run=async(br,w)=>{const p=await br.newPage({viewport:{width:w,height:900}}
   await p.click('.gr-new');await p.fill('.gr-form [type=text]','Spare');await p.check('[value=tools]');await p.click('.gr-form .go');await card('Spare').getByRole('button',{name:'Delete'}).click();await card('Spare').getByRole('button',{name:'Press again'}).click();await card('Spare').waitFor({state:'detached'});
   // put people in them
   const row=n=>p.locator('#mb-list .row',{hasText:n}),pick=n=>p.getByLabel('Category for '+n,{exact:true}),list=n=>pick(n).locator('option').allTextContents();
-  await hash('members');await p.waitForSelector('#mb-list .row');assert.deepEqual(await list('Sample pilot'),['Officer','Admin','Member','Invasion only','Recruiters']);await pick('Sample pilot').selectOption({label:'Recruiters'});await row('Sample pilot').getByText('Recruiters, Discord').waitFor();
+  await hash('members');await p.waitForSelector('#mb-list .row');assert.deepEqual(await list('Sample pilot'),['Officer','Admin','Member','Invasion only','Recruiters','Trusted']);await pick('Sample pilot').selectOption({label:'Recruiters'});await row('Sample pilot').getByText('Recruiters, Discord').waitFor();
   await pick('sample-kite').selectOption({label:'Invasion only'});await row('sample-kite').getByRole('button',{name:'Approve'}).click();await row('sample-kite').getByText('Invasion only, username').waitFor();await fits();await shot('cats-members');
   // only the Invasion report
   await as('Sample ally (invasion only)');assert.equal(await shown(),'inv');assert.equal(await modes(),'act');assert.deepEqual(await rail(),['Invasion report']);assert.equal(await menu(),'Account,Settings,Sign out');assert.equal(await open(),'invasion');assert(/Vega/.test(await p.innerText('#tab-inv')));
@@ -31,7 +31,7 @@ const run=async(br,w)=>{const p=await br.newPage({viewport:{width:w,height:900}}
   await hash('account');assert(!await p.isVisible('#mt-list'));assert(!await p.isVisible('#mt-time'));await hash('my-settings');assert(await p.isVisible('#mt-zoneb'));assert(!await p.isVisible('#mt-alerts'));assert(!await p.isVisible('#mt-colors'));await shot('ally-settings');
   // the made-up mix: tools, invasion, names and approving, but no deleting, no changing categories
   await as('Sample pilot (recruiters)');assert.equal(await open(),[TOOLS,'invasion','members','names'].join());assert.equal(await menu(),'Account,Settings,Admin,Sign out');
-  await hash('members');await p.waitForSelector('#mb-list .row');assert.equal(await pick('sample-trader').count(),0);assert.equal(await row('sample-trader').getByRole('button').count(),1);assert.equal(await row('Sample helper').getByRole('button').count(),0);assert.deepEqual(await list('Sample leaver'),['Member','Invasion only']);
+  await hash('members');await p.waitForSelector('#mb-list .row');assert.equal(await pick('sample-trader').count(),0);assert.equal(await row('sample-trader').getByRole('button').count(),1);assert.equal(await row('Sample helper').getByRole('button').count(),0);assert.deepEqual(await list('Sample leaver'),['Member','Invasion only','Trusted']);
   await as('Sample captain (officer)');assert.equal(await open(),[TOOLS,'invasion','members','names'].join());await as('Sample helper (admin)');assert.equal(await open(),[TOOLS,'invasion','members','names'].join());await as('sample-trader (member)');assert.equal(await open(),TOOLS+',invasion');
   // the tools without the Invasion report, a manager of groups, and the change counts for everyone in the category
   await as('Preview tester (owner)');await hash('categories');await card('Member').getByRole('button',{name:'Edit'}).click();await p.uncheck('[value=invasion]');await p.check('[value=groups]');await p.click('.gr-form .go');await card('Member').getByText('Manage groups').waitFor();

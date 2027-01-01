@@ -7,7 +7,7 @@ const until=async f=>{for(let i=0;i<80;i++){if(await f())return;await new Promis
 const rec=(coll,id,d)=>sql(`insert into records(coll,id,data) values('${coll}','${id}','${JSON.stringify(d)}') on conflict(coll,id) do update set data=excluded.data`);
 const flags=()=>sql("select string_agg(id||' '||(data->>'from')||'>'||(data->>'to')||coalesce(' no='||(data->>'no'),'')||' '||server,', ' order by id collate \"C\") from records where coll='nameflag' and data->>'from'<>data->>'to'");
 const rank=(srv,l)=>`Server: ${srv}\nRank\tPlayer\tLevel\n`+l.map((n,i)=>`${i+1}\t${n}\t${(40-i).toFixed(2)}\n`).join('');
-(async()=>{const br=await chromium.launch({executablePath:process.argv[2],args:['--no-sandbox']}),all=[];
+(async()=>{sql("update categories set sleep=true");const br=await chromium.launch({executablePath:process.argv[2],args:['--no-sandbox']}),all=[];
 const open=async(i,w=1280)=>{const c=await br.newContext({viewport:{width:w,height:900}}),p=await c.newPage();p.setDefaultTimeout(8000);p.errs=[];all.push(p);p.on('pageerror',e=>p.errs.push(e.message));
   const exp=Math.floor(NOW/1e3)+9e4,s={access_token:[b({alg:'HS256',typ:'JWT'}),b({sub:u(i),exp}),'x'].join('.'),refresh_token:'r',expires_at:exp,expires_in:9e4,token_type:'bearer',user:{id:u(i)}};
   await c.addInitScript(v=>{if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('sb-localhost-auth-token',v)}},JSON.stringify(s));await p.goto('http://localhost:8123/tools.html');await up(p);return p};
