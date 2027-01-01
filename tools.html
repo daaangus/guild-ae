@@ -306,7 +306,7 @@
 </div>
 <div id="tab-blob" class="tool" hidden>
 <header><h1>Blobwatch</h1><p>How big each group of fleets is, and how it changed since the last paste. A blob is fleets from 3 or more players at one base, or a total size of 1,000,000 or more. A Blob or Not blob tag in the Target finder wins. Your own fleets count only at bases with fleets from 3 or more players.</p></header>
-<main><div id="bl-sort" role="group" aria-label="Order" hidden>Sort by <button type="button" data-s="size">Size</button><button type="button" data-s="change">Biggest change</button><button type="button" data-s="new">Newest paste</button></div><div id="bl-list"></div></main>
+<main><div id="bl-filter" role="group" aria-label="Filters" hidden><label>Minimum total fleet<input id="bl-min" inputmode="text" autocomplete="off" placeholder="Any, or 500k, 2m"></label><label>Galaxy<select id="bl-gal"></select></label><label>Guild<select id="bl-guild"></select></label><button type="button" id="bl-clear" hidden>Clear filters</button></div><p id="bl-count" role="status"></p><div id="bl-list"></div></main>
 </div>
 <div id="tab-members" class="tool" hidden>
 <header><h1>Members</h1></header>

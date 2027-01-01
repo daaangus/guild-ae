@@ -3,13 +3,17 @@
 #tab-blob main{padding-top:0}
 #tab-blob h1{font-weight:300;font-size:clamp(32px,6vw,52px);line-height:1.05;margin:0}
 #tab-blob header p{margin:8px 0 0;color:var(--mute);max-width:70ch}
-#bl-sort{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px;color:var(--mute)}
-#bl-sort[hidden]{display:none}
-#tab-blob :is(main button,select){min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--sky);font:600 15px/1.2 "Hanken Grotesk",system-ui,sans-serif;cursor:pointer}
-#tab-blob select{background:#071c33;color:var(--ink);max-width:100%}
-#bl-sort button[aria-pressed=true]{background:var(--sky);border-color:var(--sky);color:#06223d}
+#bl-filter{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:end;margin:0 0 14px}
+#bl-filter[hidden],#bl-count:empty{display:none}
+#bl-filter label{display:grid;gap:4px;color:var(--mute);font-size:14px;flex:0 1 210px;min-width:0}
+#bl-filter :is(input,select){width:100%;box-sizing:border-box}
+#bl-count{margin:0 0 14px;color:var(--mute);font-size:15px}
+#tab-blob :is(main button,select,main input){min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--sky);font:600 15px/1.2 "Hanken Grotesk",system-ui,sans-serif;cursor:pointer}
+#tab-blob :is(select,main input){background:#071c33;color:var(--ink);max-width:100%}
+#tab-blob main input{cursor:text;font-size:16px;font-weight:400}
+#bl-min[aria-invalid=true]{border-color:var(--pink)}
 #tab-blob main button.sure{border-color:var(--pink);color:var(--pink)}
-#tab-blob :is(button,select,a,summary):focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+#tab-blob :is(button,select,input,a,summary):focus-visible{outline:2px solid var(--sky);outline-offset:2px}
 .bl-card{margin:0 0 14px;padding:16px 18px;background:var(--card);border-radius:12px}
 .bl-head h2{margin:0;font-size:20px;overflow-wrap:anywhere}
 .bl-head h2 span{font-weight:400;font-size:16px;white-space:nowrap}
@@ -37,3 +41,4 @@
 @media(max-width:700px){#tab-blob h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#tab-blob header{padding:8px 16px 12px}#tab-blob header p{margin:0}#tab-blob main{padding:0 16px 20px}.bl-card{padding:14px}.bl-nums{grid-template-columns:1fr 1fr}.bl-card>button{width:100%}}
 .bl-card td.d{overflow-wrap:normal}.bl-more td button{padding:0 10px!important}
 @media(max-width:700px){.bl-more .n{padding-left:8px}.bl-more th{padding-right:0}}
+@media(max-width:700px){#bl-filter{display:grid;grid-template-columns:1fr 1fr}#bl-filter :is(label:first-child,#bl-clear){grid-column:1/-1}}
