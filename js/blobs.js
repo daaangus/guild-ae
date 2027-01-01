@@ -59,9 +59,9 @@
   // a galaxy's fleets list was pasted: a reading for every blob in it, and for the places Blobwatch already follows
   G.blobList = (text, fleets, base) => {
     if (!G.canTab('blob')) return '';
-    const now = moment(text, Date.now()), by = {}; let n = 0, kept = 0; for (const f of fleets) (by[f.loc] = by[f.loc] || []).push(f);
+    const now = moment(text, Date.now()), by = {}, known = {}; let n = 0, kept = 0; for (const s of G.servers) known[s] = [G.blobs(s), G.blobMarks(s)]; for (const f of fleets) (by[f.loc] = by[f.loc] || []).push(f);
     for (const [loc, l] of Object.entries(by)) {
-      const srv = G.serverOf(loc), o = G.blobOf(l, now); if (!srv || !G.servers.includes(srv) || !o.big && !G.blobs(srv)[loc] && ![1, 'q'].includes(G.blobMarks(srv)[loc])) continue;
+      const srv = G.serverOf(loc), o = G.blobOf(l, now); if (!srv || !G.servers.includes(srv) || !o.big && !known[srv][0][loc] && ![1, 'q'].includes(known[srv][1][loc])) continue;
       const b = base(loc) || [], r = G.addBlob(srv, { ...o, loc, name: b[1] || '', owner: b[2] || '', more: true }, x => crowd({ f: x.f, in: [] }) >= PLAYERS, sameAs); if (r.own) continue;
       n++; if (r.saved) kept++;
     }
