@@ -381,12 +381,23 @@
     const by = {};
     for (const r of readings(srv)) (by[r.loc] = by[r.loc] || []).push(r);
     for (const l of Object.values(by)) l.sort((a, b) => b.at - a.at);
+    // the galaxy's saved fleets list is the newest reading of a blob when it holds something the readings don't (js/blobs.js says what counts as one)
+    const key = f => f[1] + '|' + f[2];
+    for (const { data: g } of live('tfgal')) if (g.srv === srv && g.kind === 'f') {
+      const at = {}; for (const f of g.d.l) (at[f[0]] = at[f[0]] || []).push(f);
+      for (const [loc, l] of Object.entries(at)) {
+        const x = window.GUILD.blobOf(l.map(f => ({ name: f[1], owner: f[2], size: f[3], mv: f[4], rec: f[5] })), g.d.at), was = by[loc], last = was && was[0], had = last && new Set([...last.f, ...last.in].map(key));
+        if (!was && !x.big || last && (last.at >= x.at || [...x.f, ...x.in].every(f => had.has(key(f))))) continue;
+        const b = (window.GUILD.galBase || (() => null))(srv, loc) || [];
+        (by[loc] = was || []).unshift({ id: '', can: false, listed: true, srv, loc, name: b[1] || '', owner: b[2] || '', at: x.at, f: x.f, in: x.in, list: 1, ...(x.rec ? { rec: 1 } : {}) });
+      }
+    }
     return by;
   };
   // the member's own fleets and bases count only where it is a blob, now or at the reading before: anyone who opens that base in the game
   // sees them there. Anywhere else they stay private.
   window.GUILD.addBlob = (srv, o, blob, same) => {
-    const own = mine(), list = window.GUILD.blobs(srv)[o.loc] || [], before = list.find(r => r.at < o.at), d = { srv, loc: o.loc, at: o.at, name: o.name, owner: o.owner, f: o.f, in: o.in };
+    const own = mine(), list = window.GUILD.blobs(srv)[o.loc] || [], before = list.find(r => r.at < o.at), d = { srv, loc: o.loc, at: o.at, name: o.name || o.list && before && before.name || '', owner: o.owner || o.list && before && before.owner || '', f: o.f, in: o.in, ...(o.list ? { list: 1 } : {}), ...(o.rec ? { rec: 1 } : {}) };
     if (!blob(o) && !(before && blob(before))) {
       if (own.base(o.loc, o)) return { own: true };
       d.f = o.f.filter(f => !own.name(f[1])); d.in = o.in.filter(f => !own.name(f[1]));
@@ -394,9 +405,14 @@
     if (!d.f.length && !d.in.length && (o.part || !before)) return {};
     if (list.some(r => r.at === o.at)) return { repeat: true };
     if (before && same(d, before, o.old)) return { same: before };
-    want(K('blob', srv + '|' + d.loc + '|' + d.at), { data: d }); flush().catch(() => {});
+    // the next list takes the place of the one the earlier reading came from, so that reading is kept now
+    if (before && before.listed) { const { id, can, listed, ...b } = before; want(K('blob', srv + '|' + b.loc + '|' + b.at), { data: b }); }
+    want(K('blob', srv + '|' + d.loc + '|' + d.at), { data: d }); if (!o.more) flush().catch(() => {});
     return { saved: d, before };
   };
+  window.GUILD.blobSave = () => flush().catch(() => {});
+  window.GUILD.mineBase = (loc, b) => mine().base(loc, b);
+  window.GUILD.galBase = (srv, loc) => { const r = rows.get(K('tfgal', srv + '-' + loc.slice(0, 3) + '-b')); return r && !r.deleted && r.data.d.l.find(x => x[0] === loc); };
   window.GUILD.dropBlob = id => { if (!remove(K('blob', id))) tell('Only an officer or admin can delete what someone else added.'); flush().catch(() => {}); };
   // the Blob tags this member set in the Target finder: 1 is a blob, 'q' maybe, 'n' not
   window.GUILD.blobMarks = srv => obj(obj(obj(priv.get('targets')).servers)[srv]).blob || {};

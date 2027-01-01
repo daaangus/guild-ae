@@ -23,6 +23,7 @@
       ['Blobwatch (Beta)', [
         ['A base\u2019s page', 'the fleets there, compared with your guild\u2019s earlier pastes'],
         ['An astro\u2019s page, from the map', 'the same, for a base you can only see on the map'],
+        ['Empire > Scanners > Galaxy', 'the fleets list, for every blob in that galaxy'],
       ]]);
     if (tools || inv) l.push([[tools && 'Battle History', inv && 'Invasion report'].filter(Boolean).join(' and '), [['Messages', 'the battle reports in them are read, one or a whole page']]]);
     if (tools) l.push(['Settings', [['Empire > Technologies', 'your own tech levels']]]);

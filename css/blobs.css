@@ -43,3 +43,4 @@
 .bl-card td.d{overflow-wrap:normal}.bl-more td button{padding:0 10px!important}
 @media(max-width:700px){.bl-more .n{padding-left:8px}.bl-more th{padding-right:0}}
 @media(max-width:700px){#bl-filter{display:grid;grid-template-columns:1fr 1fr}}
+.bl-note{margin:0 0 10px;color:var(--mute);font-size:15px}

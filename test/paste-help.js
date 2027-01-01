@@ -16,8 +16,8 @@ const PAGES={
   'Empire > Technologies':[['Server: Cosmos\n'+[['Energy',inc('all bases energy output'),'1,200',1,'',20,'+100%'],['Armour',inc('units and defenses armour'),'900',2,'',12,'+60%'],['Laser',inc('laser weapons power'),'800',2,'Energy 2',11,'+55%'],['Plasma',inc('plasma weapons power'),'821',6,'Energy 6 + Laser 4',7,'+35%']].map(r=>r.join('\t')).join('\n'),/your Technologies page and sent to your settings/]],
   'Combat ticker':[['12:00:00 Sample Vega vs. Sample Cedar losses: 1,200 / 3,400',/in-game ticker text and sent to Sleep Profile/]],
 };
-// Blobwatch lists two pages again, for beta testers
-const NAMES=Object.keys(PAGES),BLOB=['A base\u2019s page','An astro\u2019s page, from the map'],ALL=NAMES.flatMap(n=>n===BLOB[1]?[n,...BLOB]:[n]),PLAIN=ALL.slice(0,-1),NOBLOB=NAMES.slice(0,-1);
+// Blobwatch lists three pages again, for beta testers
+const NAMES=Object.keys(PAGES),BLOB=['A base\u2019s page','An astro\u2019s page, from the map','Empire > Scanners > Galaxy'],ALL=NAMES.flatMap(n=>n===BLOB[1]?[n,...BLOB]:[n]),PLAIN=ALL.slice(0,-1),NOBLOB=NAMES.slice(0,-1);
 (async()=>{const br=await chromium.launch({executablePath:process.argv[2],args:['--no-sandbox']});
 const open=async(w,h,touch)=>{const c=await br.newContext({viewport:{width:w,height:h},hasTouch:touch,isMobile:touch}),p=await c.newPage();p.setDefaultTimeout(8000);p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));await p.goto('http://localhost:8200/');await ready(p);return p};
 const ready=p=>p.waitForFunction(()=>!document.getElementById('gload')&&window.AEMODE&&document.getElementById('acct-b')).then(async()=>{const t=p.locator('#tour button',{hasText:'Skip tour'});if(await t.count())await t.click()});

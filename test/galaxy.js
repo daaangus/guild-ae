@@ -7,8 +7,8 @@ const j = (...a) => a.flat().join('\n'), HB = 'Base\tLocation\tOwner\tOccupier',
 const all = n => [HB, ...Array.from({ length: n }, (_, i) => `New ${i}\tC01:${23 + Math.floor(i / 3) * 9}:${40 + (i % 3) * 7}:21\tSample Vega\t`)];
 // name, page, bases and fleets saved for C01 afterwards (18 and 12 before, 10 of them other people's), whether the page of C01:23:45:60 is saved, whether it is refused
 const CASES = [
-  ['whole base page', full, 18, 10, true], ['Windows line ends', full.replace(/\n/g, '\r\n'), 18, 10, true], ['spaces for tabs', full.replace(/\t/g, '  '), 18, 10, true], ['one cell per line', full.replace(/\t/g, '\n'), 18, 10, true],
-  ['no heading', j(TOP[1], ROUTES, OWNER, REST), 18, 10, true], ['no heading or owner', j(TOP[1], ROUTES, REST), 18, 10, true], ['no location', j(ROUTES, REST), 18, 10, false, true], ['trade routes only', j(ROUTES), 18, 10, false, true],
+  ['whole base page', full, 18, 11, true], ['Windows line ends', full.replace(/\n/g, '\r\n'), 18, 11, true], ['spaces for tabs', full.replace(/\t/g, '  '), 18, 10, true], ['one cell per line', full.replace(/\t/g, '\n'), 18, 10, true],
+  ['no heading', j(TOP[1], ROUTES, OWNER, REST), 18, 11, true], ['no heading or owner', j(TOP[1], ROUTES, REST), 18, 11, true], ['no location', j(ROUTES, REST), 18, 10, false, true], ['trade routes only', j(ROUTES), 18, 10, false, true],
   ['two bases', j(HB, 'New Rock\tC01:23:45:60\tSample Vega\t', 'Renamed\tC01:23:40:21\tSample Orion\t'), 19, 10, false], ['whole galaxy again', j(all(17)), 17, 10, false],
   ['one fleet', j(HF, 'Raid\tSample Kite\tC01:23:40:21\t\t700'), 18, 10, false], ['whole fleets again', j(HF, ...[0, 1, 2, 3, 4, 5, 6].map(i => `Raid\tSample Kite\tC01:${23 + i * 9}:40:21\t\t700`)), 18, 7, false],
   ['a galaxy not saved yet', j(HB, 'New Rock\tC05:23:45:60\tSample Vega\t', 'New Reef\tC05:23:45:61\tSample Vega\t'), 18, 10, false]];
