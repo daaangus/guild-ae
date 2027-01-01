@@ -43,4 +43,10 @@ for(const w of [320,390,820]){const now=Date.now(),L='C01:10:11:12',L2='C02:20:2
   await p.context().clearPermissions();await p.evaluate(()=>{navigator.clipboard.readText=()=>Promise.reject(new Error('no'))});await p.tap('#gim button');await p.getByText('Press and hold the box above').waitFor();assert(await p.isVisible('#gpaste'));await p.screenshot({path:`/tmp/shots/import-hand-${w}.png`});
   await p.fill('#gpaste','hello');await p.locator('#gpaste').dispatchEvent('paste');await p.locator('#gpp').getByText('couldn’t tell what that page is').waitFor();assert(!await p.isVisible('#gpaste'));
   assert.deepEqual(p.errs,[]);await p.close()}
+// someone without the sleep permission: a ticker page is refused, and nothing on the phone's buttons says what it was
+{const p=await open({viewport:{width:390,height:800},hasTouch:true,isMobile:true}),T='<!DOCTYPE html><html><body><p>[AA] One vs. [BB] Two losses: 1,000 / 2,000</p><p>[AA] One vs. [CC] Three losses: 3,000 / 2,000</p></body></html>';
+  const put=async()=>{await p.setInputFiles('#gim input',[file('page.webarchive',arc(T))]);await p.getByText(/Read \d of 1 page\./).waitFor();return p.innerText('#gim-out')};
+  let a=await put();assert(/Read 1 of 1/.test(a),a);
+  const nav=p.waitForNavigation();await p.selectOption('#pvw-r',{label:'Sample pilot (member)'});await nav;await p.waitForSelector('#acct-b');assert.equal(await p.evaluate(()=>GUILD.can('sleep')),false);
+  a=await put();assert(/Read 0 of 1/.test(a),a);assert(!/sleep|ticker/i.test(await p.innerText('body')),a);assert.deepEqual(p.errs,[]);await p.close();console.log(a)}
 console.log('phone import passed');await br.close()})().catch(e=>{console.error('FAILED',e.stack.slice(0,1500));process.exit(1)});

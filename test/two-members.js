@@ -4,7 +4,7 @@ const {chromium}=require('playwright-core'),fs=require('fs'),assert=require('ass
 const u=i=>'00000000-0000-0000-0000-00000000000'+i,b=o=>Buffer.from(JSON.stringify(o)).toString('base64url'),DOWN='/tmp/guild-offline';
 const sql=q=>execFileSync('psql',['-qAtX','-d','guild','-c',q]).toString().trim();
 const report=(w,a,d,units='Fighters\t200\t140\t2.8\t2.6\t0\nCruiser\t20\t17\t33.6\t31.2\t2.6',du='Heavy Cruiser\t10\t4\t76.8\t62.4\t5.2')=>`Battle Report\nLocation: C38:45:82:10\nDate: ${w}\nAttack Force: ${a}\nUnit\tStart Quant.\tEnd Quant.\tPower\tArmour\tShield\n${units}\nDefensive Force: ${d}\nUnit\tStart Quant.\tEnd Quant.\tPower\tArmour\tShield\n${du}\n`;
-(async()=>{fs.rmSync(DOWN,{force:true});const br=await chromium.launch({executablePath:process.argv[2],args:['--no-sandbox']});
+(async()=>{sql("update categories set sleep=true");fs.rmSync(DOWN,{force:true});const br=await chromium.launch({executablePath:process.argv[2],args:['--no-sandbox']});
 const up=p=>p.waitForFunction(()=>!document.getElementById('gload')&&window.AEBR);
 const open=async(i,w=1280)=>{const c=await br.newContext({viewport:{width:w,height:850}}),p=await c.newPage();p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));
   const exp=Math.floor(Date.now()/1e3)+9e4,s={access_token:[b({alg:'HS256',typ:'JWT'}),b({sub:u(i),exp}),'x'].join('.'),refresh_token:'r',expires_at:exp,expires_in:9e4,token_type:'bearer',user:{id:u(i)}};

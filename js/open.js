@@ -1,6 +1,6 @@
 // Opens the tools once the member is approved and the guild data is here.
 (() => {
-  const files = document.currentScript.dataset.files.split(' '), box = document.getElementById('gload');
+  const { files: list, sleep } = document.currentScript.dataset, box = document.getElementById('gload');
   const el = (tag, text, props) => Object.assign(document.createElement(tag), { textContent: text }, props);
   const load = f => new Promise(res => { const s = document.createElement('script'); s.src = 'js/tools/' + f; s.onload = s.onerror = res; document.body.append(s); });
   async function open() {
@@ -22,7 +22,10 @@
     if (tools) await window.GUILD.techPage.ask(box); window.GUILD.techPage.fill();
     // the tools expect to start while the page is still being read
     Object.defineProperty(document, 'readyState', { configurable: true, get: () => 'loading' });
-    for (const f of files) await load(f);
+    // without the 'sleep' permission nothing about it is on the page or even loaded (build/sleep-access.js)
+    const no = window.GUILD.can('sleep') ? [] : sleep.split(' ');
+    if (no.length) for (const e of document.querySelectorAll('#tab-tz, [data-for="tz"], [data-t="tz"]')) e.remove();
+    for (const f of list.split(' ')) if (!no.includes(f)) await load(f);
     delete document.readyState; document.dispatchEvent(new Event('DOMContentLoaded'));
     if (window.AEN && AEN.tab === 'home') AEN.show('home', true);
     account(r); window.GUILD.phoneImport();
@@ -113,7 +116,7 @@
       if (!f.files[0]) return; f.disabled = true; msg.textContent = 'Adding your saved data. Keep this page open…';
       try {
         const n = await window.GUILD.add(JSON.parse(await f.files[0].text())), t = x => x.toLocaleString();
-        msg.textContent = 'Done. The guild page now has ' + t(n.players) + ' players\u2019 tech, ' + t(n.reports) + ' battle reports, ' + t(n.battles) + ' ticker battles, ' + t(n.levels) + ' player levels and ' + t(n.galaxies) + ' galaxies.';
+        msg.textContent = 'Done. The guild page now has ' + t(n.players) + ' players\u2019 tech, ' + t(n.reports) + ' battle reports, ' + (window.GUILD.can('sleep') ? t(n.battles) + ' ticker battles, ' : '') + t(n.levels) + ' player levels and ' + t(n.galaxies) + ' galaxies.';
         f.replaceWith(el('button', 'Open the tools', { type: 'button', onclick: () => location.replace('tools.html') }));
       } catch (e) {
         console.error(e); f.disabled = false; f.value = '';

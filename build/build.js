@@ -102,4 +102,5 @@ require('./invasion-costs.js')(root);
 require('./attack-names.js')(root);
 require('./keep-tabs.js')(root);
 require('./saved-pages.js')(root);
+require('./sleep-access.js')(root);
 console.log(files.length + ' scripts, ' + Math.round(fs.statSync(path.join(root, 'tools.html')).size / 1024) + ' KB page');
