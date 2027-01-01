@@ -159,6 +159,6 @@ window.GUILD.accountPage = o => {
   new MutationObserver(() => { if (!tab.hidden) shown(); }).observe(tab, { attributes: true, attributeFilter: ['hidden'] });
   try { const v = JSON.parse(sessionStorage.getItem('guild-said') || 'null'); sessionStorage.removeItem('guild-said'); if (v) { Object.assign(draft, v[2]); Object.assign(levels, v[3]); Object.assign(night, v[4]); Object.assign(colors, v[5]); Object.assign(guilds, v[6]); if (v[0] === 'zone') zoneSaid = v[1]; else tell(v[0], v[1]); kept = true; } } catch (e) { /* no message */ }
   // without the guild tools only the time zone means anything
-  if (!G.can('tools')) for (const i of ['mt-server', 'mt-sleep', 'mt-colors']) $(i).hidden = true;
+  if (!G.can('tools')) for (const i of ['mt-server', 'mt-sleep', 'mt-alerts', 'mt-colors']) $(i).hidden = true;
   if (!tab.hidden) shown();
 };

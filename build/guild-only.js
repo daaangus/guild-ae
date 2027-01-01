@@ -29,7 +29,17 @@ module.exports = root => {
   range(edit, find);
   blobs(edit, find);
   settingTabs(edit, find);
+  alerts(edit, find);
 };
+// alerts (js/alerts.js): their card, and every coming timer on Events handed over whenever that list is drawn or saved
+const alerts = (edit, find) => {
+  const FROM = 'const out=[],gone=[];for(const[n,x]of Object.entries(ALL.servers)){if(!x)continue;let D;try{D=data(x)}catch(e){continue}for(const e of D.ev){if(!e.end||e.end<=now||e.end-now>48*36e5)continue;if(isDis(x,e.id,e.end)){gone.push({id:String(e.id).slice(0,160),server:n,title:String(e.title).slice(0,140),end:e.end});continue}out.push({id:String(e.id).slice(0,160),server:n,title:String(e.title).slice(0,140),end:e.end,kind:e.type})}}';
+  const page = require('fs').readFileSync(path.join(__dirname, '..', find(FROM)), 'utf8'), a = page.indexOf(FROM), z = page.indexOf('},1500)}', a); if (z < 0) throw new Error('pushTimers changed');
+  edit(find(FROM), [[page.slice(a, z + 8), 'const out=[];for(const n of GUILD.servers){const x=ALL.servers[n];if(!x)continue;let D;try{D=data(x)}catch(e){continue}for(const e of D.ev)if(e.end>now&&!isDis(x,e.id,e.end))out.push({id:e.id,server:n,title:e.title,sub:e.sub,end:e.end,type:e.type,launch:e.launch})}GUILD.alertsFrom(out)}'],
+    ['aebFire();if(!db||!uid||!loaded)return;clearTimeout(timer);', 'aebFire();if(!db||!uid||!loaded)return;pushTimers(Date.now());clearTimeout(timer);'], ['let lastTimers="",timersT=null;function pushTimers', 'function pushTimers']]);
+  edit('tools.html', [['<div id="mt-sleep"></div>', '<div id="mt-sleep"></div><div id="mt-alerts"></div>'], ['<link rel="stylesheet" href="css/tech.css">', '<link rel="stylesheet" href="css/tech.css">\n<link rel="stylesheet" href="css/alerts.css">'], ['<script src="js/names.js"></script>', '<script src="js/alerts.js"></script>\n<script src="js/names.js"></script>']]);
+};
+module.exports.alerts = root => alerts(...tools(root));
 // the Account page with the member's own names and tech (js/accountpage.js). The account menu opens it, so it has no button either.
 const account = (edit, find) => {
   const MEMBERS = '{id:"members",m:"admin",n:"Members",t:"members"}', KIND = 'function sortOut(t){', DEST = 'const DEST={', JW = 'if(window.AEJW)jwn=AEJW.scan(t).note';

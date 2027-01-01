@@ -46,6 +46,7 @@
     // new names need a reload, because the open Target finder holds its own copy of them, and so does a new time zone
     const again = async () => { await G.leave(); location.reload(); };
     G.accountPage({ names, who: r.me.name, signin: r.me.signin, role: G.title(r.me), save: async v => { await G.setNames(v); await again(); }, zone: async zone => { await G.setDisplay({ zone }); await again(); } });
+    G.alertsReady();
     if (G.can('members')) adminPage(n => { o.waiting = n; draw(); });
     if (G.can('groups')) groupsPage();
     if (r.me.role === 'owner') catsPage();
