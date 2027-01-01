@@ -81,7 +81,7 @@
     }
     if (!n) return { said: 'There are no fleets on the move on that page, so nothing was saved.' };
     for (const [g, l] of Object.entries(by)) { srv = G.serverOf(g); if (G.servers.includes(srv)) own += G.addMoving(srv, g, l, now); }
-    G.blobSave().then(draw);
+    G.blobSave().then(() => { draw(); if (window.AETF) AETF.render(); });
     return { srv, said: 'Saved ' + many(n - own, 'moving fleet') + ' in ' + Object.keys(by).join(', ') + '.' + (own ? ' Left out ' + (own === 1 ? 'one of your own' : own + ' of your own') + ', which stay private.' : '') + (G.canTab('blob') ? ' Blobwatch counts them as arriving.' : '') };
   };
 
@@ -102,6 +102,7 @@
   // ---- the page
   const p2 = n => String(n).padStart(2, '0'), MON = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
   const when = t => { const d = new Date(t); return MON[d.getMonth()] + ' ' + d.getDate() + ', ' + p2(d.getHours()) + ':' + p2(d.getMinutes()); };
+  G.when = when; G.mvText = (mv, at) => mv ? 'moving there' + (at ? ', lands ' + when(at) : '') : at ? 'landed ' + when(at) + ' by its timer' : '';
   const span = ms => { const m = Math.round(ms / 60000); return m < 1 ? 'under a minute' : m < 60 ? many(m, 'minute') : m < 2880 ? many(Math.round(m / 60), 'hour') : many(Math.round(m / 1440), 'day'); };
   const ago = t => Date.now() - t < 60000 ? 'just now' : span(Date.now() - t) + ' ago';
   const change = (d, was) => `<b class="${d > 0 ? 'bl-up' : d < 0 ? 'bl-down' : 'bl-flat'}">${d ? plus(d) + (was ? ' (' + plus(Math.round(d / was * 100)) + '%)' : '') : 'No change'}</b>`;

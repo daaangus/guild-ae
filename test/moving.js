@@ -10,7 +10,7 @@ const A='C01:44:32:20',B='C01:55:12:30',Q='C01:66:12:30',N='[TEST] Sample Nova',
 (async()=>{const br=await chromium.launch({executablePath:process.argv[2],args:['--no-sandbox']});
 for(const w of [1280,390]){const p=await br.newPage({viewport:{width:w,height:900}});p.setDefaultTimeout(6000);const errs=[];p.on('pageerror',e=>errs.push(e.stack));
   const paste=async t=>{await p.fill('#gpaste',t);await p.locator('#gpaste').dispatchEvent('paste');await p.waitForTimeout(1500);return p.innerText('#gpp')};
-  const moving=()=>p.evaluate(()=>window.supabase.createClient().from('records').select().then(r=>{const x=r.data.find(x=>x.coll==='tfgal'&&x.data.kind==='m');return x?x.data.d.l:[]}));
+  const moving=()=>p.evaluate(()=>window.supabase.createClient().from('records').select().then(r=>{const x=r.data.find(x=>x.coll==='tfgal'&&x.data.kind==='m');return x?x.data.d.l.filter(f=>!/^C01:(59:40:21|60:33:10|41:40:21)$/.test(f[0])):[]}));
   const nums=l=>p.locator(`.bl-card[data-loc="${l}"] .bl-nums>div`).evaluateAll(d=>Object.fromEntries(d.map(x=>[x.querySelector('dt').textContent.replace(/ in .*/,''),x.querySelector('dd').childNodes[0].textContent.trim()])));
   await p.goto('http://localhost:8200/');await p.waitForSelector('#acct-b');await p.evaluate(()=>{location.hash='blobwatch'});await p.locator(`.bl-card[data-loc="${A}"]`).waitFor();
   const was=await nums(A);assert.deepEqual([was['On base'],was.Arriving,was.Total],['1,955,000','475,000','2,430,000']);

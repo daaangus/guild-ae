@@ -391,6 +391,18 @@
     const d = now < old.at ? { at: old.at, l: [...old.l, ...without(kept, old.l)] } : { at: now, l: [...kept, ...without(old.l, kept)] };
     d.l = d.l.filter(f => f[6] > Date.now() - (page[f[0]] > f[6] ? 1 : 30) * 864e5); want(k, { data: { srv, gal, kind: 'm', d } }); return l.length - kept.length;
   };
+  // ---- a galaxy's fleets, l (made at `at`), together with the ones seen on their way there: [place, fleet, player, size, 1 while it moves, recorded, when it lands, when it was seen].
+  // Once its time is up a fleet counts as being there, until the base's own page (read at page(place)) says who is. Each fleet counts once.
+  const movers = () => live('tfgal').filter(r => r.data.kind === 'm').map(r => r.data);
+  window.GUILD.movingGals = srv => movers().filter(d => d.srv === srv).map(d => d.gal);
+  window.GUILD.movingWith = (gal, l, at, page) => {
+    const now = Date.now(), own = movers().find(d => d.gal === gal), rows = l.map(f => f[4] && f[6] && f[6] <= now ? [f[0], f[1], f[2], f[3], 0, f[5], f[6]] : f);
+    let more = own ? own.d.l.filter(f => f[7] > page(f[0]) && f[6] > page(f[0])) : []; if (!more.length) return rows;
+    more = without(more, rows.filter(f => f[4] || f[6]));
+    const before = more.filter(f => f[6] <= at); // landed before the list was made: it may already be in it
+    more = [...more.filter(f => f[6] > at), ...without(before, rows.filter(f => !f[4] && !f[6]))];
+    return [...rows, ...more.map(f => [f[0], '', f[2], f[3], f[6] > now ? 1 : 0, 0, f[6], f[7]])];
+  };
   window.GUILD.blobs = (srv, saved) => {
     const by = {};
     for (const r of readings(srv)) (by[r.loc] = by[r.loc] || []).push(r);
