@@ -23,7 +23,7 @@ for(const w of [1280,390]){const p=await br.newPage({viewport:{width:w,height:90
   {const l=await moving();assert.equal(l.length,7);assert(!l.some(f=>f[2]===me));const f=l.find(f=>f[3]===208480);assert(Math.abs(f[6]-Date.now()-2015e3)<9000,'landing '+(f[6]-Date.now()))}
   let n=await nums(A);assert.deepEqual([n['On base'],n.Arriving,n.Total],['1,955,000','575,000','2,530,000']);n=await nums(B);assert.deepEqual([n['On base'],n.Arriving,n.Total],['Not read yet','275,410','275,410']);assert.equal(await p.locator(`.bl-card[data-loc="${Q}"]`).count(),0);
   // per guild, like the game's own Fleets Summary: size and number of fleets on base, arriving and both
-  const guild=async(l,g)=>(await p.locator(`.bl-card[data-loc="${l}"] tbody tr`).filter({hasText:g}).first().locator('td').allInnerTexts()).slice(1,4);
+  const guild=async(l,g)=>(await p.locator(`.bl-card[data-loc="${l}"] tbody tr`).filter({hasText:g}).first().locator('td').allInnerTexts()).slice(1,4).map(s=>s.replace(/\s+/g,' '));
   assert.deepEqual(await guild(B,'[TEST]'),['\u2013','230,480 (3)','230,480 (3)']);assert.deepEqual(await guild(A,'[SMP]'),['695,000 (2)','415,000 (1)','1,110,000 (3)']);
   if(shots)await p.screenshot({path:`${shots}/moving-${w}.png`,fullPage:true});
   // the same page again, a shorter one, and the other header shape: nothing counts twice and nothing is lost
