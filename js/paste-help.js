@@ -26,6 +26,7 @@
         ['Empire > Reports > Galaxy', 'the fleets there and the ones on the move, for every blob in that galaxy'],
       ]]);
     if (tools || inv) l.push([[tools && 'Battle History', inv && 'Invasion report'].filter(Boolean).join(' and '), [['Messages', 'the battle reports in them are read, one or a whole page']]]);
+    if (inv) l.push(['Invasion report', [['Credits History', 'your trade route plunder, put with the battle at that base. Click your credits at the top of the game']]]);
     if (tools) l.push(['Settings', [['Empire > Technologies', 'your own tech levels']]]);
     if (tools && G.can('sleep')) l.push(['Sleep Profile', [['Combat ticker', 'the ticker in the game, or the ticker history on AE Bits']]]);
     return l;

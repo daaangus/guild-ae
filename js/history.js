@@ -1,7 +1,7 @@
 // "Attack history", a page under Plan and a beta feature (build/beta.js): who the member attacked, and what each player brought in.
 // The battles come from the Invasion report (AEINV hands them over each time it saves). Each one is kept in a private record of its
 // own, so clearing the Invasion report doesn't touch the history, and two open devices can't erase each other's battles.
-// Profit and margin mean the same as on the Invasion report: loot, pillage and debris minus the fleet lost, and that profit divided by the fleet lost.
+// Profit and margin mean the same as on the Invasion report: loot, pillage, plunder and debris minus the fleet lost and repairs, and that profit divided by the fleet lost.
 (() => {
   const G = window.GUILD, $ = id => document.getElementById(id);
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -12,28 +12,32 @@
   const hash = s => [0x811c9dc5, 0x1b873593].map(h => { for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193); return (h >>> 0).toString(36); }).join('');
   let sort = { k: 'last', d: -1 }, open = new Set(), sure = '', drawn = '', srv = '';
 
-  // the battles in the Invasion report as they are now. t: {key, loss, tag, num} from that page.
+  // the battles in the Invasion report as they are now. t: {key, loss, tag, num, plun, again} from that page.
   function take(reports, me, t) {
-    const names = G.names(), set = new Map(), del = [];
+    const names = G.names(), set = new Map(), del = [], kept = new Map(G.hits()); let back = false;
     for (const r of reports) {
       if (r.hn) continue; // removed from the history by hand
       const srv = srvOf(r.location), mine = new Set([me, names[srv]].map(low).filter(Boolean)), named = r.players.filter(p => bare(p.name));
       const own = named.filter(p => p.side === 'attacker' && mine.has(low(p.name))), foe = named.find(p => p.side === 'defender');
       if (!own.length || !foe) { if (r.hk) del.push(r.hk); continue; }
-      if (!r.hk) r.hk = 'hit-' + (r.time && r.players.some(p => (p.units || []).length) ? hash(t.key(r)) : r.id);
-      const g = t.tag(foe.name);
-      set.set(r.hk, { srv, n: bare(foe.name), ...(g ? { g } : {}), loc: String(r.location || ''), base: String(r.base || ''), w: String(r.time || ''), loot: t.num(r.loot), pil: t.num(r.pillage), deb: t.num(r.debris), lost: own.reduce((a, p) => a + t.loss(p), 0) });
+      if (!r.hk) {
+        r.hk = 'hit-' + (r.time && r.players.some(p => (p.units || []).length) ? hash(t.key(r)) : r.id);
+        // the same battle pasted again after the report was started over: what was on it comes back
+        const was = kept.get(r.hk); if (was && was.rep && r.repair == null) { r.repair = was.rep; back = true; } if (was && was.tr && r.plunder == null && !t.plun(r)) { r.plunder = was.tr; back = true; }
+      }
+      const g = t.tag(foe.name), tr = t.plun(r), rep = t.num(r.repair);
+      set.set(r.hk, { srv, n: bare(foe.name), ...(g ? { g } : {}), loc: String(r.location || ''), base: String(r.base || ''), w: String(r.time || ''), loot: t.num(r.loot), pil: t.num(r.pillage), deb: t.num(r.debris), ...(tr ? { tr } : {}), ...(rep ? { rep } : {}), lost: own.reduce((a, p) => a + t.loss(p), 0) });
     }
-    G.setHits(set, del.filter(k => !set.has(k)));
+    G.setHits(set, del.filter(k => !set.has(k))); if (back) t.again();
   }
 
   const debris = () => !window.AEINV || AEINV.debrisOn();
-  const sum = l => { const o = { n: l.length, income: 0, lost: 0 }; for (const b of l) { o.income += b.income; o.lost += b.lost; } o.profit = o.income - o.lost; o.margin = o.lost > 0 ? o.profit / o.lost * 100 : null; return o; };
+  const sum = l => { const o = { n: l.length, income: 0, lost: 0, rep: 0 }; for (const b of l) { o.income += b.income; o.lost += b.lost; o.rep += b.rep || 0; } o.profit = o.income - o.lost - o.rep; o.margin = o.lost > 0 ? o.profit / o.lost * 100 : null; return o; };
   function players(srv) {
     const on = debris(), m = new Map();
     for (const [id, b] of G.hits()) if (b.srv === srv) {
       const k = (window.AEN && AEN.who(b.n)) || low(b.n), p = m.get(k) || m.set(k, { k, name: b.n, l: [] }).get(k), ms = G.serverMs(b.w);
-      p.l.push({ ...b, id, at: Number.isFinite(ms) ? ms : 0, income: b.loot + b.pil + (on ? b.deb : 0) });
+      p.l.push({ ...b, id, at: Number.isFinite(ms) ? ms : 0, income: b.loot + b.pil + (b.tr || 0) + (on ? b.deb : 0) });
     }
     return [...m.values()].map(p => { p.l.sort((a, b) => b.at - a.at); const g = (p.l.find(b => b.g) || {}).g; return { ...p, ...sum(p.l), last: p.l[0].at, name: window.AEN ? AEN.canon(p.name) : p.name, g: g && window.AEN ? AEN.tag(g) : g }; });
   }
@@ -52,12 +56,12 @@
     const P = players(srv);
     const v = p => p[sort.k] ?? (sort.k === 'margin' ? Infinity : 0);
     P.sort((a, b) => (sort.k === 'name' ? a.name.localeCompare(b.name) : v(a) === v(b) ? 0 : v(a) < v(b) ? -1 : 1) * sort.d || b.last - a.last);
-    const all = sum(P.flatMap(p => p.l)), how = 'Profit is loot, pillage' + (debris() ? ' and debris' : '') + ' minus the fleet you lost. Margin is that profit divided by the fleet you lost, the same as on the Invasion report.';
+    const all = sum(P.flatMap(p => p.l)), how = 'Profit is loot, pillage' + (debris() ? ', trade route plunder and debris' : ' and trade route plunder') + ' minus the fleet you lost and your repairs. Margin is that profit divided by the fleet you lost, the same as on the Invasion report.';
     const html = !P.length ? `<p class="note">No attacks yet on ${esc(srv)}. Paste your battle reports in the paste box at the top, and every battle where you attacked is added here.</p>`
       : `<div class="h-sum"><div><small>Players</small><b>${P.length}</b></div><div><small>Attacks</small><b>${all.n}</b></div><div><small>Profit</small><b class="${tone(all.profit)}">${sign(all.profit)}</b></div><div><small>Margin</small><b>${pct(all)}</b></div></div>
 <div class="h-s2"><label>Sort by <select id="ev-hsort">${COLS.map(([k, n]) => `<option value="${k}"${k === sort.k ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div>
 <table class="h-t"><thead><tr>${COLS.map(([k, n]) => `<th aria-sort="${sort.k !== k ? 'none' : sort.d > 0 ? 'ascending' : 'descending'}"><button type="button" data-hsort="${k}">${n}${sort.k === k ? sort.d > 0 ? ' \u25b4' : ' \u25be' : ''}</button></th>`).join('')}</tr></thead>${P.map(row).join('')}</table>
-<details class="at-how"><summary>How this is worked out</summary><p class="note">${how} ${debris() ? 'All of the debris counts as yours; you can leave debris out on the Invasion report.' : 'Debris is left out, as chosen on the Invasion report.'} Repairs and trade route plunder aren\u2019t tied to one player, so they aren\u2019t counted here.</p><p class="note">Battles come from the reports you paste. They stay here when you start the Invasion report over, and only you can see them.</p></details>`;
+<details class="at-how"><summary>How this is worked out</summary><p class="note">${how} ${debris() ? 'All of the debris counts as yours; you can leave debris out on the Invasion report.' : 'Debris is left out, as chosen on the Invasion report.'} Plunder and repairs are the ones on each battle in the Invasion report.</p><p class="note">Battles come from the reports you paste. They stay here when you start the Invasion report over, and only you can see them.</p></details>`;
     if (html === drawn && box.dataset.on) return;
     const kept = document.activeElement && box.contains(document.activeElement) ? document.activeElement : null, sel = kept && ['hopen', 'hsort', 'hdel'].map(k => kept.dataset[k] != null ? `[data-${k}="${CSS.escape(kept.dataset[k])}"]` : '').join('');
     const how0 = box.querySelector('details'), was = how0 && how0.open;

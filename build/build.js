@@ -118,6 +118,7 @@ require('./moving-fleets.js')(root);
 require('./moving-everywhere.js')(root);
 require('./galaxy-ignore.js')(root);
 require('./battle-places.js')(root);
+require('./battle-costs.js')(root);
 require('./attack-switch.js')(root);
 require('./copy-tech.js')(root);
 require('./load-first.js')(root);

@@ -1,5 +1,19 @@
-/* Total trade routes and repair costs on the Invasion report */
-#tab-inv main>div:has(>.xsum){align-items:flex-end!important}
-#tab-inv .xsum{display:flex;gap:8px;margin-right:auto}
-#tab-inv .xsum input{display:block;width:136px}
-@media(max-width:700px){#tab-inv .xsum{display:grid;grid-template-columns:1fr 1fr;grid-column:1/-1;margin:0}#tab-inv .xsum input{width:100%}}
+/* Plunder and repair costs for each battle on the Invasion report */
+#inv-locs td.rc{white-space:nowrap}
+#inv-locs td.rc input{width:92px;min-height:36px;padding:4px 8px;text-align:right;font-variant-numeric:tabular-nums}
+#inv-locs td.rc label{display:inline;margin:0}
+#inv-locs td.rc label span{display:none}
+#inv-locs td.rc small{display:block;font-weight:400;color:var(--dim)}
+#inv-locs .xold{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
+#inv-locs .xloose{margin-top:14px}
+#inv-locs .xloose summary{cursor:pointer;min-height:36px;display:list-item;line-height:36px}
+#inv-locs .xloose li{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+#inv-locs .xloose ul{list-style:none;margin:0;padding:0}
+#inv-locs .xloose li span{flex:1 1 200px}
+#inv-locs .xloose select{flex:0 1 300px;min-width:0;max-width:100%}
+@media(max-width:700px){
+#tab-inv table.loct td:first-child{grid-row:1/5}
+#inv-locs td.rc label span,#inv-locs td.rs::before{display:block;font-weight:400;font-size:14px;color:var(--dim)}
+#inv-locs td.rs::before{content:attr(data-l)}
+#inv-locs td.rc input{width:100%;min-height:44px;text-align:left}
+}

@@ -15,9 +15,9 @@ await Promise.all([1280,820,390].map(async w=>{const p=await br.newPage({viewpor
   await p.goto('http://localhost:8200/');await p.waitForSelector('#acct-b');await wait(1500);await go();
   assert.equal(await p.innerText('#rail [aria-current]'),'Attack history (Beta)');assert.equal(await p.textContent('#tab-hist h1'),'Attack history (Beta)');assert.equal(await p.locator('#tab-ev #ev-hist').count(),0);
   // totals by hand; the battle where Sample Lyra was attacked is not there, and the Altair one has its own server
-  const start={'Sample Nova':'3 64,800 22,600 +42,200 +186.7%','Sample Vega':'1 5,800 0 +5,800 No losses','Sample Rigel':'1 7,800 11,400 −3,600 −31.6%','Sample Kite':'1 4,500 3,900 +600 +15.4%','Sample Orion':'1 40,700 14,200 +26,500 +186.6%'};
+  const start={'Sample Nova':'3 64,800 22,600 +42,200 +186.7%','Sample Vega':'1 5,800 0 +5,800 No losses','Sample Rigel':'1 9,650 11,400 −2,400 −21.1%','Sample Kite':'1 4,500 3,900 +600 +15.4%','Sample Orion':'1 40,700 14,200 +26,500 +186.6%'};
   assert.deepEqual(await table(),start);assert.deepEqual(await names(),['Sample Nova','Sample Vega','Sample Rigel','Sample Kite','Sample Orion']);
-  assert.match((await p.innerText('#ev-hist .h-sum')).replace(/\s+/g,' '),/Players 5 Attacks 7 Profit \+71,500 Margin \+137\.2%/i);
+  assert.match((await p.innerText('#ev-hist .h-sum')).replace(/\s+/g,' '),/Players 5 Attacks 7 Profit \+72,700 Margin \+139\.5%/i);
   await fits('history');await p.locator('[data-hopen]').first().click();await wait();assert.equal(await p.locator('#ev-hist .hb').count(),3);await fits('battles');await shot('history');
   await redraw();assert.equal(await p.locator('#ev-hist .hb').count(),3);
   // sorting, both ways of asking

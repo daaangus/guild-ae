@@ -22,7 +22,7 @@
 <link rel="stylesheet" href="css/attacks.css?v=1f2d0650">
 <link rel="stylesheet" href="css/events.css?v=b30d76c8">
 <link rel="stylesheet" href="css/history.css?v=b786385d">
-<link rel="stylesheet" href="css/costs.css?v=8d57b8a8">
+<link rel="stylesheet" href="css/costs.css?v=902b4901">
 <link rel="stylesheet" href="css/tour.css?v=db4945ad">
 <link rel="stylesheet" href="css/about.css?v=841e7818">
 <link rel="stylesheet" href="css/paste-help.css?v=4a044a19">
@@ -353,7 +353,7 @@
 <div style="background:var(--deep);color:#e7eaff;background-image:radial-gradient(circle at 85% 30%,rgba(255,138,31,.35),transparent 40%),radial-gradient(1px 1px at 20% 30%,#fff,transparent),radial-gradient(1px 1px at 60% 70%,#fff,transparent),radial-gradient(1px 1px at 80% 15%,#fff,transparent),radial-gradient(1px 1px at 35% 85%,#fff,transparent),radial-gradient(1px 1px at 10% 60%,#fff,transparent);padding:36px 0 30px">
 <div class="wrap">
 <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center"><h1>Invasion report</h1><button id="inv-unfold" hidden style="background:#141831;color:#e7eaff;border-color:#2e3563">Show upload and settings</button></div>
-<div class="invpaste"><label for="inv-paste" style="color:#b9bfe6">Paste a whole page of battle reports</label><div style="display:flex;gap:8px;align-items:flex-start"><textarea id="inv-paste" rows="1" spellcheck="false" placeholder="Copy your inbox page and paste it here" aria-describedby="inv-pasteMsg"></textarea><button id="inv-pasteGo" type="button" style="background:#141831;color:#e7eaff;border-color:#2e3563">Read</button></div><p id="inv-pasteMsg" role="status" style="color:#ffb46b;margin:6px 0 0;font-size:14px"></p></div>
+<div class="invpaste"><label for="inv-paste" style="color:#b9bfe6">Paste a whole page of battle reports, or your Credits History page</label><div style="display:flex;gap:8px;align-items:flex-start"><textarea id="inv-paste" rows="1" spellcheck="false" placeholder="Copy your inbox page and paste it here" aria-describedby="inv-pasteMsg"></textarea><button id="inv-pasteGo" type="button" style="background:#141831;color:#e7eaff;border-color:#2e3563">Read</button></div><p id="inv-pasteMsg" role="status" style="color:#ffb46b;margin:6px 0 0;font-size:14px"></p></div>
 <p class="fold" style="margin:10px 0 22px;max-width:640px;color:#b9bfe6">Paste a page of battle reports in the small box above. Each battle is read, you can fix any number, and the totals below update as you go.</p>
 <div class="fold" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;align-items:end">
 <div><label for="inv-me" style="color:#b9bfe6">Your player name in the game</label><input id="inv-me" placeholder="Exactly as it shows in reports" style="background:#141831;color:#e7eaff;border-color:#2e3563"></div>
@@ -376,7 +376,7 @@
 </div>
 </div>
 <main class="wrap">
-<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;align-items:center;margin-top:18px"><div class="xsum"><label>Total trade routes<input id="inv-trSum" data-xsum="tr" inputmode="numeric" autocomplete="off" placeholder="0"></label><label>Total repair costs<input id="inv-repairSum" data-xsum="repair" inputmode="numeric" autocomplete="off" placeholder="0"></label></div><span id="inv-shotMsg" class="muted" role="status" style="font-size:14px"></span><button id="inv-copy">Copy summary</button><button id="inv-shotBtn">Copy picture of report</button><button id="inv-clearData">Clear processed data</button></div>
+<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;align-items:center;margin-top:18px"><span id="inv-shotMsg" class="muted" role="status" style="font-size:14px"></span><button id="inv-copy">Copy summary</button><button id="inv-shotBtn">Copy picture of report</button><button id="inv-clearData">Clear processed data</button></div>
 <div id="inv-shot">
 <section id="inv-summary"></section>
 <div class="grid2">
@@ -389,7 +389,7 @@
 </div>
 </div>
 </div>
-<section class="card" style="margin-top:16px"><h2>Battles</h2><p class="muted" style="margin-top:-8px">Newest first. Battles in a row at the same location are grouped. Tap a group to open it, and click a column title to sort. Unticked battles aren’t counted. Nothing is deleted.</p><div id="inv-locs"></div></section>
+<section class="card" style="margin-top:16px"><h2>Battles</h2><p class="muted" style="margin-top:-8px">Newest first. Battles in a row at the same location are grouped. Tap a group to open it, and click a column title to sort. Unticked battles aren’t counted. Nothing is deleted. Plunder fills in from your credits page, and you can type over it.</p><p id="inv-rcMsg" role="status" style="color:var(--bad);margin:0"></p><div id="inv-locs"></div></section>
 </main>
 <section class="wrap" style="margin:26px auto 40px">
 <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px"><button id="inv-editToggle" class="go" aria-expanded="false" aria-controls="inv-editArea">Show editable details</button><button id="inv-clear">Start over</button></div>
@@ -535,6 +535,7 @@
 <script src="js/zone.js?v=a7ecea40"></script>
 <script src="js/display.js?v=bfd1fc4a"></script>
 <script src="js/times.js?v=bbe15f40"></script>
+<script src="js/plunder.js?v=cfb94d3c"></script>
 <script src="js/store.js?v=dcead96b"></script>
 <script src="js/alerts.js?v=165183bc"></script>
 <script src="js/idle.js?v=3afe457a"></script>
@@ -548,12 +549,12 @@
 <script src="js/links.js?v=f92e1b06"></script>
 <script src="js/server.js?v=ef69284d"></script>
 <script src="js/attacks.js?v=2f17d576"></script>
-<script src="js/history.js?v=12474415"></script>
+<script src="js/history.js?v=4d02d353"></script>
 <script src="js/gates.js?v=93c89932"></script>
 <script src="js/tour.js?v=5ab68750"></script>
-<script src="js/notes.js?v=3f928b31"></script>
+<script src="js/notes.js?v=3eba3070"></script>
 <script src="js/about.js?v=6d341ad1"></script>
-<script src="js/paste-help.js?v=bb21b939"></script>
-<script src="js/open.js?v=a5a47fd4" data-build="587694d7" data-sleep="03.js 04.js" data-files="01.js?v=f5dc9630 02.js?v=66c15a05 03.js?v=e85efe8b 04.js?v=9f0273ca 05.js?v=77bc6d7b 06.js?v=7bd97870 07.js?v=0c4e04b9 08.js?v=a764ef3c 09.js?v=7836a1a6 10.js?v=f00f6fa7 11.js?v=648f8bd8 12.js?v=87c88414 13.js?v=aba72436 14.js?v=c694d80c 15.js?v=59e618c7 16.js?v=73058dc3 17.js?v=03998ff1"></script>
+<script src="js/paste-help.js?v=ab725b39"></script>
+<script src="js/open.js?v=a5a47fd4" data-build="f138053c" data-sleep="03.js 04.js" data-files="01.js?v=f5dc9630 02.js?v=66c15a05 03.js?v=e85efe8b 04.js?v=9f0273ca 05.js?v=77bc6d7b 06.js?v=7bd97870 07.js?v=8da45a6a 08.js?v=a764ef3c 09.js?v=7836a1a6 10.js?v=f00f6fa7 11.js?v=648f8bd8 12.js?v=87c88414 13.js?v=aba72436 14.js?v=c694d80c 15.js?v=59e618c7 16.js?v=c33e71cb 17.js?v=03998ff1"></script>
 </body>
 </html>
