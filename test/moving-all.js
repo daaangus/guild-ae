@@ -19,7 +19,7 @@ for(const w of [1280,390]){const p=await br.newPage({viewport:{width:w,height:90
   assert(/C01:60:33:10\s*moving there, lands /.test((await p.innerText('#tf-loose')).replace(/\s+/g,' ')),await p.innerText('#tf-loose'));await shot('list');
   // right-click copy
   const c=await p.evaluate(A=>AETF.copyData(A),A);assert.equal(c.moving.length,2);
-  if(w>700){await row.locator('td').nth(5).click({button:'right'});assert(await p.getByText('Copy moving fleets').isVisible());await p.keyboard.press('Escape')}
+  if(w>700){await row.scrollIntoViewIfNeeded();await p.waitForTimeout(300);await row.locator('td').nth(5).click({button:'right'});await p.waitForTimeout(300);if(shots)await p.screenshot({path:shots+'/all-menu.png'});assert(await p.getByText('Copy moving fleets').isVisible());await p.keyboard.press('Escape')}
   // player details
   const pl=await p.evaluate(()=>AETF.player('Cosmos',AETF.key('[SMP] Sample Vega')).fleets);assert(pl.some(f=>f.loc===S&&f.mv&&f.la),JSON.stringify(pl));
   // another paste counts nothing twice, and the saved list of fleets stays as it was
