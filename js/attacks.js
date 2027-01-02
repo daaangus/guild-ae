@@ -68,7 +68,9 @@ ${l.map(a => { const go = a.q.rows.filter(r => r.launch).map(r => r.launch), sta
 <p class="note at-key"><span class="k1"></span> first launch to landing ${l.some(a => a.last > a.land) ? '<span class="k2"></span> recyclers land' : ''}</p></div>`;
   }
 
-  const bar = (q, page) => `<button type="button" data-act="all">‹ All attacks</button>${page || !q ? '' : `<button type="button" data-act="look" data-p="${esc(q.id)}">Detection and threats</button><span class="at-sp"></span><label class="on"><input type="checkbox" data-on="${esc(q.id)}"${q.active ? ' checked' : ''}> Active</label><button type="button" data-act="del-plan" data-p="${esc(q.id)}">Delete</button>`}`;
+  // the top of an opened attack, the same on its two pages: the editor, and its own page with the threats and the summary
+  const two = (q, page) => `<div class="at-sw" role="group" aria-label="Show">${[['edit', 'Attack details', !page], ['look', 'Threats and summary', page]].map(([a, n, on]) => `<button type="button" data-act="${a}" data-p="${esc(q.id)}" aria-pressed="${on}">${n}</button>`).join('')}</div>`;
+  const bar = (q, page) => `<button type="button" data-act="all">‹ All attacks</button>${q ? two(q, page) : ''}${page || !q ? '' : `<span class="at-sp"></span><label class="on"><input type="checkbox" data-on="${esc(q.id)}"${q.active ? ' checked' : ''}> Active</label><button type="button" data-act="del-plan" data-p="${esc(q.id)}">Delete</button>`}`;
   const put = (el, html) => { if (el && el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html; } };
 
   // Draws the front page, or the bar above the attack being edited. Returns when it next has to change by itself.
@@ -88,10 +90,12 @@ ${l.map(a => { const go = a.q.rows.filter(r => r.launch).map(r => r.launch), sta
   // the way back from an attack's own page, which has no tabs to other attacks
   function back(tab) {
     const d = document.createElement('div'); d.id = 'ev-back'; d.className = 'at-bar0'; d.innerHTML = bar(null, true); tab.prepend(d);
-    d.addEventListener('click', e => { if (e.target.closest('button')) AEMODE.go(AEMODE.byId('plan')); });
+    d.addEventListener('click', e => { const b = e.target.closest('button'), a = b && b.dataset.act, q = at; if (a === 'all' || a === 'edit') AEMODE.go(AEMODE.byId('plan')); if (a === 'edit' && q) AEPLANS.edit(q.srv, q.id); });
   }
+  let at = null;
+  function top(srv, id) { at = (window.AEPLANS ? AEPLANS.list() : []).find(q => q.srv === srv && q.id === id) || null; put($('ev-back'), bar(at, true)); }
   document.addEventListener('DOMContentLoaded', () => {
     $('ev-plSw').addEventListener('click', e => { const b = e.target.closest('[data-av]'); if (!b) return; try { localStorage.setItem(KEY, b.dataset.av); } catch (x) { /* storage full */ } AEPLANS.redraw(); });
   });
-  G.attacks = { draw, back };
+  G.attacks = { draw, back, top };
 })();

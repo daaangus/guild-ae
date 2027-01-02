@@ -139,7 +139,9 @@ ${coming.length ? `<h3>Arriving${coming.some(f => f[3] && f[3] <= now) ? ' and j
   // ---- the filters. A guild keeps the places where it has a fleet, parked or on its way, and hides nothing of the other guilds there.
   const NONE = 'none', size = s => { const m = /^\s*(\d[\d,\s]*(?:\.\d+)?)\s*([km])?\s*$/i.exec(s); return m ? m[1].replace(/[,\s]/g, '') * ({ k: 1e3, m: 1e6 }[(m[2] || '').toLowerCase()] || 1) : 0; };
   const tags = r => new Set([...r.f, ...r.in].map(f => { const t = tag(f[1]); return t ? '[' + t + ']' : NONE; }));
-  const fits = ([loc, l]) => total(l[0]) >= size(only.min) && (!only.gal || loc.startsWith(only.gal + ':')) && (!only.guild || tags(l[0]).has(only.guild));
+  // a cluster is ten galaxies: C00 to C09 are 00-09
+  const cluster = loc => loc[1] + '0-' + loc[1] + '9';
+  const fits = ([loc, l]) => total(l[0]) >= size(only.min) && (!only.gal || cluster(loc) === only.gal) && (!only.guild || tags(l[0]).has(only.guild));
   // the list is only touched when it changes, so it never closes while someone picks. What is picked stays in it, even when it is gone.
   const fill = (id, all, list, v) => { const s = $(id), o = [...new Set(v ? [...list, v] : list)].sort((a, b) => (a === NONE) - (b === NONE) || a.localeCompare(b, 'en', { sensitivity: 'base' })), key = o.join('\n'); if (s.dataset.key !== key) { s.dataset.key = key; s.innerHTML = `<option value="">${all}</option>` + o.map(x => `<option value="${esc(x)}">${x === NONE ? 'No guild tag' : esc(x)}</option>`).join(''); } s.value = v; };
   function draw() {
@@ -148,7 +150,7 @@ ${coming.length ? `<h3>Arriving${coming.some(f => f[3] && f[3] <= now) ? ' and j
     $('bl-srv').innerHTML = G.servers.map(s => `<button type="button" data-v="${s}" aria-pressed="${s === srv}">${s}</button>`).join('');
     const by = G.blobs(srv), marks = G.blobMarks(srv), now = Date.now(), all = Object.entries(by).filter(([, l]) => l.some(r => r.f.length || r.in.length));
     all.sort((a, b) => total(b[1][0]) - total(a[1][0])); // the biggest first, always
-    fill('bl-gal', 'All galaxies', all.map(x => x[0].split(':')[0]), only.gal); fill('bl-guild', 'All guilds', all.flatMap(x => [...tags(x[1][0])]), only.guild);
+    fill('bl-gal', 'All clusters', all.map(x => cluster(x[0])), only.gal); fill('bl-guild', 'All guilds', all.flatMap(x => [...tags(x[1][0])]), only.guild);
     const odd = !!only.min.trim() && !size(only.min) && !/^[\s0]*$/.test(only.min), on = !!(size(only.min) || only.gal || only.guild), seen = all.filter(fits), every = all.filter(([k, l]) => isBlob(l, marks[k]));
     const blobs = seen.filter(x => every.includes(x)), rest = seen.filter(x => !every.includes(x)), was = box.querySelector('details'), shown = was && was.open;
     $('bl-filter').hidden = !all.length; $('bl-clear').hidden = !on && !only.min; $('bl-min').setAttribute('aria-invalid', String(odd));
@@ -160,7 +162,7 @@ ${coming.length ? `<h3>Arriving${coming.some(f => f[3] && f[3] <= now) ? ' and j
   let begun = false;
   document.addEventListener('DOMContentLoaded', () => {
     const tab = $('tab-blob'); if (begun || !tab || !window.AEN) return; begun = true;
-    $('bl-srv').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { if (srv !== b.dataset.v) only.gal = only.guild = ''; srv = b.dataset.v; draw(); } }); // each server has its own galaxies and guilds
+    $('bl-srv').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { if (srv !== b.dataset.v) only.gal = only.guild = ''; srv = b.dataset.v; draw(); } }); // each server has its own clusters and guilds
     $('bl-min').addEventListener('input', e => { only.min = e.target.value; draw(); });
     for (const [id, k] of [['bl-gal', 'gal'], ['bl-guild', 'guild']]) $(id).addEventListener('change', e => { only[k] = e.target.value; draw(); });
     $('bl-clear').addEventListener('click', () => { only = { min: '', gal: '', guild: '' }; $('bl-min').value = ''; draw(); $('bl-min').focus(); });

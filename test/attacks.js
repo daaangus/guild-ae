@@ -16,7 +16,7 @@ await Promise.all([1280,820,390].map(async w=>{const p=await br.newPage({viewpor
   const c=()=>row('Hit on Nova').locator('.at-cd').first().innerText(),c1=await c();assert(/^\d+:\d\d:\d\d$/.test(c1));await wait(1300);assert.notEqual(await c(),c1);
   const threats=((await row('Hit on Nova').innerText()).match(/(\d+) threat/)||[0,0])[1];
   await row('Hit on Nova').locator('.at-f').click();await wait();assert.equal(await evp(),'page');assert.equal((await p.innerText('#ev-pp')).match(/Threats \((\d+)\)/)[1],String(threats));assert(await vis('#ev-back'));await fits('attack');await shot('attack');
-  await p.click('#ev-back button');await wait();assert.equal(await evp(),'');assert(await vis('#ev-plAll'));assert(!await vis('#ev-back'));
+  await p.click('#ev-back [data-act=all]');await wait();assert.equal(await evp(),'');assert(await vis('#ev-plAll'));assert(!await vis('#ev-back'));
   // editing takes the list's place, and leads back or on to the attack's page
   await row('Hit on Nova').locator('[data-act=edit]').click();await wait();assert(await vis('#ev-plEd')&&!await vis('#ev-plAll'));assert.equal(await p.inputValue('#ev-plEd [data-f=target]'),'C01:59:40:21');await fits('editor');await shot('edit');
   await p.click('#ev-plBar [data-act=look]');await wait();assert.equal(await evp(),'page');await p.click('#ev-pp [data-ppedit]');await wait();assert(await vis('#ev-plEd'));assert.equal(await p.inputValue('#ev-plEd [data-f=name]'),'Hit on Nova capital');

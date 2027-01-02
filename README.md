@@ -50,6 +50,10 @@ Shared Astro Empires tools for one guild. The page is static and runs on GitHub 
 - `js/idle.js`, `build/idle-bases.js`: idle bases on Events. Construction, production and research with nothing running count as overdue. Each member can ignore idle construction and idle research (the Idle bases card in Settings, `GUILD.idleOff`), and is asked about it when dismissing one. `test/idle.js` checks it.
 - `build/parts/recyclers.js`: the Recycler fleets panel on Events. It leaves out recyclers parked at the member's own bases, known from their Empire page or from any page that names the base's owner (`GUILD.baseOwner` in `js/store.js`), whichever is newer. `test/events.js` checks it.
 - `tools.html?add`: lets an officer or admin add the data saved on the earlier page. The data file itself never goes in this repository.
+- `build/galaxy-ignore.js`: ignoring a player in the Target finder counts for one galaxy, and "Clear all ignored" for the galaxy on screen. The file says how it is saved. `test/ignore.js` checks it, and the next one.
+- `build/battle-places.js`: the battle list of the Invasion report, one line per battle, newest first, with neighbors at the same location grouped.
+- `build/attack-switch.js`: the two buttons on top of an opened attack.
+- `js/tech-report.js`, `build/copy-tech.js`: Copy tech in the right-click menu on a player's name: known tech as a battle report in the game's layout, for battle calculators. Its place, `Tech copy (C00:00:00:00)`, is how the page refuses it when pasted. `test/copy-tech.js` checks it and the attack buttons.
 - `build/preview.js`: makes a private preview with a made-up guild and a banner. It writes outside this repository and must never be published as the real page.
 - `build/preview-signin.js`: the same for the sign-in page.
 - `vendor/`: PDF reading and picture making libraries.

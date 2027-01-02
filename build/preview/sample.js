@@ -17,6 +17,7 @@
   // everyone but the newcomer already gave their player names, so the preview opens on the tools. The newcomer gets the whole first visit.
   if (!kept.mine) for (const [user_id, c, a] of [['me', 'Sample Lyra', 'Sample Altan'], ['p1', 'Sample Rigel', 'Sample Birch'], ['p2', 'Sample Nova', ''], ['p3', 'Sample Kite', ''], ['p4', '', 'Sample Altan'], ['p6', 'Recruit C', ''], ['p8', 'Sample Owl', '']]) {
     const names = { ...(c ? { Cosmos: { me: c, bi: { 'C01:20:30:10': { owner: c, at: now, fl: [] } } } } : {}), ...(a ? { Altair: { me: a } } : {}) };
+    if (user_id === 'me') Object.assign(names.Cosmos, { ign: ['sample vega', 'sample kite'], igt: { 'sample vega': now - 9 * 864e5, 'sample kite': now - 4 * 864e5 } }); // from before 1.54: no longer counts
     T.private_records.push({ user_id, coll: 'doc', id: 'targets', data: { servers: names } }, { user_id, coll: 'doc', id: 'techasked', data: {} });
   }
   if (!kept.mine) T.private_records.push({ user_id: 'p7', coll: 'doc', id: 'invasion', data: { me: 'Sample Ally', debrisOn: '1', extras: [], guilds: {}, savedAt: now, reports: [['C01:23:40:21', 1, 'Sample Rigel', 'DEMO', 60, 25], ['C01:32:47:21', 2, 'Sample Vega', 'SMP', 40, 12]].map(([location, d, name, guild, a, b], i) => ({ id: 'r' + i, location, time: day(d) + ' 14:20', pillage: 4200 * d, debris: 900 * d, players: [{ id: 'a' + i, name: 'Sample Ally', guild: '', side: 'attacker', units: [{ name: 'Cruisers', start: 80, end: 71 }, { name: 'Heavy Cruisers', start: 20, end: 18 }] }, { id: 'd' + i, name, guild, side: 'defender', units: [{ name: 'Cruisers', start: a, end: b }, { name: 'Fighters', start: 900, end: 0 }] }] })) } });
@@ -60,6 +61,8 @@
     for (const [k, ev] of Object.entries(days)) add('days', k + '|other', { day: k, ev }); }
   add('tflv', 'Cosmos|other', { srv: 'Cosmos', m: lv });
   add('tfgal', 'Cosmos-C01-b', { srv: 'Cosmos', gal: 'C01', kind: 'b', d: { at: now - 36e5, l: bases } }); add('tfgal', 'Cosmos-C01-f', { srv: 'Cosmos', gal: 'C01', kind: 'f', d: { at: now - 36e5, l: fleets } });
+  // a second galaxy, in another cluster, with some of the same players
+  add('tfgal', 'Cosmos-C14-b', { srv: 'Cosmos', gal: 'C14', kind: 'b', d: { at: now - 36e5, l: names.filter((n, i) => i !== 2).map((n, i) => ['C14:' + (30 + i * 9) + ':44:20', 'Far base ' + (i + 1), n, '', 70 + i]) } });
   // Blobwatch: one group that grows, one that has mostly left, and a small one
   const blob = (srv, loc, name, owner, h, f, coming = []) => { const at = now - Math.round(h * 36e5); add('blob', srv + '|' + loc + '|' + at, { srv, loc, at, name, owner, f, in: coming.map(([a, b, c, m]) => [a, b, c, at + m * 6e4]) }); };
   const [O, V, , R, N, K] = names;
@@ -70,6 +73,7 @@
   blob('Cosmos', 'C01:44:32:20', 'Sample stronghold', O, 2, [['Alpha', O, 610000], ['Escort', O, 85000], ['Wall', N, 520000], ['Hammer', R, 740000]], [['Reserve', V, 415000, 190], ['Late wing', K, 60000, 560]]);
   blob('Cosmos', 'C02:62:15:10', 'Sample outpost', N, 30, [['First', N, 330000], ['Second', K, 480000], ['Third', R, 295000]]);
   blob('Cosmos', 'C02:62:15:10', 'Sample outpost', N, 5, [['First', N, 330000]]);
+  blob('Cosmos', 'C14:36:52:10', 'Sample far gate', V, 11, [['North', V, 450000], ['South', O, 380000], ['Gate', K, 170000]]);
   blob('Cosmos', 'C01:71:50:30', 'Sample yard', K, 8, [['Guard', K, 42000]]);
   blob('Altair', 'A40:52:18:20', 'Sample keep', '[OAK] Sample Cedar', 20, [['Oak one', '[OAK] Sample Cedar', 900000], ['Oak two', '[ALT] Sample Birch', 350000]]);
   // jump gates, some with their guild picked, and a wormhole
@@ -98,7 +102,7 @@
   // battles for the attack history: a few still in the Invasion report, older ones kept after it was started over
   const fight = (i, d, me, name, guild, location, base, loot, pillage, debris, lost) => ({ id: 'h' + i, file: 'Pasted page', location, base, time: day(d) + ' 14:2' + i % 10 + ':00', notes: '', loot, pillage, debris, players: [{ id: 'ha' + i, name: me, guild: '', side: 'attacker', lost, units: [{ name: 'Cruiser', start: 80 + i, end: 80 + i - Math.round(lost / 200) }] }, { id: 'hd' + i, name, guild, side: 'defender', lost: loot * 2, units: [{ name: 'Fighters', start: 900 + i, end: 0 }] }] });
   if (!kept.mine) {
-    T.private_records.push({ user_id: 'me', coll: 'doc', id: 'invasion', data: { me: 'Sample Lyra', debrisOn: '1', extras: [{ id: 'x1', kind: 'repair', name: '', amount: 2400, srv: 'Cosmos' }, { id: 'x2', kind: 'tr', name: '', amount: 3500, srv: 'Cosmos' }], guilds: {}, savedAt: now, reports: [fight(1, 1, 'Sample Lyra', 'Sample Nova', 'TEST', 'C01:41:47:21', 'Sample base 13', 9400, 6200, 5100, 7800), fight(2, 2, 'Sample Lyra', 'Sample Vega', 'SMP', 'C01:32:47:21', 'Sample base 5', 3100, 1800, 900, 0), fight(3, 3, 'Sample Lyra', 'Sample Rigel', 'DEMO', 'C01:50:40:21', 'Sample base 10', 4200, 0, 3600, 11400), fight(4, 4, 'Sample Rigel', 'Sample Lyra', 'DEMO', 'C01:20:30:10', 'Home port', 5000, 0, 2000, 3000), fight(5, 5, 'Sample Altan', 'Sample Birch', 'ALT', 'A40:39:52:11', 'Altair base 2', 2600, 3900, 1200, 2400)] } });
+    T.private_records.push({ user_id: 'me', coll: 'doc', id: 'invasion', data: { me: 'Sample Lyra', debrisOn: '1', extras: [{ id: 'x1', kind: 'repair', name: '', amount: 2400, srv: 'Cosmos' }, { id: 'x2', kind: 'tr', name: '', amount: 3500, srv: 'Cosmos' }], guilds: {}, savedAt: now, reports: [fight(1, 1, 'Sample Lyra', 'Sample Nova', 'TEST', 'C01:41:47:21', 'Sample base 13', 9400, 6200, 5100, 7800), fight(2, 2, 'Sample Lyra', 'Sample Vega', 'SMP', 'C01:32:47:21', 'Sample base 5', 3100, 1800, 900, 0), fight(3, 3, 'Sample Lyra', 'Sample Rigel', 'DEMO', 'C01:50:40:21', 'Sample base 10', 4200, 0, 3600, 11400), fight(4, 4, 'Sample Rigel', 'Sample Lyra', 'DEMO', 'C01:20:30:10', 'Home port', 5000, 0, 2000, 3000), fight(5, 5, 'Sample Altan', 'Sample Birch', 'ALT', 'A40:39:52:11', 'Altair base 2', 2600, 3900, 1200, 2400), fight(6, 4, 'Sample Nova', 'Sample Lyra', 'DEMO', 'C01:20:30:10', 'Home port', 1700, 0, 1100, 900), fight(7, 2, 'Sample Kite', 'Sample Lyra', 'DEMO', 'C01:20:30:10', 'Home port', 2300, 0, 700, 1500)] } });
     [['Sample Nova', 'TEST', 'C01:59:47:21', 'Sample base 14', 12800, 9100, 7400, 9600, 16], ['Sample Nova', 'TEST', 'C01:59:40:21', 'Sample base 13', 7600, 4300, 2900, 5200, 27], ['Sample Kite', 'TEST', 'C01:68:47:21', 'Sample base 17', 2200, 1500, 800, 3900, 34], ['Sample Orion', 'SMP', 'C01:23:40:21', 'Sample base 1', 18500, 12400, 9800, 14200, 41]]
       .forEach(([n, g, loc, base, loot, pil, deb, lost, d], i) => T.private_records.push({ user_id: 'me', coll: 'doc', id: 'hit-old' + i, data: { srv: 'Cosmos', n, g, loc, base, w: day(d) + ' 20:1' + i + ':00', loot, pil, deb, lost } }));
   }

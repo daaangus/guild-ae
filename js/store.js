@@ -591,7 +591,7 @@
   LISTS.warps = plain('warps'); LISTS.killed = plain('killed');
   // ---- a page that didn't load its data must never save that blank copy over the real one. How much of the member's own work a record holds:
   const size = v => Array.isArray(v) ? v.length : Object.keys(obj(v)).length, PARTS = {
-    targets: x => (x.me ? 1 : 0) + size(x.ign) + size(x.mark) + size(x.bmark) + size(x.blob) + size(x.bi) + size(x.fi),
+    targets: x => (x.me || x.lvl ? 1 : 0) + size(x.ign) + size(x.mark) + size(x.bmark) + size(x.blob) + size(x.bi) + size(x.fi),
     events: x => (x.emp ? 1 : 0) + (x.flt ? 1 : 0) + size(x.plans) + size(x.watch) + size(x.places),
   };
   const weight = (p, v) => Object.values(obj(obj(v).servers)).reduce((n, x) => n + PARTS[p](obj(x)), 0);

@@ -1,0 +1,34 @@
+// "Copy tech" on a player's name and the two buttons of an opened attack, in a preview folder served on port 8200.
+//   node build/preview.js <folder>, serve it on 8200, then node test/copy-tech.js <chrome> [screenshot folder]
+const {chromium}=require('playwright-core'),assert=require('assert'),shots=process.argv[3];
+(async()=>{const br=await chromium.launch({executablePath:process.argv[2],args:['--no-sandbox']});
+for(const w of [1280,390]){const c=await br.newContext({viewport:{width:w,height:900},permissions:['clipboard-read','clipboard-write']}),p=await c.newPage(),errs=[];p.setDefaultTimeout(6000);p.on('pageerror',e=>errs.push(e.stack));
+  const wait=(t=250)=>p.waitForTimeout(t),go=t=>p.evaluate(t=>AEMODE.go(AEMODE.byId(t)),t).then(()=>wait()),shot=n=>shots&&p.screenshot({path:`${shots}/${n}-${w}.png`});
+  await p.goto('http://localhost:8200/');await p.waitForSelector('#acct-b');await wait(1200);await go('tf');
+  const menu=async n=>{await p.locator('#tf-out .pgb',{hasText:n}).first().scrollIntoViewIfNeeded();await wait();await p.locator('#tf-out .pgb',{hasText:n}).first().click({button:'right'});await wait();return p.locator('#cpm button').evaluateAll(l=>l.map(b=>[b.childNodes[0].textContent,(b.querySelector('small')||{}).textContent,b.disabled]))};
+  let m=await menu('Sample Vega');assert.equal(m[0][0],'Player Profile');assert.equal(m[1][0],'Copy tech');assert.match(m[1][1],/^\d+ (hours?|days?) old$/);assert(!m[1][2]);await shot('copy-tech');
+  await p.click('#cpm button:nth-child(2)');await wait();assert.match(await p.innerText('#cpt'),/Tech copied/);const t=await p.evaluate(()=>navigator.clipboard.readText());if(w>700&&shots)require('fs').writeFileSync(shots+'/copied-tech.txt',t);assert(!/ old/.test(t));
+  // the game's layout, line by line
+  const L=t.split('\n'),H='Unit\tStart Quant.\tEnd Quant.\tAttack\tArmour\tShield';assert(!/\r/.test(t));assert.equal(L[0],'Battle Report');assert.match(L[1],/^Location\tTech copy \(C00:00:00:00\)$/);assert.match(L[2],/^Time\t\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/);assert.equal(L[3],'Server\tCosmos');
+  assert.match(L[9],/^Player\tSample Vega   lvl \d+\.\d\d$/);assert.deepEqual([L[4],L[8],L[11],L[12],L[13],L[15],L[16],L[17]],['Attack Force','Defensive Force','','Attack Force',H,'','Defensive Force',H]);
+  // the page's own reader finds the same tech in it, for every mix of known techs a real report can give, and never one that isn't known
+  const bad=await p.evaluate(()=>{const A=['Laser','Missiles','Plasma','Ion','Photon','Disruptor'],U={Bombers:['Missiles',5,2,0],Corvette:['Laser',4,5,0],Destroyer:['Plasma',10,8,0],'Ion Frigate':['Ion',14,12,1],Carrier:['Missiles',12,24,2],'Heavy Cruiser':['Plasma',48,48,4],Dreadnought:['Photon',756,512,20],Titan:['Disruptor',3500,2048,30]},bad=[];let n=0;
+    for(let m=1;m<64;m++)for(const sh of[0,1]){const k=A.filter((x,i)=>m>>i&1),need=k.some(x=>['Ion','Photon','Disruptor'].includes(x));if(need&&!sh||sh&&!need&&!k.some(x=>x==='Missiles'||x==='Plasma'))continue;const T=[['Armour',7+m%20],...k.map((x,i)=>[x,1+(m*3+i*5)%33]),...(sh?[['Shielding',m%31]]:[])].map(([n,lv])=>({n,lv,w:'2026-12-20 10:00'}));
+      const r=GUILD.techReport('Cosmos','[AA] One',20,T),got={};n++;for(const l of r.slice(r.lastIndexOf('Defensive Force')).split('\n').slice(2)){const c=l.split('\t');if(c.length<6)break;const u=U[c[0]],lv=(v,b)=>Math.round((v/b-1)/.05*100)/100,put=(t,v)=>{if(t in got&&Math.abs(got[t]-v)>.3)bad.push('differs '+t);got[t]=Math.round(v)};put(u[0],lv(+c[3],u[1]));put('Armour',lv(+c[4],u[2]));if(u[3])put('Shielding',lv(+c[5],u[3]))}
+      const want=Object.fromEntries(T.map(q=>[q.n,q.lv]));if(JSON.stringify(Object.entries(got).sort())!==JSON.stringify(Object.entries(want).sort()))bad.push(JSON.stringify([want,got]))}return n<60?['only '+n]:bad});assert.deepEqual(bad,[]);
+  // what would make up a tech gives no report
+  assert.deepEqual(await p.evaluate(()=>{const q=(...l)=>GUILD.techReport('Cosmos','One',1,l.map(n=>({n,lv:5,w:'2026-12-20'})));return[q('Laser'),q('Armour'),q('Armour','Ion'),q('Armour','Laser','Shielding')]}),['','','','']);
+  // pasted back, it is never saved as a battle: the real text with another place is read, and gives the same levels
+  const count=()=>p.evaluate(()=>[AEBR.all().length,AETECH.player('Cosmos',AEN.who('Sample Vega')).reports.length]),n0=await count();await p.fill('#gpaste',t);await p.locator('#gpaste').dispatchEvent('paste');await wait(900);assert.match(await p.innerText('#gpp'),/made by Copy tech/);
+  for(const[a,b,o]of[['tech-rep','tech-run','tech-saved'],['inv-paste','inv-pasteGo','inv-pasteMsg']]){await p.evaluate(([a,b,t])=>{document.getElementById(a).value=t;document.getElementById(b).click()},[a,b,t]);await wait();assert.match(await p.locator('#'+o).textContent(),/made by Copy tech/)}assert.deepEqual(await count(),n0);
+  const real=t.replace('Tech copy (C00:00:00:00)','Somewhere (C38:45:82:10)').replace('Sample Vega','[AA] Copied One'),lv=i=>p.evaluate(i=>Object.fromEntries(AETECH.player('Cosmos',AEN.who(i)).t.map(q=>[q.n,q.lv])),i);await p.evaluate(t=>{document.getElementById('tech-rep').value=t;document.getElementById('tech-run').click()},real);await wait();assert.deepEqual(await lv('Copied One'),await lv('Sample Vega'));
+  // nothing known
+  await p.evaluate(()=>{const o=AETECH.player;AETECH.player=(s,i)=>({...o(s,i),t:[]})});m=await menu('Sample Vega');assert.deepEqual(m[1],['Copy tech','No tech known on Cosmos yet',true]);await p.keyboard.press('Escape');
+  // an opened attack: the same two buttons in the same spot on both pages
+  await go('plan');await p.locator('.at-row',{hasText:'Hit on Nova'}).locator('.at-f').click();await wait();
+  const at=async b=>{const l=p.locator(`${b} .at-sw button`);return{now:await l.evaluateAll(x=>x.map(e=>e.textContent+(e.getAttribute('aria-pressed')==='true'?'*':''))),spot:await l.evaluateAll(x=>x.map(e=>{const r=e.getBoundingClientRect();return[r.x,r.y+scrollY].map(Math.round).join()}))}};
+  const a=await at('#ev-back');assert.deepEqual(a.now,['Attack details','Threats and summary*']);await shot('attack-threats');
+  await p.locator('#ev-back .at-sw button').first().click();await wait();assert.equal(await p.inputValue('#ev-plEd [data-f=name]'),'Hit on Nova capital');const b=await at('#ev-plBar');assert.deepEqual(b.now,['Attack details*','Threats and summary']);assert.deepEqual(b.spot,a.spot);await shot('attack-details');
+  await p.locator('#ev-plBar .at-sw button').last().click();await wait();assert(await p.isVisible('#ev-pp'));await p.click('#ev-back [data-act=all]');await wait();assert(await p.isVisible('#ev-plAll'));
+  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.deepEqual(errs,[]);await c.close()}
+console.log('copy tech and attack buttons passed');await br.close()})().catch(e=>{console.error('FAILED',e.stack.slice(0,1500));process.exit(1)});
