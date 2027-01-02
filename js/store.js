@@ -282,8 +282,8 @@
       }); }
       for (const [k, c] of mineToo) if (!hits.some(h => h[1] === c)) await guard([[k, c]], async () => {
         const id = unK(k)[1], coll = 'doc';
-        if (id === 'events' && !c.del) { await putEvents(c.data); return done(k, c); }
-        ok(c.del ? await sb.from('private_records').delete().eq('coll', coll).eq('id', id) : await sb.from('private_records').upsert({ user_id: uid, coll, id, data: c.data }, { onConflict: 'user_id,coll,id' }));
+        if (!c.del) { await putDoc(id, c.data); return done(k, c); }
+        ok(await sb.from('private_records').delete().eq('coll', coll).eq('id', id)); seen1(id, undefined, '');
         done(k, c);
       });
       // new shared items, many at a time; any that someone else added first go through the careful path below
@@ -313,16 +313,17 @@
       keepQueue();
       if (bad) throw bad;
     })();
-    try { await flushing; unsaved(false); if (!evAt || evLater) setTimeout(readEvents); } catch (e) { unsaved(!e.refused); throw e; } finally { flushing = null; }
+    try { await flushing; unsaved(false); if (later || OPENED.some(n => savedAt.get(n) === '')) setTimeout(readOthers); } catch (e) { unsaved(!e.refused); throw e; } finally { flushing = null; }
   }
 
-  // ---- the Events record (pasted pages, cleared timers, plans) is often open on two devices at once, so a save never just replaces what is there:
-  // what this page changed since it last had the record (evBase) is put into the newest copy, and the page then takes over what the other device did.
-  const PAGES = ['emp', 'flt', 'comp'];
-  let evBase, evLater = false, evAt = ''; // evAt: when the copy that evBase was made from was saved. '' means the database has something this page doesn't.
-  const slim = v => { const o = copy(obj(v)); for (const x of Object.values(obj(o.servers))) for (const k of PAGES) if (x && x[k]) x[k] = { at: x[k].at }; return o; }; // pasted pages are told apart by their time
-  const itemKey = x => !x || typeof x !== 'object' ? '' : x.id || (x.k ? x.k + '|' + (x.end || 0) : ''), keyed = a => Array.isArray(a) && a.every(itemKey);
-  // b: before, t: the database's, m: this page's. What only one side changed wins; for the same thing changed on both, this page's.
+  // ---- the member's own records are often open on two devices at once, so a save never just replaces what is there: what this page changed since it
+  // last had the record (base) is put into the newest copy. The open tools then take over what the other device did.
+  const PAGES = ['emp', 'flt', 'comp'], OPENED = ['events', 'targets', 'invasion'], TAKE = window.GUILD.take = {}; // TAKE: how an open tool takes over a newer record (build/shared-events.js)
+  const base = new Map(), savedAt = new Map(), opened = new Set(); let later = false; // savedAt: when the copy that base was made from was saved. '' means the database has something this page doesn't.
+  const slim = (id, v) => { const o = copy(obj(v)); if (id === 'events') for (const x of Object.values(obj(o.servers))) for (const k of PAGES) if (x && x[k]) x[k] = { at: x[k].at }; return o; }; // pasted pages are told apart by their time
+  const seen1 = (id, v, at) => { if (v === undefined) base.delete(id); else base.set(id, slim(id, v)); savedAt.set(id, at); };
+  const itemKey = x => typeof x === 'string' ? '"' + x : !x || typeof x !== 'object' ? '' : x.id || (x.k ? x.k + '|' + (x.end || 0) : ''), keyed = a => Array.isArray(a) && a.every(itemKey);
+  // b: before, t: the database's, m: this page's. What only one side changed wins. For the same thing changed on both, the newer one if it says when it is from, and else this page's.
   function merge3(b, t, m) {
     if (same(t, m) || same(b, t)) return m;
     if (same(b, m)) return t;
@@ -331,40 +332,46 @@
       return [...new Set([...M.keys(), ...T.keys()])].map(k => merge3(B.get(k), T.get(k), M.get(k))).filter(x => x !== undefined);
     }
     if (!t || !m || obj(t) !== t || obj(m) !== m) return m;
+    if (+t.at > 0 && +m.at > 0) return +t.at > +m.at ? t : m;
     const o = {}; for (const k of new Set([...Object.keys(m), ...Object.keys(t)])) { const x = merge3(obj(b)[k], t[k], m[k]); if (x !== undefined) o[k] = x; }
     return o;
   }
-  function joinEvents(b, t, m) {
-    const o = { ...obj(t), ...m, servers: { ...obj(t.servers) } };
-    for (const [n, y] of Object.entries(obj(m.servers))) {
-      const x = obj(obj(t.servers)[n]), was = obj(obj(obj(b).servers)[n]), X = { ...x }, Y = { ...y }; for (const k of PAGES) { delete X[k]; delete Y[k]; }
+  function join(id, b, t, m) {
+    if (id === 'sleepnames') { const l = v => String(obj(v).names || '').split('\n').filter(x => x.trim()); return { ...m, names: merge3(l(b), l(t), l(m)).join('\n') }; } // one name a line
+    if (!m || obj(m.servers) !== m.servers) return merge3(b, t, m);
+    const { servers: B, ...b0 } = obj(b), { servers: T, ...t0 } = obj(t), { servers: M, ...m0 } = m, o = { ...merge3(b0, t0, m0), servers: { ...obj(T) } };
+    for (const [n, y] of Object.entries(M)) { // a server that only the database knows stays
+      const x = obj(obj(T)[n]), was = obj(obj(B)[n]), X = { ...x }, Y = { ...y }, P = id === 'events' ? PAGES : []; for (const k of P) { delete X[k]; delete Y[k]; }
       o.servers[n] = merge3(was, X, Y);
-      for (const k of PAGES) { const at = v => +obj(v).at || 0; o.servers[n][k] = at(y[k]) === at(was[k]) ? x[k] || y[k] || null : at(x[k]) === at(was[k]) || at(y[k]) >= at(x[k]) ? y[k] || x[k] || null : x[k]; }
+      for (const k of P) { const at = v => +obj(v).at || 0; o.servers[n][k] = at(y[k]) === at(was[k]) ? x[k] || y[k] || null : at(x[k]) === at(was[k]) || at(y[k]) >= at(x[k]) ? y[k] || x[k] || null : x[k]; }
     }
     return o;
   }
-  async function putEvents(v) {
-    const at = (q, t) => q.eq('coll', 'doc').eq('id', 'events').eq('updated_at', t).select('updated_at');
+  async function putDoc(id, v) {
+    const put = (data, t) => sb.from('private_records').update({ data }).eq('coll', 'doc').eq('id', id).eq('updated_at', t).select('updated_at');
     // usually nobody else saved since, so the first try needs no reading
-    let got = evAt ? ok(await at(sb.from('private_records').update({ data: v }), evAt))[0] : null, next = v;
+    let got = savedAt.get(id) ? ok(await put(v, savedAt.get(id)))[0] : null, next = v;
     for (let n = 0; !got; n++) {
       if (n === 8) throw err('unavailable', 'busy');
-      const r = ok(await sb.from('private_records').select('data,updated_at').eq('coll', 'doc').eq('id', 'events'))[0];
-      if (r) { next = joinEvents(evBase, obj(r.data), v); got = ok(await at(sb.from('private_records').update({ data: next }), r.updated_at))[0]; }
-      else { next = v; got = ok(await sb.from('private_records').upsert({ user_id: uid, coll: 'doc', id: 'events', data: v }, { onConflict: 'user_id,coll,id', ignoreDuplicates: true }).select('updated_at'))[0]; }
+      const r = ok(await sb.from('private_records').select('data,updated_at').eq('coll', 'doc').eq('id', id))[0];
+      if (r) { next = join(id, base.get(id), r.data, v); got = ok(await put(next, r.updated_at))[0]; }
+      else { next = v; got = ok(await sb.from('private_records').upsert({ user_id: uid, coll: 'doc', id, data: v }, { onConflict: 'user_id,coll,id', ignoreDuplicates: true }).select('updated_at'))[0]; }
     }
-    evBase = slim(v); evAt = same(next, v) ? got.updated_at : '';
+    seen1(id, v, same(next, v) ? got.updated_at : '');
   }
-  // what another device saved since. The open Events page takes it over (GUILD.takeEvents, build/shared-events.js) unless it is in the middle of a change.
-  async function readEvents() {
-    const busy = () => !ready || queue.size || flushing || (given.has('events') && !window.GUILD.takeEvents);
-    evLater = !!flushing || queue.size > 0; if (busy()) return; // a save is under way: look right after it
+  // what another device saved since, for the three records that a tool keeps open. A tool says no while it is in the middle of a change.
+  async function readOthers() {
+    const busy = () => !ready || queue.size || flushing;
+    later = !!flushing || queue.size > 0; if (busy()) return; // a save is under way: look right after it
     try {
-      const row = c => sb.from('private_records').select(c).eq('coll', 'doc').eq('id', 'events'), now = ok(await row('updated_at'))[0];
-      if (!now || now.updated_at === evAt) return;
-      const r = ok(await row('data,updated_at'))[0]; if (!r) return; if (busy()) { evLater = true; return; }
-      const v = DOCS.events.join(r.data), take = window.GUILD.takeEvents; if (take && !take(copy(v))) return;
-      priv.set('events', r.data); if (given.has('events')) given.set('events', DOCS.events.split(copy(v)).items); evBase = slim(r.data); evAt = r.updated_at;
+      const now = ok(await sb.from('private_records').select('id,updated_at').eq('coll', 'doc'));
+      for (const { id, updated_at } of now) {
+        if (!OPENED.includes(id) || updated_at === savedAt.get(id) || opened.has(id) && !TAKE[id]) continue;
+        const r = ok(await sb.from('private_records').select('data,updated_at').eq('coll', 'doc').eq('id', id))[0]; if (!r) continue;
+        if (busy()) { later = true; return; }
+        const D = DOCS[id], v = D ? D.join(r.data) : r.data; if (opened.has(id) && !TAKE[id](copy(v))) continue;
+        priv.set(id, r.data); if (D && given.has(id)) given.set(id, D.split(copy(v)).items); seen1(id, r.data, r.updated_at);
+      }
     } catch (e) { /* next time */ }
   }
 
@@ -599,7 +606,7 @@
     for (const k of del) if (priv.delete(k)) { want('~' + K('doc', k), { private: 1, del: 1 }); any = true; }
     if (any) { document.dispatchEvent(new Event('guild-hits')); clearTimeout(hitsT); hitsT = setTimeout(() => flush().catch(() => {}), 1500); }
   };
-  function savePrivate(path, value) { if (same(priv.get(path), value)) return; priv.set(path, copy(value)); want('~' + K('doc', path), { private: 1, data: priv.get(path), ...(path === 'events' ? { base: evBase } : {}) }); }
+  function savePrivate(path, value) { if (same(priv.get(path), value)) return; priv.set(path, copy(value)); want('~' + K('doc', path), { private: 1, data: priv.get(path), ...(base.has(path) && !path.startsWith(HIT) ? { base: base.get(path) } : {}) }); }
 
   // ---- lists of documents
   const LISTS = {
@@ -669,7 +676,7 @@
     return {
       id,
       async get() {
-        if (!D) return snap(id, priv.get(p));
+        opened.add(p); if (!D) return snap(id, priv.get(p));
         const v = D.join(priv.get(p)); given.set(p, v ? D.split(copy(v)).items : new Map());
         if (p === 'targets') for (const [k, x] of LISTS.tflv.all()) given.set('tflv/' + k, x.lv.m);
         return snap(id, v);
@@ -792,7 +799,7 @@
 
   async function poll() {
     if (document.hidden || !ready) return;
-    readEvents();
+    readOthers();
     try { const l = await pull(); if (l.some(r => r.updated_by !== uid && r.coll !== 'nameflag')) note('new', 'A guildmate added new data.', 'Refresh', async () => { try { saveChoices(); await flush(); } catch (e) { /* waits in this browser */ } location.reload(); }); } catch (e) { /* next time */ }
   }
 
@@ -823,12 +830,12 @@
     if (!more) localStorage.removeItem('guild-more'); if (!tests) localStorage.removeItem('guild-beta');
     for (const r of await cacheAll()) { const k = K(r.coll, r.id); if (shut(k)) gone.push(k); else if (!fresh && open(r.coll, r.id, r.data)) rows.set(k, r); }
     cacheDrop(gone);
-    const privately = async () => { for (let n = 0; ; n += PAGE) { const l = ok(await sb.from('private_records').select('coll,id,data,updated_at').order('coll').order('id').range(n, n + PAGE - 1)); for (const r of l) { priv.set(r.id, r.data); if (r.id === 'events') { evBase = slim(r.data); evAt = r.updated_at; } } if (l.length < PAGE) return; } };
+    const privately = async () => { for (let n = 0; ; n += PAGE) { const l = ok(await sb.from('private_records').select('coll,id,data,updated_at').order('coll').order('id').range(n, n + PAGE - 1)); for (const r of l) { priv.set(r.id, r.data); if (!r.id.startsWith(HIT)) seen1(r.id, r.data, r.updated_at); } if (l.length < PAGE) return; } };
     await Promise.all([pull(), privately()]); if (more) localStorage.setItem('guild-more', '1'); if (tests) localStorage.setItem('guild-beta', '1');
     // changes that never reached the database last time
     try { queue = new Map(JSON.parse(localStorage.getItem(queueKey) || '[]')); } catch (e) { queue = new Map(); }
     for (const k of [...queue.keys()]) if (shut(k)) queue.delete(k);
-    for (const [k, c] of queue) if (c.private && !c.del) { priv.set(unK(k)[1], c.data); if (c.base) { evBase = c.base; evAt = ''; } } // made before that page closed, so maybe from an older copy
+    for (const [k, c] of queue) if (c.private && !c.del) { priv.set(unK(k)[1], c.data); if (c.base) { base.set(unK(k)[1], c.base); savedAt.set(unK(k)[1], ''); } } // made before that page closed, so maybe from an older copy
     tidy();
     if (queue.size) await flush().catch(() => {});
     for (const k of COPIES) localStorage.removeItem(k);
