@@ -4,7 +4,7 @@ const {chromium}=require('playwright-core'),assert=require('assert'),{execFileSy
 const sql=q=>execFileSync('psql',['-qAtX','-d','guild','-c',q]).toString().trim(),J=o=>"'"+JSON.stringify(o).replace(/'/g,"''")+"'",priv=(id,d)=>sql(`insert into private_records(user_id,coll,id,data) values('${u}','doc','${id}',${J(d)})`),saved=()=>JSON.parse(sql(`select data from private_records where id='events'`)).servers;
 (async()=>{const br=await chromium.launch({executablePath:process.argv[2],args:['--no-sandbox']}),at=Date.now()-36e5,errs=[];
   sql('truncate records,private_records,record_history');priv('tour',{done:1});priv('techasked',{at:1});priv('targets',{v:1,cur:'Cosmos',split:1,savedAt:at,servers:{Cosmos:{me:'Orion'},Altair:{me:'Orion'}}});
-  const w=(id,n)=>({id,title:n,sub:'Your timer',end:at+n.length*6e4,src:'manual'}),plan={id:'p1',name:'Raid',type:'invasion',active:true,rows:[]};
+  const w=(id,n)=>({id,title:n,sub:'Your timer',end:at+n.length*6e4,src:'manual'}),plan={id:'p1',name:'Raid',type:'invasion',active:true,manual:true,tick:0,target:'C10:22:33:10',landAt:Date.now()+30*36e5,rows:[{id:'r1',from:'C10:25:33:10',dur:'2:00:00',role:'main'}]};
   priv('events',{savedAt:at,cur:'Cosmos',servers:{Cosmos:{emp:null,dis:[{k:'w|old',end:at,at}],plans:[plan],watch:[w('a','Alpha'),w('b','Bravo1'),w('c','Charlie'),w('d','Delta123')]},Altair:{dis:[],plans:[],watch:[w('z','Zulu')]}}});
   const device=async o=>{const c=await br.newContext(o),p=await c.newPage();p.on('pageerror',e=>errs.push(e.stack));const exp=Math.floor(Date.now()/1e3)+9e6;
     await c.addInitScript(v=>{if(location.host)localStorage.setItem('sb-localhost-auth-token',v)},JSON.stringify({access_token:[b({alg:'HS256',typ:'JWT'}),b({sub:u,exp}),'x'].join('.'),refresh_token:'r',expires_at:exp,expires_in:9e6,token_type:'bearer',user:{id:u}}));
@@ -16,7 +16,7 @@ const sql=q=>execFileSync('psql',['-qAtX','-d','guild','-c',q]).toString().trim(
   await mac.clear('a');await mac.clear('b');assert.deepEqual(dis(),['w|a','w|b','w|old']);
   assert.equal(await phone.has('a'),1,'the phone is behind');await phone.clear('c');
   assert.deepEqual(dis(),['w|a','w|b','w|c','w|old'],'nothing cleared on the Mac comes back');
-  assert.deepEqual([await phone.has('a'),await phone.has('b'),await phone.has('c'),await phone.has('d')],[0,0,0,1],'and the phone shows that at once');console.log('ok  a save from a page left open');
+  assert.deepEqual([await phone.has('a'),await phone.has('b'),await phone.has('c'),await phone.has('d')],[0,0,0,1],'and the phone shows that at once');assert(await phone.p.locator('#tab-ev [data-dk^="l|p1"]').count(),'the attack keeps its launch timer');console.log('ok  a save from a page left open');
   // coming back to a page is enough
   await mac.back();assert.equal(await mac.has('c'),0);console.log('ok  coming back to the page');
   // brought back on one device: not cleared again by the other

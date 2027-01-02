@@ -6,8 +6,8 @@ module.exports = root => {
   for (const [a, b] of [
     // timer says whether a change still waits to be handed over
     ['timer=setTimeout(()=>{db.doc("data/users/"+uid+"/events").set(', 'timer=setTimeout(()=>{timer=null;db.doc("data/users/"+uid+"/events").set('],
-    // false: not now, because something here isn't saved yet or is being typed. The server in view stays.
-    ['usePrefs();render();if(r){ALL=r;', `GUILD.takeEvents=v=>{const a=document.activeElement;if(timer||a&&a.closest&&a.closest("#ev-planv,[data-deb]")&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return false;const c=ALL.cur;ALL=fix(v);pick(ALL.servers[c]?c:ALL.cur);usePrefs();try{localStorage.setItem(LS,JSON.stringify(ALL))}catch(e){}render();aebFire();return true};usePrefs();render();if(r){ALL=r;`],
+    // false: not now, because something here isn't saved yet or is being typed. The server in view stays. AEPLANS.list works out each attack's landing tick, which its launch timers need.
+    ['usePrefs();render();if(r){ALL=r;', `GUILD.takeEvents=v=>{const a=document.activeElement;if(timer||a&&a.closest&&a.closest("#ev-planv,[data-deb]")&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return false;const c=ALL.cur;ALL=fix(v);pick(ALL.servers[c]?c:ALL.cur);usePrefs();AEPLANS.list();try{localStorage.setItem(LS,JSON.stringify(ALL))}catch(e){}render();aebFire();return true};usePrefs();render();if(r){ALL=r;`],
   ]) { const n = t.split(a).length - 1; if (n !== 1) throw new Error(n + ' matches in 09.js for ' + a); t = t.replace(a, () => b); }
   fs.writeFileSync(f, t);
 };
