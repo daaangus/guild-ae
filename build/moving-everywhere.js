@@ -57,6 +57,7 @@ module.exports = root => {
     ['r.f.player+" at "+r.f.loc+", lands in "', 'r.f.player+" at "+r.f.loc+(r.f.moving?" ("+GUILD.mvText(true,r.f.lands)+")":"")+", lands in "'],
   ]);
   edit('17.js', [
+    ['at ${esc(big.loc)}${big.t?', '${big.moving?"on its way to":"at"} ${esc(big.loc)}${big.t?'],
     ['bonText=f=>f.moving?', 'bonText=f=>f.moving&&!f.lands?'],
     ['${f.moving?\' <span class="note">moving</span>\':""}', '${f.moving||f.lands?` <span class="note mvs">${esc(GUILD.mvText(f.moving,f.lands))}</span>`:""}'],
   ]);
