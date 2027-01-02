@@ -282,6 +282,7 @@
       }); }
       for (const [k, c] of mineToo) if (!hits.some(h => h[1] === c)) await guard([[k, c]], async () => {
         const id = unK(k)[1], coll = 'doc';
+        if (id === 'events' && !c.del) { await putEvents(c.data); return done(k, c); }
         ok(c.del ? await sb.from('private_records').delete().eq('coll', coll).eq('id', id) : await sb.from('private_records').upsert({ user_id: uid, coll, id, data: c.data }, { onConflict: 'user_id,coll,id' }));
         done(k, c);
       });
@@ -312,7 +313,59 @@
       keepQueue();
       if (bad) throw bad;
     })();
-    try { await flushing; unsaved(false); } catch (e) { unsaved(!e.refused); throw e; } finally { flushing = null; }
+    try { await flushing; unsaved(false); if (!evAt || evLater) setTimeout(readEvents); } catch (e) { unsaved(!e.refused); throw e; } finally { flushing = null; }
+  }
+
+  // ---- the Events record (pasted pages, cleared timers, plans) is often open on two devices at once, so a save never just replaces what is there:
+  // what this page changed since it last had the record (evBase) is put into the newest copy, and the page then takes over what the other device did.
+  const PAGES = ['emp', 'flt', 'comp'];
+  let evBase, evLater = false, evAt = ''; // evAt: when the copy that evBase was made from was saved. '' means the database has something this page doesn't.
+  const slim = v => { const o = copy(obj(v)); for (const x of Object.values(obj(o.servers))) for (const k of PAGES) if (x && x[k]) x[k] = { at: x[k].at }; return o; }; // pasted pages are told apart by their time
+  const itemKey = x => !x || typeof x !== 'object' ? '' : x.id || (x.k ? x.k + '|' + (x.end || 0) : ''), keyed = a => Array.isArray(a) && a.every(itemKey);
+  // b: before, t: the database's, m: this page's. What only one side changed wins; for the same thing changed on both, this page's.
+  function merge3(b, t, m) {
+    if (same(t, m) || same(b, t)) return m;
+    if (same(b, m)) return t;
+    if (keyed(t) && keyed(m)) {
+      const [B, M, T] = [Array.isArray(b) ? b : [], m, t].map(a => new Map(a.map(x => [itemKey(x), x])));
+      return [...new Set([...M.keys(), ...T.keys()])].map(k => merge3(B.get(k), T.get(k), M.get(k))).filter(x => x !== undefined);
+    }
+    if (!t || !m || obj(t) !== t || obj(m) !== m) return m;
+    const o = {}; for (const k of new Set([...Object.keys(m), ...Object.keys(t)])) { const x = merge3(obj(b)[k], t[k], m[k]); if (x !== undefined) o[k] = x; }
+    return o;
+  }
+  function joinEvents(b, t, m) {
+    const o = { ...obj(t), ...m, servers: { ...obj(t.servers) } };
+    for (const [n, y] of Object.entries(obj(m.servers))) {
+      const x = obj(obj(t.servers)[n]), was = obj(obj(obj(b).servers)[n]), X = { ...x }, Y = { ...y }; for (const k of PAGES) { delete X[k]; delete Y[k]; }
+      o.servers[n] = merge3(was, X, Y);
+      for (const k of PAGES) { const at = v => +obj(v).at || 0; o.servers[n][k] = at(y[k]) === at(was[k]) ? x[k] || y[k] || null : at(x[k]) === at(was[k]) || at(y[k]) >= at(x[k]) ? y[k] || x[k] || null : x[k]; }
+    }
+    return o;
+  }
+  async function putEvents(v) {
+    const at = (q, t) => q.eq('coll', 'doc').eq('id', 'events').eq('updated_at', t).select('updated_at');
+    // usually nobody else saved since, so the first try needs no reading
+    let got = evAt ? ok(await at(sb.from('private_records').update({ data: v }), evAt))[0] : null, next = v;
+    for (let n = 0; !got; n++) {
+      if (n === 8) throw err('unavailable', 'busy');
+      const r = ok(await sb.from('private_records').select('data,updated_at').eq('coll', 'doc').eq('id', 'events'))[0];
+      if (r) { next = joinEvents(evBase, obj(r.data), v); got = ok(await at(sb.from('private_records').update({ data: next }), r.updated_at))[0]; }
+      else { next = v; got = ok(await sb.from('private_records').upsert({ user_id: uid, coll: 'doc', id: 'events', data: v }, { onConflict: 'user_id,coll,id', ignoreDuplicates: true }).select('updated_at'))[0]; }
+    }
+    evBase = slim(v); evAt = same(next, v) ? got.updated_at : '';
+  }
+  // what another device saved since. The open Events page takes it over (GUILD.takeEvents, build/shared-events.js) unless it is in the middle of a change.
+  async function readEvents() {
+    const busy = () => !ready || queue.size || flushing || (given.has('events') && !window.GUILD.takeEvents);
+    evLater = !!flushing || queue.size > 0; if (busy()) return; // a save is under way: look right after it
+    try {
+      const row = c => sb.from('private_records').select(c).eq('coll', 'doc').eq('id', 'events'), now = ok(await row('updated_at'))[0];
+      if (!now || now.updated_at === evAt) return;
+      const r = ok(await row('data,updated_at'))[0]; if (!r) return; if (busy()) { evLater = true; return; }
+      const v = DOCS.events.join(r.data), take = window.GUILD.takeEvents; if (take && !take(copy(v))) return;
+      priv.set('events', r.data); if (given.has('events')) given.set('events', DOCS.events.split(copy(v)).items); evBase = slim(r.data); evAt = r.updated_at;
+    } catch (e) { /* next time */ }
   }
 
   // ---- saving a document the page hands over
@@ -546,7 +599,7 @@
     for (const k of del) if (priv.delete(k)) { want('~' + K('doc', k), { private: 1, del: 1 }); any = true; }
     if (any) { document.dispatchEvent(new Event('guild-hits')); clearTimeout(hitsT); hitsT = setTimeout(() => flush().catch(() => {}), 1500); }
   };
-  function savePrivate(path, value) { if (same(priv.get(path), value)) return; priv.set(path, copy(value)); want('~' + K('doc', path), { private: 1, data: priv.get(path) }); }
+  function savePrivate(path, value) { if (same(priv.get(path), value)) return; priv.set(path, copy(value)); want('~' + K('doc', path), { private: 1, data: priv.get(path), ...(path === 'events' ? { base: evBase } : {}) }); }
 
   // ---- lists of documents
   const LISTS = {
@@ -739,6 +792,7 @@
 
   async function poll() {
     if (document.hidden || !ready) return;
+    readEvents();
     try { const l = await pull(); if (l.some(r => r.updated_by !== uid && r.coll !== 'nameflag')) note('new', 'A guildmate added new data.', 'Refresh', async () => { try { saveChoices(); await flush(); } catch (e) { /* waits in this browser */ } location.reload(); }); } catch (e) { /* next time */ }
   }
 
@@ -769,12 +823,12 @@
     if (!more) localStorage.removeItem('guild-more'); if (!tests) localStorage.removeItem('guild-beta');
     for (const r of await cacheAll()) { const k = K(r.coll, r.id); if (shut(k)) gone.push(k); else if (!fresh && open(r.coll, r.id, r.data)) rows.set(k, r); }
     cacheDrop(gone);
-    const privately = async () => { for (let n = 0; ; n += PAGE) { const l = ok(await sb.from('private_records').select('coll,id,data').order('coll').order('id').range(n, n + PAGE - 1)); for (const r of l) priv.set(r.id, r.data); if (l.length < PAGE) return; } };
+    const privately = async () => { for (let n = 0; ; n += PAGE) { const l = ok(await sb.from('private_records').select('coll,id,data,updated_at').order('coll').order('id').range(n, n + PAGE - 1)); for (const r of l) { priv.set(r.id, r.data); if (r.id === 'events') { evBase = slim(r.data); evAt = r.updated_at; } } if (l.length < PAGE) return; } };
     await Promise.all([pull(), privately()]); if (more) localStorage.setItem('guild-more', '1'); if (tests) localStorage.setItem('guild-beta', '1');
     // changes that never reached the database last time
     try { queue = new Map(JSON.parse(localStorage.getItem(queueKey) || '[]')); } catch (e) { queue = new Map(); }
     for (const k of [...queue.keys()]) if (shut(k)) queue.delete(k);
-    for (const [k, c] of queue) if (c.private && !c.del) priv.set(unK(k)[1], c.data);
+    for (const [k, c] of queue) if (c.private && !c.del) { priv.set(unK(k)[1], c.data); if (c.base) { evBase = c.base; evAt = ''; } } // made before that page closed, so maybe from an older copy
     tidy();
     if (queue.size) await flush().catch(() => {});
     for (const k of COPIES) localStorage.removeItem(k);
@@ -786,7 +840,7 @@
     window.GUILD.useZone(window.GUILD.display().zone); window.GUILD.showZone(); // before the tools open
     ready = true; addEventListener('pagehide', () => { storeQueue(); if (idb) { idb.close(); idb = null; } }); // a page kept for the Back button must not hold the cache
     setInterval(poll, POLL); setInterval(saveChoices, 5000);
-    document.addEventListener('visibilitychange', () => { if (document.hidden) saveChoices(); else poll(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) saveChoices(); else poll(); }); addEventListener('pageshow', e => { if (e.persisted) poll(); });
     addEventListener('online', () => flush().catch(() => {}));
     return { me, waiting: can('approve') ? members.filter(m => m.role === 'pending').length : 0, add: lead() && can('names') };
   };

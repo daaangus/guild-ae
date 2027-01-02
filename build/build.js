@@ -122,5 +122,6 @@ require('./battle-costs.js')(root);
 require('./attack-switch.js')(root);
 require('./copy-tech.js')(root);
 require('./load-first.js')(root);
+require('./shared-events.js')(root);
 require('./stamp.js')(root); // always the last step
 console.log(files.length + ' scripts, ' + Math.round(fs.statSync(path.join(root, 'tools.html')).size / 1024) + ' KB page');

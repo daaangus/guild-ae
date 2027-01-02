@@ -121,6 +121,12 @@
     }
     then(a, b) { return new Promise(r => setTimeout(r, 40)).then(() => ({ data: copy(this.run()).map(x => this.t === 'categories' ? { ...x, perms: x.perms.filter(p => p !== 'sleep') } : x), error: null, status: 200 })).then(a, b); }
   }
+  // the banner's button: clears the first timer on Events as another device of this member would, in the saved copy only. The page has to notice it by itself.
+  window.previewOther = () => {
+    const b = [...document.querySelectorAll('#tab-ev [data-dk]')].find(x => x.title === 'Dismiss'), r = T.private_records.find(x => x.user_id === ME && x.id === 'events'), on = document.querySelector('#ev-srv [aria-pressed="true"]'); if (!b || !r) return;
+    const d = copy(r.data), s = (on && on.dataset.s) || d.cur, x = d.servers[s] = d.servers[s] || {}; x.dis = [...(x.dis || []), { k: b.dataset.dk, end: +b.dataset.de || 0, at: Date.now() }];
+    Object.assign(r, { data: d, updated_at: stamp() }); setTimeout(() => document.dispatchEvent(new Event('visibilitychange')), 600);
+  };
   window.supabase = { createClient: () => ({ auth: { getSession: async () => ({ data: { session: { user: { id: ME } } } }) }, from: t => new Q(t), rpc: async (f, a) => {
       await new Promise(r => setTimeout(r, 40)); const no = { data: null, error: null, status: 204 };
       // alerts: a made-up device, and the test shows how one looks. No notification is really sent from a preview.
